@@ -47,7 +47,7 @@ export function renderDemoLabScreen(appEl, handlers) {
       <div class="top-controls">
         <button id="demo-back" class="btn btn-sm">← Home</button>
         <span class="badge">🧪 Interactive Demo Lab</span>
-        <span class="iq-pill">All Showcases Unlocked</span>
+        <span class="iq-pill">Practice Sandbox</span>
       </div>
 
       <div class="hero" style="margin-top:14px;">

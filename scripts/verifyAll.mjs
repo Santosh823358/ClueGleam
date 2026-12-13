@@ -94,21 +94,23 @@ if (!isLevelUnlocked(freshState, 1, 1) || isLevelUnlocked(freshState, 1, 2) || i
   throw new Error('New save must only unlock Ch1 Level 1 initially');
 }
 
-// Legacy v1 migration must lock un-earned Ch2..4 while keeping solved progress, coins, IQ
+// Legacy v1/v2 migration & unlockAllPreview bypass check: Ch2..4 stay locked until Ch1 completes
 const migratedV1 = sanitizeState({
-  completed: { 'ch1-1': 3, 'ch1-2': 2 },
-  chapterUnlocked: { 1: 3, 2: 1, 3: 1, 4: 1 },
+  saveVersion: 2,
+  completed: { 'ch1-1': 3, 'ch1-2': 2, 'ch2-1': 3 },
+  chapterUnlocked: { 1: 3, 2: 2, 3: 1, 4: 1 },
   unlockAllPreview: true,
   coins: 450,
   iq: 140
 });
 if (
   isChapterUnlocked(migratedV1, 2) ||
+  migratedV1.unlockAllPreview !== false ||
   migratedV1.chapterUnlocked[1] !== 3 ||
   migratedV1.coins !== 450 ||
   migratedV1.iq !== 140
 ) {
-  throw new Error('v1 save migration failed to enforce sequential chapters or lost user data');
+  throw new Error('Save migration failed to enforce strict chapter locks or lost user data');
 }
 
 // Completing Ch1 Lvl 500 must unlock Ch2 Lvl 1 (while keeping Ch3 & Ch4 locked)

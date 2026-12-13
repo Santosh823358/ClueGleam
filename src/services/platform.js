@@ -43,7 +43,7 @@ export const ACHIEVEMENTS = [
 ];
 
 const DEFAULT_STATE = {
-  saveVersion: 2,
+  saveVersion: 3,
   completed: {},
   chapterUnlocked: { 1: 1, 2: 0, 3: 0, 4: 0 },
   chaptersCompleted: { 1: false, 2: false, 3: false, 4: false },
@@ -117,7 +117,6 @@ export function sanitizeState(rawObj) {
   const rawChaptersDone = rawObj.chaptersCompleted || {};
   const completed = sanitizeCompletedMap(rawObj.completed);
   const solvedFrontier = getSolvedFrontierByChapter(completed);
-  const priorVersion = clampInt(rawObj.saveVersion, 1, 99, 1);
 
   const validThemeIds = new Set(BOARD_THEMES.map((t) => t.id));
   const ownedThemes = Array.isArray(rawObj.ownedThemes)
@@ -125,14 +124,20 @@ export function sanitizeState(rawObj) {
     : ['sketch'];
   if (!ownedThemes.includes('sketch')) ownedThemes.unshift('sketch');
 
+  const rawCh1Done = Boolean(rawChaptersDone[1]) || Boolean(completed[`ch1-${LEVELS_PER_CH}`]);
+  const rawCh2Done = Boolean(rawChaptersDone[2]) || Boolean(completed[`ch2-${LEVELS_PER_CH}`]);
+  const rawCh3Done = Boolean(rawChaptersDone[3]) || Boolean(completed[`ch3-${LEVELS_PER_CH}`]);
+  const rawCh4Done = Boolean(rawChaptersDone[4]) || Boolean(completed[`ch4-${LEVELS_PER_CH}`]);
+
+  // Strict chain: Chapter N can only be completed/unlocked if Chapters 1..N-1 are completed
   const chaptersCompleted = {
-    1: Boolean(rawChaptersDone[1]) || Boolean(completed[`ch1-${LEVELS_PER_CH}`]),
-    2: Boolean(rawChaptersDone[2]) || Boolean(completed[`ch2-${LEVELS_PER_CH}`]),
-    3: Boolean(rawChaptersDone[3]) || Boolean(completed[`ch3-${LEVELS_PER_CH}`]),
-    4: Boolean(rawChaptersDone[4]) || Boolean(completed[`ch4-${LEVELS_PER_CH}`])
+    1: rawCh1Done,
+    2: rawCh1Done && rawCh2Done,
+    3: rawCh1Done && rawCh2Done && rawCh3Done,
+    4: rawCh1Done && rawCh2Done && rawCh3Done && rawCh4Done
   };
 
-  // Sequential chapter unlock: Ch1 starts at 1; Ch2..4 open only after previous chapter finishes 500
+  // Sequential chapter unlock: Ch1 starts at 1; Ch2..4 open strictly after previous chapter completes
   const chapterUnlocked = {
     1: Math.max(1, clampInt(chUnlocked[1], 1, LEVELS_PER_CH, 1), solvedFrontier[1]),
     2: 0,
@@ -140,25 +145,22 @@ export function sanitizeState(rawObj) {
     4: 0
   };
   for (const chId of [2, 3, 4]) {
-    const prevComplete = chaptersCompleted[chId - 1];
-    const hasProgressInCh = solvedFrontier[chId] > 0;
-    const savedFloor = priorVersion >= 2 ? clampInt(chUnlocked[chId], 0, LEVELS_PER_CH, 0) : 0;
-    if (prevComplete) {
+    if (chaptersCompleted[chId - 1] && chapterUnlocked[chId - 1] > 0) {
+      const savedFloor = clampInt(chUnlocked[chId], 1, LEVELS_PER_CH, 1);
       chapterUnlocked[chId] = Math.max(1, savedFloor, solvedFrontier[chId]);
-    } else if (priorVersion >= 2 && savedFloor > 1 && hasProgressInCh) {
-      // Preserve legitimate forward saves if already past level 1
-      chapterUnlocked[chId] = Math.max(savedFloor, solvedFrontier[chId]);
+    } else {
+      chapterUnlocked[chId] = 0;
     }
   }
 
   return {
     ...base,
-    saveVersion: 2,
+    saveVersion: 3,
     completed,
     chapterUnlocked,
     chaptersCompleted,
     infinityStage: clampInt(rawObj.infinityStage, 1, 999999, 1),
-    unlockAllPreview: priorVersion >= 2 ? Boolean(rawObj.unlockAllPreview) : false,
+    unlockAllPreview: false,
     iq: clampInt(rawObj.iq, 100, 999999, 100),
     coins: clampInt(rawObj.coins, 0, 9999999, 100),
     hintsBalance: clampInt(rawObj.hintsBalance, 0, 9999, 5),
@@ -195,18 +197,13 @@ export function isChapterCompleted(state, chapterId) {
 
 export function isChapterUnlocked(state, chapterId) {
   if (!state) return chapterId === 1;
-  if (state.unlockAllPreview) return true;
   if (chapterId === 1) return true;
   if (chapterId < 1 || chapterId > 4) return false;
-  return (
-    isChapterUnlocked(state, chapterId - 1) &&
-    (isChapterCompleted(state, chapterId - 1) || (state.chapterUnlocked?.[chapterId] || 0) >= 1)
-  );
+  return isChapterUnlocked(state, chapterId - 1) && isChapterCompleted(state, chapterId - 1);
 }
 
 export function isLevelUnlocked(state, chapterId, levelInChapter) {
   if (!isChapterUnlocked(state, chapterId)) return false;
-  if (state?.unlockAllPreview) return levelInChapter >= 1 && levelInChapter <= LEVELS_PER_CH;
   const maxOpen = Math.max(1, state?.chapterUnlocked?.[chapterId] || 1);
   return levelInChapter >= 1 && levelInChapter <= maxOpen;
 }
@@ -389,7 +386,7 @@ export function loadProgress() {
         const parsed = JSON.parse(primaryRaw);
         if (parsed?.v === 1 && typeof parsed.payload === 'string') {
           const rawPayload = JSON.parse(parsed.payload);
-          if (!rawPayload.saveVersion || rawPayload.saveVersion < 2) {
+          if (!rawPayload.saveVersion || rawPayload.saveVersion < 3 || rawPayload.unlockAllPreview) {
             saveProgress(res.state);
           }
         }
