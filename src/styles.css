@@ -391,6 +391,97 @@ h3 {
   box-shadow: 0 6px 0 var(--ink);
 }
 
+.coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #fef08a;
+  border: 2.5px solid var(--ink);
+  color: #422006;
+  font-weight: 900;
+  font-size: 0.85rem;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.star-row {
+  font-size: 2rem;
+  letter-spacing: 6px;
+  color: #facc15;
+  text-shadow: 0 2px 0 #1e293b;
+  margin: 4px 0;
+}
+
+.wheel-wrap {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 14px auto;
+}
+
+.wheel-disc {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  border: 5px solid var(--ink);
+  box-shadow: 0 6px 0 var(--ink);
+  background: conic-gradient(
+    #fde047 0deg 60deg,
+    #7dd3fc 60deg 120deg,
+    #4ade80 120deg 180deg,
+    #f9a8d4 180deg 240deg,
+    #c4b5fd 240deg 300deg,
+    #fb923c 300deg 360deg
+  );
+  transition: transform 2.6s cubic-bezier(0.15, 0.85, 0.2, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.6rem;
+  z-index: 5;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+.ach-toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  background: #fde047;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-weight: 900;
+  font-size: 0.9rem;
+  box-shadow: 0 5px 0 var(--ink);
+  animation: popIn 0.25s ease;
+}
+
+.stage-frame.theme-cyber {
+  background-color: #ecfdf5;
+  background-image: radial-gradient(#6ee7b7 1.5px, transparent 1.5px);
+}
+
+.stage-frame.theme-royal {
+  background-color: #fefce8;
+  background-image: radial-gradient(#fcd34d 1.5px, transparent 1.5px);
+}
+
+.stage-frame.theme-midnight {
+  background-color: #0f172a;
+  background-image: radial-gradient(#334155 1.5px, transparent 1.5px);
+  color: #f8fafc;
+}
+
 .level-tag {
   font-size: 0.72rem;
   font-weight: 900;

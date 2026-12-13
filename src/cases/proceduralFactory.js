@@ -1,3 +1,5 @@
+import { makeDraggable } from '../utils/drag.js';
+
 /**
  * Deterministic Procedural Puzzle Factory for OUTSMART.
  * Generates 500 unique, progressive, verified-solvable puzzles per chapter (Basic -> Mastermind),
@@ -753,6 +755,213 @@ function makeSwitchVoltage(rng, chapterId, levelNum, tier) {
   };
 }
 
+/**
+ * 9. Hidden Treasure Hunt (Drag props aside to uncover the hidden gem!)
+ */
+function makeTreasureHunt(rng, chapterId, levelNum, tier) {
+  const coverCount = tier <= 1 ? 6 : 8;
+  const props = shuffle(rng, ['📦', '🪴', '🎩', '🛋️', '🪣', '🧺', '🧳', '📺', '🪑']).slice(0, coverCount);
+  const treasureIcon = pick(rng, ['💎', '👑', '🗝️']);
+  const hiddenIdx = Math.floor(rng() * coverCount);
+
+  return {
+    tag: 'Hidden Clue',
+    title: `Find the Hidden Loot #${levelNum}`,
+    prompt: `A ${treasureIcon} is hiding behind one of these objects. Drag things aside to find and tap it!`,
+    hint: `Check behind item #${hiddenIdx + 1} (${props[hiddenIdx]}) by dragging it away!`,
+    winLine: `Found ${treasureIcon} hiding behind ${props[hiddenIdx]}!`,
+    mount(ctx) {
+      const { stage, getScale, sound, win } = ctx;
+      const positions = [
+        [65, 55],
+        [215, 55],
+        [365, 55],
+        [65, 200],
+        [215, 200],
+        [365, 200],
+        [140, 128],
+        [295, 128]
+      ];
+
+      stage.innerHTML = '';
+
+      const hx = positions[hiddenIdx][0] + 18;
+      const hy = positions[hiddenIdx][1] + 18;
+      const gemBtn = document.createElement('button');
+      gemBtn.style.cssText = `position:absolute; left:${hx}px; top:${hy}px; background:#fef08a; border:3px solid #1e293b; border-radius:14px; font-size:2.4rem; padding:6px 12px; cursor:pointer; z-index:2;`;
+      gemBtn.textContent = treasureIcon;
+      gemBtn.onclick = () => {
+        sound.playPop();
+        win();
+      };
+      stage.appendChild(gemBtn);
+
+      props.forEach((emoji, idx) => {
+        const [x, y] = positions[idx];
+        const card = document.createElement('div');
+        card.className = 'prop-item';
+        card.style.cssText = `left:${x}px; top:${y}px; width:96px; height:96px; background:#ffffff; border:3px solid #1e293b; border-radius:18px; box-shadow:0 4px 0 #1e293b; font-size:2.8rem; z-index:8;`;
+        card.textContent = emoji;
+        stage.appendChild(card);
+
+        makeDraggable(card, {
+          stageEl: stage,
+          getScale,
+          onStart: () => sound.playTap()
+        });
+      });
+    }
+  };
+}
+
+/**
+ * 10. Lateral-Thinking Visual Tricks (Stroop Color Trap, Real-Life Size, Patience Trap)
+ */
+function makeTrickTrap(rng, chapterId, levelNum) {
+  const variant = levelNum % 3;
+
+  if (variant === 0) {
+    // Stroop Ink Trap
+    const colors = [
+      { name: 'RED', hex: '#ef4444' },
+      { name: 'BLUE', hex: '#0284c7' },
+      { name: 'GREEN', hex: '#16a34a' },
+      { name: 'GOLD', hex: '#ca8a04' }
+    ];
+    const targetInk = pick(rng, colors);
+    const cards = shuffle(rng, colors).map((wordObj, i) => ({
+      word: wordObj.name,
+      ink: colors[(colors.indexOf(wordObj) + 1) % colors.length],
+      idx: i
+    }));
+
+    return {
+      tag: 'Brain Trap',
+      title: `Color Trick #${levelNum}`,
+      prompt: `Tap the button whose INK COLOR is ${targetInk.name} (ignore the word)!`,
+      hint: `Do not read the word — tap the text painted in ${targetInk.name} ink!`,
+      winLine: `Tricky eyes defeated! You spotted the ${targetInk.name} ink.`,
+      mount(ctx) {
+        const { stage, sound, toast, win } = ctx;
+        stage.innerHTML = `
+          <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:20px;">
+            <div id="stroop-grid" style="display:grid; grid-template-columns:repeat(2,180px); gap:16px;"></div>
+          </div>
+        `;
+        const g = stage.querySelector('#stroop-grid');
+        cards.forEach((c) => {
+          const b = document.createElement('button');
+          b.className = 'btn';
+          b.style.height = '84px';
+          b.style.fontSize = '1.4rem';
+          b.style.color = c.ink.hex;
+          b.textContent = c.word;
+          b.onclick = () => {
+            if (c.ink.name === targetInk.name) win();
+            else {
+              sound.playBuzz();
+              b.classList.remove('shake');
+              void b.offsetWidth;
+              b.classList.add('shake');
+              toast(`🎨 Trap! That ink is ${c.ink.name}, not ${targetInk.name}!`);
+            }
+          };
+          g.appendChild(b);
+        });
+      }
+    };
+  }
+
+  if (variant === 1) {
+    // Real-life size vs icon size trap
+    const animals = shuffle(rng, [
+      { name: 'Ant', icon: '🐜', sizePx: '3.6rem', realRank: 1 },
+      { name: 'Mouse', icon: '🐭', sizePx: '3.2rem', realRank: 2 },
+      { name: 'Dog', icon: '🐶', sizePx: '2.2rem', realRank: 3 },
+      { name: 'Elephant', icon: '🐘', sizePx: '1.35rem', realRank: 4 }
+    ]);
+
+    return {
+      tag: 'Trick Question',
+      title: `Biggest One? #${levelNum}`,
+      prompt: 'Tap the animal that is BIGGEST in real life — look closely!',
+      hint: 'Ignore how huge the icons look! An Elephant is still the biggest in real life.',
+      winLine: 'Classic trick! Tiny icon, giant Elephant.',
+      mount(ctx) {
+        const { stage, sound, toast, win } = ctx;
+        stage.innerHTML = `
+          <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:20px;">
+            <div id="ani-grid" style="display:grid; grid-template-columns:repeat(2,175px); gap:16px;"></div>
+          </div>
+        `;
+        const g = stage.querySelector('#ani-grid');
+        animals.forEach((a) => {
+          const b = document.createElement('button');
+          b.className = 'btn';
+          b.style.height = '112px';
+          b.innerHTML = `<span style="font-size:${a.sizePx};">${a.icon}</span>`;
+          b.onclick = () => {
+            if (a.realRank === 4) win();
+            else {
+              sound.playBuzz();
+              toast(`🐾 A ${a.name} is small in real life!`);
+            }
+          };
+          g.appendChild(b);
+        });
+      }
+    };
+  }
+
+  // Variant 2: Patience Button Trap
+  return {
+    tag: 'Mind Trap',
+    title: `Do NOT Tap! #${levelNum}`,
+    prompt: 'Whatever happens... DO NOT press the big shiny Red Button for 4 seconds!',
+    hint: 'Literally keep your hands off the button until the 4-second timer hits 0!',
+    winLine: 'Self-control master! Patience beats impulse.',
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      let sec = 4;
+      let done = false;
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;">
+          <div id="pat-timer" style="font-size:1.5rem; font-weight:900; color:#0284c7;">Wait: 4s</div>
+          <button id="dont-tap" class="btn" style="width:210px; height:110px; background:#ef4444; color:#ffffff; font-size:1.25rem; border-radius:24px;">
+            🚫 DO NOT TAP!
+          </button>
+        </div>
+      `;
+
+      const timerEl = stage.querySelector('#pat-timer');
+      const iv = setInterval(() => {
+        if (done) return;
+        sec--;
+        timerEl.textContent = `Wait: ${sec}s`;
+        if (sec <= 0) {
+          done = true;
+          clearInterval(iv);
+          win();
+        }
+      }, 1000);
+
+      stage.querySelector('#dont-tap').onclick = () => {
+        if (done) return;
+        sec = 4;
+        timerEl.textContent = 'Wait: 4s';
+        sound.playBuzz();
+        toast('😜 Gotcha! Timer reset to 4s — resist the urge!');
+      };
+
+      return () => {
+        done = true;
+        clearInterval(iv);
+      };
+    }
+  };
+}
+
 const ARCHETYPES = [
   makePatternVault,
   makeLightsOut,
@@ -761,7 +970,9 @@ const ARCHETYPES = [
   makeBalanceScale,
   makeSwitchVoltage,
   makeMemoryLock,
-  makeWaterJugs
+  makeWaterJugs,
+  makeTreasureHunt,
+  makeTrickTrap
 ];
 
 /**
@@ -772,7 +983,6 @@ export function generateProceduralLevel(chapterId, levelInChapter, globalId) {
   const rng = mulberry32(seed);
   const tier = getTier(chapterId, levelInChapter);
 
-  // Rotate archetypes deterministically while weighting harder ones later
   const archIndex = (levelInChapter * 3 + chapterId) % ARCHETYPES.length;
   const puzzle = ARCHETYPES[archIndex](rng, chapterId, levelInChapter, tier);
 

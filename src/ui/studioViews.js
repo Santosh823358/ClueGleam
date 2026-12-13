@@ -1,4 +1,9 @@
-import { DAILY_REWARDS, canClaimDailyReward } from '../services/platform.js';
+import {
+  ACHIEVEMENTS,
+  BOARD_THEMES,
+  DAILY_REWARDS,
+  canClaimDailyReward
+} from '../services/platform.js';
 import { getTodayDateKey } from '../cases/dailyChallenge.js';
 
 export const DEMO_SHOWCASE = [
@@ -260,7 +265,7 @@ export function renderDailyRewardsModalHtml(progress) {
             }">
                 <div style="font-size:0.72rem; font-weight:900;">DAY ${r.day}</div>
                 <div style="font-size:1.15rem;">${isClaimed ? '✅' : r.day === 7 ? '👑' : '🔑'}</div>
-                <div style="font-size:0.72rem; font-weight:800;">+${r.hints} Hints<br/>+${r.iq} IQ</div>
+                <div style="font-size:0.72rem; font-weight:800;">+${r.hints}🔑 +${r.coins}🪙<br/>+${r.iq} IQ</div>
               </div>
             `;
           }).join('')}
@@ -290,15 +295,151 @@ export function renderHintVaultModalHtml(progress) {
         <div class="badge">🔑 Hint Vault</div>
         <h2 style="margin:10px 0 6px;">Balance: ${progress.hintsBalance} Hints</h2>
         <p style="color:var(--muted); font-weight:700; font-size:0.88rem; margin:0 0 10px;">
-          Use Hints inside any puzzle when you get stuck. Earn free Hints below!
+          Coins: <b>🪙 ${progress.coins}</b> • Earn or trade Coins for Hints anytime!
         </p>
 
         <div class="modal-actions">
           <button id="hv-watch-ad" class="btn btn-gold">🎬 Watch Demo Ad (+3 Free Hints)</button>
-          <button id="hv-daily-reward" class="btn btn-primary" ${!claimable ? 'disabled' : ''}>
-            ${claimable ? '🎁 Claim Daily Login Hints' : '✓ Daily Login Reward Claimed'}
+          <button id="hv-buy-coins" class="btn btn-blue" ${progress.coins < 100 ? 'disabled' : ''}>
+            🪙 Trade 100 Coins → +3 Hints
           </button>
-          <button id="hv-open-store" class="btn btn-blue">🛒 Open Store Packs</button>
+          <button id="hv-daily-reward" class="btn btn-primary" ${!claimable ? 'disabled' : ''}>
+            ${claimable ? '🎁 Claim Daily Login Bonus' : '✓ Daily Login Bonus Claimed'}
+          </button>
+          <button id="hv-open-store" class="btn">🛒 Open Store &amp; Themes</button>
+          <button id="close-modal" class="btn">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export const WHEEL_PRIZES = [
+  { label: '+50 🪙', coins: 50, hints: 0 },
+  { label: '+2 🔑', coins: 0, hints: 2 },
+  { label: '+100 🪙', coins: 100, hints: 0 },
+  { label: '+3 🔑', coins: 0, hints: 3 },
+  { label: '+200 🪙', coins: 200, hints: 0 },
+  { label: '+5 🔑', coins: 0, hints: 5 }
+];
+
+export function renderLuckyWheelModalHtml(progress, spinState) {
+  const todayKey = getTodayDateKey();
+  const freeAvailable = progress.lastSpinDate !== todayKey;
+
+  return `
+    <div class="modal-backdrop">
+      <div class="modal-card" style="max-width:430px;">
+        <div class="badge">🎡 Lucky Spin Wheel</div>
+        <h2 style="margin:8px 0 4px;">Win Coins &amp; Hints!</h2>
+        <p style="color:var(--muted); font-weight:700; font-size:0.84rem; margin:0;">
+          Prizes: +50🪙, +100🪙, +200🪙, +2🔑, +3🔑, +5🔑
+        </p>
+
+        <div class="wheel-wrap">
+          <div class="wheel-pointer">🔻</div>
+          <div id="lucky-disc" class="wheel-disc" style="transform:rotate(${spinState.angle}deg);">
+            <div style="width:62px; height:62px; border-radius:999px; background:#ffffff; border:4px solid #1e293b; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:0.85rem;">
+              SPIN
+            </div>
+          </div>
+        </div>
+
+        <div id="wheel-result" style="min-height:24px; font-weight:900; color:#0284c7; font-size:0.95rem;">
+          ${spinState.lastMsg || (freeAvailable ? '🎁 1 Free Daily Spin Ready!' : 'Watch an Ad for another spin!')}
+        </div>
+
+        <div class="modal-actions">
+          ${
+            freeAvailable
+              ? `<button id="btn-spin-free" class="btn btn-primary" ${spinState.spinning ? 'disabled' : ''}>🎡 Spin Free Now!</button>`
+              : `<button id="btn-spin-ad" class="btn btn-gold" ${spinState.spinning ? 'disabled' : ''}>🎬 Watch Ad &amp; Spin Again!</button>`
+          }
+          <button id="close-modal" class="btn" ${spinState.spinning ? 'disabled' : ''}>Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderTrophiesModalHtml(progress) {
+  return `
+    <div class="modal-backdrop">
+      <div class="modal-card" style="max-width:460px;">
+        <div class="badge">🏆 Trophies &amp; Milestones</div>
+        <h2 style="margin:10px 0 10px;">Your Brain Badges</h2>
+
+        <div style="display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto; text-align:left;">
+          ${ACHIEVEMENTS.map((a) => {
+            const done = Boolean(progress.claimedAchievements[a.id]);
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:2.5px solid #1e293b; border-radius:14px; background:${
+                done ? '#dcfce7' : '#f8fafc'
+              };">
+                <div>
+                  <div style="font-weight:900; font-size:0.9rem;">${done ? '🏆' : '🔒'} ${a.title}</div>
+                  <div style="font-size:0.78rem; color:#64748b; font-weight:700;">${a.desc}</div>
+                </div>
+                <span class="badge" style="background:${done ? '#bbf7d0' : '#fef08a'};">+${a.rewardCoins} 🪙</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="modal-actions">
+          <button id="close-modal" class="btn btn-primary">Back</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderStoreModalHtml(progress) {
+  return `
+    <div class="modal-backdrop">
+      <div class="modal-card" style="max-width:470px; max-height:90dvh; overflow-y:auto;">
+        <div class="badge">🛒 OUTSMART Store &amp; Themes</div>
+        <h2 style="margin:8px 0 4px;">VIP, Packs &amp; Themes</h2>
+        <p style="color:var(--muted); font-weight:700; font-size:0.86rem; margin:0 0 12px;">
+          Balance: <b>🪙 ${progress.coins} Coins</b> &nbsp;|&nbsp; <b>🔑 ${progress.hintsBalance} Hints</b>
+        </p>
+
+        <div class="modal-actions" style="margin-top:8px;">
+          <button id="buy-noads" class="btn btn-primary" ${progress.adsRemoved ? 'disabled' : ''}>
+            ${progress.adsRemoved ? '✓ VIP No-Ads Active' : '🚫 Remove Forced Ads ($2.99 Demo)'}
+          </button>
+          <button id="buy-starter" class="btn btn-gold">
+            ⚡ Starter Bundle: +15🔑 +500🪙 ($1.99 Demo)
+          </button>
+          <button id="buy-hints-coins" class="btn btn-blue" ${progress.coins < 100 ? 'disabled' : ''}>
+            🪙 Buy +3 Hints (100 Coins)
+          </button>
+        </div>
+
+        <div style="margin-top:16px; text-align:left;">
+          <div style="font-weight:900; font-size:0.86rem; margin-bottom:8px;">🎨 Puzzle Board Themes</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            ${BOARD_THEMES.map((th) => {
+              const owned = progress.ownedThemes.includes(th.id);
+              const active = progress.activeTheme === th.id;
+              return `
+                <button class="btn btn-sm theme-buy-btn" data-th="${th.id}" style="flex-direction:column; padding:10px; background:${
+                active ? '#dcfce7' : '#ffffff'
+              };">
+                  <span style="display:inline-block; width:28px; height:14px; border-radius:6px; border:2px solid #1e293b; background:${
+                    th.preview
+                  };"></span>
+                  <span>${th.name}</span>
+                  <span style="font-size:0.74rem; color:#0284c7;">
+                    ${active ? '✓ Equipped' : owned ? 'Tap to Equip' : `${th.cost} 🪙`}
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="modal-actions">
           <button id="close-modal" class="btn">Close</button>
         </div>
       </div>
