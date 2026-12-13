@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">ClueTwist</string>
-    <string name="title_activity_main">ClueTwist</string>
-    <string name="package_name">com.cluetwist.brainlab</string>
-    <string name="custom_url_scheme">com.cluetwist.brainlab</string>
+    <string name="app_name">ClueGleam</string>
+    <string name="title_activity_main">ClueGleam</string>
+    <string name="package_name">com.cluegleam.brainlab</string>
+    <string name="custom_url_scheme">com.cluegleam.brainlab</string>
 </resources>

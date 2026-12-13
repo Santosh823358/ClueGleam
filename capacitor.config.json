@@ -1,6 +1,6 @@
 {
-  "appId": "com.cluetwist.brainlab",
-  "appName": "ClueTwist",
+  "appId": "com.cluegleam.brainlab",
+  "appName": "ClueGleam",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {

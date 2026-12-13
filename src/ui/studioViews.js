@@ -53,7 +53,7 @@ export function renderDemoLabScreen(appEl, handlers) {
       <div class="hero" style="margin-top:14px;">
         <h1>TRY THE DEMO LAB</h1>
         <p>
-          New to ClueTwist? Practice dragging &amp; dropping on the sandbox pad below,
+          New to ClueGleam? Practice dragging &amp; dropping on the sandbox pad below,
           or jump straight into our 5 signature puzzles from Easy to Mastermind!
         </p>
 
@@ -196,9 +196,9 @@ export function renderHowToPlayScreen(appEl, handlers) {
       </div>
 
       <div class="hero" style="margin-top:14px;">
-        <h1>HOW TO PLAY CLUETWIST</h1>
+        <h1>HOW TO PLAY CLUEGLEAM</h1>
         <p>
-          Watch the 18-second walkthrough video below or read the 6 simple tips — anyone can play on Mobile, Laptop, or PC!
+          Watch the 19-second walkthrough video below or read the 6 simple tips — anyone can play on Mobile, Laptop, or PC!
         </p>
 
         <div class="video-guide-box">
@@ -398,7 +398,7 @@ export function renderStoreModalHtml(progress) {
   return `
     <div class="modal-backdrop">
       <div class="modal-card" style="max-width:470px; max-height:90dvh; overflow-y:auto;">
-        <div class="badge">🛒 ClueTwist Store &amp; Themes</div>
+        <div class="badge">🛒 ClueGleam Store &amp; Themes</div>
         <h2 style="margin:8px 0 4px;">VIP, Packs &amp; Themes</h2>
         <p style="color:var(--muted); font-weight:700; font-size:0.86rem; margin:0 0 12px;">
           Balance: <b>🪙 ${progress.coins} Coins</b> &nbsp;|&nbsp; <b>🔑 ${progress.hintsBalance} Hints</b>

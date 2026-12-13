@@ -5,11 +5,12 @@ import {
   showNativeRewardedAd
 } from './admobBridge.js';
 
-const STORAGE_KEY = 'cluetwist_save_v1';
-const BACKUP_STORAGE_KEY = 'cluetwist_save_backup_v1';
-const LEGACY_KEY = 'outsmart_lab_save_v6';
-const SAVE_SALT = 'CT-BL-9482-INTEGRITY';
-const IDB_NAME = 'cluetwist_persistent_store';
+const STORAGE_KEY = 'cluegleam_save_v1';
+const BACKUP_STORAGE_KEY = 'cluegleam_save_backup_v1';
+const LEGACY_KEYS = ['cluetwist_save_v1', 'cluetwist_save_backup_v1', 'outsmart_lab_save_v6'];
+const SAVE_SALT = 'CG-BL-9482-INTEGRITY';
+const PREV_SAVE_SALT = 'CT-BL-9482-INTEGRITY';
+const IDB_NAME = 'cluegleam_persistent_store';
 const IDB_STORE = 'saves';
 const IDB_RECORD_KEY = 'primary_v1';
 const CHAPTER_IDS = [1, 2, 3, 4];
@@ -67,9 +68,9 @@ const DEFAULT_STATE = {
   lastUpdatedAt: 0
 };
 
-function computeIntegritySig(jsonPayload) {
+function computeIntegritySig(jsonPayload, salt = SAVE_SALT) {
   let h = 2166136261 >>> 0;
-  const input = `${SAVE_SALT}:${jsonPayload}`;
+  const input = `${salt}:${jsonPayload}`;
   for (let i = 0; i < input.length; i++) {
     h ^= input.charCodeAt(i);
     h = Math.imul(h, 16777619);
@@ -277,12 +278,15 @@ export function decodeSignedSave(raw) {
   return sanitizeState(parsed);
 }
 
-function tryDecodeRawEnvelope(raw) {
+function tryDecodeRawEnvelope(raw, allowLegacySalt = false) {
   if (!raw || typeof raw !== 'string') return { ok: false, state: null };
   try {
     const parsed = JSON.parse(raw);
     if (parsed && parsed.v === 1 && typeof parsed.payload === 'string') {
-      if (computeIntegritySig(parsed.payload) !== parsed.sig) {
+      const validPrimary = computeIntegritySig(parsed.payload, SAVE_SALT) === parsed.sig;
+      const validLegacy =
+        allowLegacySalt && computeIntegritySig(parsed.payload, PREV_SAVE_SALT) === parsed.sig;
+      if (!validPrimary && !validLegacy) {
         return { ok: false, tampered: true, state: null };
       }
       return { ok: true, state: sanitizeState(JSON.parse(parsed.payload)) };
@@ -407,12 +411,14 @@ export function loadProgress() {
       }
     }
 
-    const legacyRaw = localStorage.getItem(LEGACY_KEY);
-    if (legacyRaw) {
-      const legacyRes = tryDecodeRawEnvelope(legacyRaw);
-      if (legacyRes.ok && legacyRes.state) {
-        saveProgress(legacyRes.state);
-        return legacyRes.state;
+    for (const legacyKey of LEGACY_KEYS) {
+      const legacyRaw = localStorage.getItem(legacyKey);
+      if (legacyRaw) {
+        const legacyRes = tryDecodeRawEnvelope(legacyRaw, true);
+        if (legacyRes.ok && legacyRes.state) {
+          saveProgress(legacyRes.state);
+          return legacyRes.state;
+        }
       }
     }
 

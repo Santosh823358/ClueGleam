@@ -1,7 +1,7 @@
 {
-  "name": "cluetwist-brain-lab",
+  "name": "cluegleam-brain-lab",
   "version": "1.0.0",
-  "description": "ClueTwist: Original Tricky Brain Teasers, Detective Clues & Logic Traps",
+  "description": "ClueGleam: Original Tricky Brain Teasers, Detective Clues & Logic Traps",
   "type": "module",
   "scripts": {
     "dev": "vite",

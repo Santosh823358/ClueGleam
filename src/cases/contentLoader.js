@@ -1,4 +1,4 @@
-const OTA_CACHE_KEY = 'cluetwist_ota_manifest_v1';
+const OTA_CACHE_KEY = 'cluegleam_ota_manifest_v1';
 const REMOTE_URL =
   'https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json';
 

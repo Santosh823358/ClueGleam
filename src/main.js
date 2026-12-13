@@ -201,9 +201,9 @@ function renderHome() {
 
       <div class="hero">
         <div class="hero-icon">
-          <img src="./cluetwist-logo.png" alt="ClueTwist Logo" style="width:82px; height:82px; border-radius:22px; border:3px solid #1e293b; box-shadow:0 4px 0 #1e293b; display:block;" />
+          <img src="./cluegleam-logo.png" alt="ClueGleam Logo" style="width:82px; height:82px; border-radius:22px; border:3px solid #1e293b; box-shadow:0 4px 0 #1e293b; display:block;" />
         </div>
-        <h1>ClueTwist</h1>
+        <h1>ClueGleam</h1>
         <p>
           <b>${TOTAL_CAMPAIGN_LEVELS.toLocaleString()} Brain Levels</b> across 4 Chapters
           + <b>Infinity Mode</b>, <b>Lucky Spin</b> &amp; <b>Daily Rewards</b>!
@@ -862,7 +862,7 @@ function renderModal() {
     const chalBtn = document.getElementById('btn-challenge-friend');
     if (chalBtn) {
       chalBtn.onclick = () => {
-        const text = `🔍 I just cracked "${lvl.title}" (${starStr}) on ClueTwist!\n🧠 My IQ: ${
+        const text = `🔍 I just cracked "${lvl.title}" (${starStr}) on ClueGleam!\n🧠 My IQ: ${
           progress.iq
         } (${getBrainRank(progress.iq)}) — Can you beat this twist?`;
         navigator.clipboard?.writeText(text).catch(() => {});
@@ -873,7 +873,7 @@ function renderModal() {
     const shareBtn = document.getElementById('btn-share-daily');
     if (shareBtn) {
       shareBtn.onclick = () => {
-        const text = `🔍 ClueTwist Daily IQ (${lvl.dateKey})\n${starStr} • 🧠 IQ: ${
+        const text = `🔍 ClueGleam Daily IQ (${lvl.dateKey})\n${starStr} • 🧠 IQ: ${
           progress.iq
         } (${getBrainRank(progress.iq)})\nStreak: ${progress.dailyStreak}🔥`;
         navigator.clipboard?.writeText(text).catch(() => {});
@@ -1099,7 +1099,7 @@ function renderModal() {
       <div class="modal-backdrop">
         <div class="modal-card">
           <div class="badge">🚀 Live OTA Updates</div>
-          <h2 style="margin:10px 0 4px;">ClueTwist v${state.manifest?.version || '1.0.0'}</h2>
+          <h2 style="margin:10px 0 4px;">ClueGleam v${state.manifest?.version || '1.0.0'}</h2>
           <div style="font-size:0.78rem; font-weight:800; color:#16a34a; margin-bottom:8px;">
             Sync Status: ${state.manifestSource === 'live-ota' ? '🟢 Live OTA Connected' : '📦 Offline Bundle'} • ${bonusCount} Bonus Daily Riddles
           </div>
@@ -1137,11 +1137,11 @@ function renderModal() {
       <div class="modal-backdrop">
         <div class="modal-card" style="max-width:460px; text-align:left;">
           <div class="badge">📄 Privacy &amp; Security</div>
-          <h2 style="margin:10px 0 6px;">ClueTwist Privacy Policy</h2>
+          <h2 style="margin:10px 0 6px;">ClueGleam Privacy Policy</h2>
           <div style="font-size:0.85rem; color:var(--muted); font-weight:700; line-height:1.5; max-height:260px; overflow-y:auto;">
             <p><b>1. Local Save Integrity:</b> Game progress, IQ, coins, and unlocked themes are stored locally on your device with integrity checks. No personal accounts or private data are collected.</p>
             <p><b>2. Advertising (Google AdMob):</b> Free tiers display optional Rewarded Video Ads and periodic Interstitial Ads via Google AdMob.</p>
-            <p><b>3. In-App Purchases:</b> Store bundles are processed securely via Google Play Billing. ClueTwist never sees or stores payment details.</p>
+            <p><b>3. In-App Purchases:</b> Store bundles are processed securely via Google Play Billing. ClueGleam never sees or stores payment details.</p>
           </div>
           <div class="modal-actions">
             <button id="close-modal" class="btn btn-primary">Back</button>
@@ -1345,7 +1345,7 @@ function renderModal() {
           <div class="badge">🔒 Locked Level</div>
           <h2 style="margin:10px 0 6px;">Ch${m.chapterId} • Level ${m.levelNum} is Locked</h2>
           <p style="color:var(--muted); font-weight:700; font-size:0.9rem;">
-            Solve Level ${m.levelNum - 1} first! ClueTwist levels unlock step by step as you progress.
+            Solve Level ${m.levelNum - 1} first! ClueGleam levels unlock step by step as you progress.
           </p>
           <div class="modal-actions">
             <button id="jump-unlocked-lvl" class="btn btn-primary">▶ Play Ch${m.chapterId} • Level ${chNext}</button>

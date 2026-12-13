@@ -137,7 +137,7 @@ if (!loadedPrimary.completed['ch1-500'] || !isChapterUnlocked(loadedPrimary, 2))
   throw new Error('Save persistence failed across loadProgress()');
 }
 // Corrupt primary slot and verify automatic recovery from backup slot
-memStore.set('cluetwist_save_v1', '{broken-json');
+memStore.set('cluegleam_save_v1', '{broken-json');
 const recoveredFromBackup = loadProgress();
 if (!recoveredFromBackup.completed['ch1-500'] || !isChapterUnlocked(recoveredFromBackup, 2)) {
   throw new Error('Backup save recovery failed after corrupted primary slot');

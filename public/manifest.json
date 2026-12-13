@@ -1,6 +1,6 @@
 {
-  "name": "ClueTwist: Brain & Clue Lab",
-  "short_name": "ClueTwist",
+  "name": "ClueGleam: Brain & Clue Lab",
+  "short_name": "ClueGleam",
   "description": "Original Tricky Brain Teasers, Detective Clues & Logic Traps",
   "start_url": "./",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "./cluetwist-logo.png",
+      "src": "./cluegleam-logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
