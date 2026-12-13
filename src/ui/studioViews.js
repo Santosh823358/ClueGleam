@@ -152,7 +152,7 @@ export function renderDemoLabScreen(appEl, handlers) {
 }
 
 export function renderHowToPlayScreen(appEl, handlers) {
-  const { onBack, onStartFirstLevel, onSoundTap } = handlers;
+  const { onBack, onStartFirstLevel, onOpenDemo, onSoundTap } = handlers;
 
   const cards = [
     {
@@ -192,7 +192,10 @@ export function renderHowToPlayScreen(appEl, handlers) {
       <div class="top-controls">
         <button id="htp-back" class="btn btn-sm">← Home</button>
         <span class="badge">📖 How to Play Guide</span>
-        <button id="htp-play" class="btn btn-primary btn-sm">▶ Play Level 1</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="htp-demo" class="btn btn-blue btn-sm">🧪 Demo Lab</button>
+          <button id="htp-play" class="btn btn-primary btn-sm">▶ Play Now</button>
+        </div>
       </div>
 
       <div class="hero" style="margin-top:14px;">
@@ -235,6 +238,13 @@ export function renderHowToPlayScreen(appEl, handlers) {
     onSoundTap();
     onBack();
   };
+  const demoBtn = document.getElementById('htp-demo');
+  if (demoBtn && onOpenDemo) {
+    demoBtn.onclick = () => {
+      onSoundTap();
+      onOpenDemo();
+    };
+  }
   document.getElementById('htp-play').onclick = () => {
     onSoundTap();
     onStartFirstLevel();
