@@ -1,6 +1,6 @@
 {
-  "appId": "com.outsmart.brainlab",
-  "appName": "OUTSMART",
+  "appId": "com.cluetwist.brainlab",
+  "appName": "ClueTwist",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {

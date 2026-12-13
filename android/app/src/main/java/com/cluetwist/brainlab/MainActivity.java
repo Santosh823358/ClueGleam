@@ -1,4 +1,4 @@
-package com.outsmart.brainlab;
+package com.cluetwist.brainlab;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

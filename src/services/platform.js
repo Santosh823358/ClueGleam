@@ -5,7 +5,8 @@ import {
   showNativeRewardedAd
 } from './admobBridge.js';
 
-const STORAGE_KEY = 'outsmart_lab_save_v6';
+const STORAGE_KEY = 'cluetwist_save_v1';
+const LEGACY_KEY = 'outsmart_lab_save_v6';
 
 export const DAILY_REWARDS = [
   { day: 1, hints: 2, coins: 50, iq: 10 },
@@ -58,7 +59,7 @@ const DEFAULT_STATE = {
 
 export function loadProgress() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
     if (!raw) return structuredClone(DEFAULT_STATE);
     const parsed = JSON.parse(raw);
     return {

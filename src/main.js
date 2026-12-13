@@ -163,8 +163,8 @@ function renderHome() {
       </div>
 
       <div class="hero">
-        <div class="hero-icon">💡</div>
-        <h1>OUTSMART</h1>
+        <div class="hero-icon">🔍</div>
+        <h1>ClueTwist</h1>
         <p>
           <b>${TOTAL_CAMPAIGN_LEVELS.toLocaleString()} Brain Levels</b> across 4 Chapters
           + <b>Infinity Mode</b>, <b>Lucky Spin</b> &amp; <b>Daily Rewards</b>!
@@ -693,7 +693,7 @@ function renderModal() {
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
-          <div class="badge" style="margin-bottom:6px;">🎉 OUTSMARTED!</div>
+          <div class="badge" style="margin-bottom:6px;">🎉 CLUE SOLVED!</div>
           <h2 style="margin:4px 0;">${lvl.title}</h2>
           <div class="star-row">${starStr}</div>
           <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:6px 0;">
@@ -751,9 +751,9 @@ function renderModal() {
     const chalBtn = document.getElementById('btn-challenge-friend');
     if (chalBtn) {
       chalBtn.onclick = () => {
-        const text = `💡 I just beat "${lvl.title}" (${starStr}) on OUTSMART!\n🧠 My IQ: ${
+        const text = `🔍 I just cracked "${lvl.title}" (${starStr}) on ClueTwist!\n🧠 My IQ: ${
           progress.iq
-        } (${getBrainRank(progress.iq)}) — Can you outsmart me?`;
+        } (${getBrainRank(progress.iq)}) — Can you beat this twist?`;
         navigator.clipboard?.writeText(text).catch(() => {});
         chalBtn.textContent = 'Challenge Copied! Share on WhatsApp ✓';
       };
@@ -762,7 +762,7 @@ function renderModal() {
     const shareBtn = document.getElementById('btn-share-daily');
     if (shareBtn) {
       shareBtn.onclick = () => {
-        const text = `💡 OUTSMART Daily IQ (${lvl.dateKey})\n${starStr} • 🧠 IQ: ${
+        const text = `🔍 ClueTwist Daily IQ (${lvl.dateKey})\n${starStr} • 🧠 IQ: ${
           progress.iq
         } (${getBrainRank(progress.iq)})\nStreak: ${progress.dailyStreak}🔥`;
         navigator.clipboard?.writeText(text).catch(() => {});
@@ -987,7 +987,7 @@ function renderModal() {
       <div class="modal-backdrop">
         <div class="modal-card">
           <div class="badge">🚀 Live Updates &amp; Roadmap</div>
-          <h2 style="margin:10px 0 6px;">OUTSMART v${state.manifest?.version || '1.0.0'}</h2>
+          <h2 style="margin:10px 0 6px;">ClueTwist v${state.manifest?.version || '1.0.0'}</h2>
           <ul style="text-align:left; color:var(--muted); font-weight:700; font-size:0.88rem; padding-left:20px; line-height:1.55;">
             ${notes.map((n) => `<li>${n}</li>`).join('')}
           </ul>

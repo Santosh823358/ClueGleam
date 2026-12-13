@@ -1,8 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="56" fill="#0f172a"/>
-  <circle cx="128" cy="118" r="62" fill="#f59e0b" opacity="0.2"/>
-  <path d="M128 52c-34 0-60 26-60 58 0 22 12 38 24 49 6 6 10 13 11 21h50c1-8 5-15 11-21 12-11 24-27 24-49 0-32-26-58-60-58z" fill="#fbbf24" stroke="#fef3c7" stroke-width="6"/>
-  <rect x="104" y="186" width="48" height="14" rx="7" fill="#94a3b8"/>
-  <rect x="110" y="204" width="36" height="12" rx="6" fill="#64748b"/>
-  <path d="M116 112l12-22 10 18 14-12-8 32h-28z" fill="#0f172a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="bulb" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Magnifying handle -->
+  <line x1="316" y1="316" x2="418" y2="418" stroke="#1e293b" stroke-width="46" stroke-linecap="round"/>
+  <line x1="316" y1="316" x2="418" y2="418" stroke="#f59e0b" stroke-width="26" stroke-linecap="round"/>
+  <!-- Lens outer ring -->
+  <circle cx="228" cy="222" r="136" fill="#ffffff" stroke="#1e293b" stroke-width="22"/>
+  <circle cx="228" cy="222" r="110" fill="#fffbeb"/>
+  <!-- Twisted question/lightning clue inside lens -->
+  <path d="M188 182c0-26 20-44 46-44 26 0 44 16 44 39 0 22-16 32-34 42-13 7-18 14-18 28" fill="none" stroke="url(#bulb)" stroke-width="30" stroke-linecap="round"/>
+  <path d="M188 182c0-26 20-44 46-44 26 0 44 16 44 39 0 22-16 32-34 42-13 7-18 14-18 28" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="226" cy="292" r="18" fill="#facc15" stroke="#1e293b" stroke-width="10"/>
+  <!-- Sparkle -->
+  <path d="M352 96l8 20 20 8-20 8-8 20-8-20-20-8 20-8z" fill="#fef08a" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
 </svg>

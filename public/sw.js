@@ -1,4 +1,4 @@
-const CACHE_NAME = 'outsmart-cache-v1';
+const CACHE_NAME = 'cluetwist-cache-v1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

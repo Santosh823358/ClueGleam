@@ -1,11 +1,11 @@
 {
-  "name": "OUTSMART: Brain & Clue Lab",
-  "short_name": "OUTSMART",
+  "name": "ClueTwist: Brain & Clue Lab",
+  "short_name": "ClueTwist",
   "description": "Original Tricky Brain Teasers, Detective Clues & Logic Traps",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#f59e0b",
+  "background_color": "#dbeafe",
+  "theme_color": "#38bdf8",
   "orientation": "any",
   "icons": [
     {

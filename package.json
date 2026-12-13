@@ -1,7 +1,7 @@
 {
-  "name": "outsmart-brain-lab",
+  "name": "cluetwist-brain-lab",
   "version": "1.0.0",
-  "description": "Original Tricky Brain Teaser, Mini Detective & Logic Puzzle Game",
+  "description": "ClueTwist: Original Tricky Brain Teasers, Detective Clues & Logic Traps",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,13 +10,13 @@
     "verify": "node scripts/verifyAll.mjs",
     "android:sync": "npm run build && npx cap sync android"
   },
-  "devDependencies": {
-    "@capacitor/cli": "^9.2.0",
-    "vite": "^6.2.0"
-  },
   "dependencies": {
     "@capacitor-community/admob": "^9.0.0",
-    "@capacitor/android": "^9.2.0",
-    "@capacitor/core": "^9.2.0"
+    "@capacitor/android": "^8.3.1",
+    "@capacitor/core": "^8.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.3.1",
+    "vite": "^6.2.0"
   }
 }
