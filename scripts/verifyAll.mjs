@@ -7,6 +7,7 @@ import {
   getLevel
 } from '../src/cases/registry.js';
 import { buildDailyPuzzle } from '../src/cases/dailyChallenge.js';
+import { renderAboutModalHtml } from '../src/ui/studioViews.js';
 import { validateManifest } from '../src/cases/contentLoader.js';
 import {
   advanceCampaignClear,
@@ -156,6 +157,9 @@ if (decodeSignedSave(lightModeSave).uiMode !== 'light') {
 }
 if (sanitizeState({ uiMode: 'invalid-mode' }).uiMode !== 'sky') {
   throw new Error('Invalid uiMode should fall back cleanly to sky');
+}
+if (!renderAboutModalHtml('1.0.0').includes('Santosh Kumar Gupta')) {
+  throw new Error('About modal missing creator credit');
 }
 
 console.log(

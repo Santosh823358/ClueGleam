@@ -446,3 +446,51 @@ export function renderStoreModalHtml(progress) {
     </div>
   `;
 }
+
+export function renderAboutModalHtml(versionLabel = '1.0.0') {
+  return `
+    <div class="modal-backdrop">
+      <div class="modal-card" style="max-width:450px;">
+        <div class="badge">ℹ️ About ClueGleam</div>
+        <div style="display:flex; justify-content:center; margin:12px 0 6px;">
+          <img
+            src="./cluegleam-logo.png"
+            alt="ClueGleam Logo"
+            style="width:74px; height:74px; border-radius:20px; border:3px solid var(--border-ink); box-shadow:0 4px 0 var(--border-ink);"
+          />
+        </div>
+        <h2 style="margin:4px 0 2px;">ClueGleam</h2>
+        <div style="font-size:0.82rem; font-weight:800; color:var(--muted); margin-bottom:12px;">
+          Brain &amp; Clue Lab • Version v${versionLabel}
+        </div>
+
+        <div style="background:var(--surface-alt); border:2.5px solid var(--border-ink); border-radius:16px; padding:12px 14px; text-align:left; margin-bottom:12px;">
+          <div style="font-size:0.74rem; font-weight:900; text-transform:uppercase; color:var(--muted); letter-spacing:0.04em;">
+            👨‍💻 Created &amp; Developed By
+          </div>
+          <div style="font-size:1.12rem; font-weight:900; margin-top:3px;">
+            Santosh Kumar Gupta
+          </div>
+          <div style="font-size:0.82rem; font-weight:700; color:var(--muted); margin-top:2px;">
+            Game Designer, Creator &amp; Publisher • ClueGleam Official
+          </div>
+        </div>
+
+        <div style="font-size:0.84rem; color:var(--muted); font-weight:700; line-height:1.5; text-align:left;">
+          • <b>2,000+ Progressive Puzzles</b> across 4 unlockable Chapters + Endless Infinity Run.<br/>
+          • Playable seamlessly across <b>Android, Mobile Browser, Laptop &amp; PC</b>.<br/>
+          • <b>Local Auto-Save</b> with backup recovery &amp; live OTA puzzle updates.
+        </div>
+
+        <div style="margin-top:10px; font-size:0.78rem; font-weight:800; color:var(--muted);">
+          © 2026 Santosh Kumar Gupta • All Rights Reserved
+        </div>
+
+        <div class="modal-actions">
+          <button id="about-privacy" class="btn btn-sm">📄 Privacy &amp; Security Policy</button>
+          <button id="close-modal" class="btn btn-primary">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+}

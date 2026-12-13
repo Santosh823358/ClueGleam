@@ -13,6 +13,7 @@ import { soundEngine } from './audio/soundEngine.js';
 import { launchConfetti } from './utils/confetti.js';
 import {
   WHEEL_PRIZES,
+  renderAboutModalHtml,
   renderDailyRewardsModalHtml,
   renderDemoLabScreen,
   renderHintVaultModalHtml,
@@ -256,6 +257,7 @@ function renderHome() {
           <button id="btn-trophies" class="btn btn-sm">🏆 Trophies</button>
           <button id="btn-demo-lab" class="btn btn-sm">🧪 Demo Lab</button>
           <button id="btn-how-to-play" class="btn btn-sm">📖 How to Play</button>
+          <button id="btn-about" class="btn btn-sm">ℹ️ About</button>
         </div>
 
         <div style="margin-top:12px; font-size:0.86rem; color:var(--muted); font-weight:800;">
@@ -320,8 +322,14 @@ function renderHome() {
                 : '🚀 Modular Update Engine Active — New chapters deploy cleanly!'
             }
           </div>
+          <div style="margin-top:4px; font-size:0.78rem; font-weight:800; color:var(--muted);">
+            Created &amp; Published by <b>Santosh Kumar Gupta</b>
+          </div>
         </div>
-        <button id="btn-updates-info" class="btn btn-sm">What’s New</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btn-about-footer" class="btn btn-sm">ℹ️ About</button>
+          <button id="btn-updates-info" class="btn btn-sm">What’s New</button>
+        </div>
       </div>
     </div>
   `;
@@ -355,6 +363,16 @@ function renderHome() {
     soundEngine.playTap();
     state.screen = 'howtoplay';
     renderScreen();
+  };
+  document.getElementById('btn-about').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'about' };
+    renderModal();
+  };
+  document.getElementById('btn-about-footer').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'about' };
+    renderModal();
   };
   document.getElementById('btn-updates-info').onclick = () => {
     soundEngine.playTap();
@@ -1184,6 +1202,7 @@ function renderModal() {
             <p><b>1. Local Save Integrity:</b> Game progress, IQ, coins, and unlocked themes are stored locally on your device with integrity checks. No personal accounts or private data are collected.</p>
             <p><b>2. Advertising (Google AdMob):</b> Free tiers display optional Rewarded Video Ads and periodic Interstitial Ads via Google AdMob.</p>
             <p><b>3. In-App Purchases:</b> Store bundles are processed securely via Google Play Billing. ClueGleam never sees or stores payment details.</p>
+            <p><b>4. Developer &amp; Publisher:</b> Created by <b>Santosh Kumar Gupta</b>.</p>
           </div>
           <div class="modal-actions">
             <button id="close-modal" class="btn btn-primary">Back</button>
@@ -1192,7 +1211,7 @@ function renderModal() {
       </div>
     `;
     document.getElementById('close-modal').onclick = () => {
-      state.modal = { type: 'settings' };
+      state.modal = { type: m.returnTo || 'settings' };
       renderModal();
     };
   } else if (m.type === 'ad') {
@@ -1346,6 +1365,9 @@ function renderModal() {
                     </div>
                   </div>`
             }
+            <button id="set-about" class="btn">
+              ℹ️ About &amp; Creator Credits
+            </button>
             <button id="set-privacy" class="btn">
               📄 Privacy &amp; Security Policy
             </button>
@@ -1392,6 +1414,10 @@ function renderModal() {
         renderModal();
       };
     }
+    document.getElementById('set-about').onclick = () => {
+      state.modal = { type: 'about', returnTo: 'settings' };
+      renderModal();
+    };
     document.getElementById('set-privacy').onclick = () => {
       state.modal = { type: 'privacy' };
       renderModal();
@@ -1399,6 +1425,16 @@ function renderModal() {
     document.getElementById('close-modal').onclick = () => {
       state.modal = null;
       renderScreen();
+    };
+  } else if (m.type === 'about') {
+    root.innerHTML = renderAboutModalHtml(state.manifest?.version || '1.0.0');
+    document.getElementById('about-privacy').onclick = () => {
+      state.modal = { type: 'privacy', returnTo: 'about' };
+      renderModal();
+    };
+    document.getElementById('close-modal').onclick = () => {
+      state.modal = m.returnTo === 'settings' ? { type: 'settings' } : null;
+      renderModal();
     };
   } else if (m.type === 'locked') {
     const chNext = Math.max(1, progress.chapterUnlocked[m.chapterId] || 1);
