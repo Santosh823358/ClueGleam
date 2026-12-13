@@ -27,12 +27,16 @@ import {
   checkNewAchievements,
   claimDailyReward,
   getBrainRank,
+  initNativeAds,
   loadProgress,
   requestRewardedAd,
   resetAllProgress,
+  runNativeInterstitialIfReady,
   saveProgress,
   shouldShowInterstitial
 } from './services/platform.js';
+
+initNativeAds();
 
 const appEl = document.getElementById('app');
 
@@ -651,8 +655,14 @@ function renderPlay() {
 function proceedAfterVictory(nextAction) {
   const lvl = state.activeLevel;
   if (shouldShowInterstitial(progress, lvl?.levelInChapter)) {
-    state.modal = { type: 'interstitial', nextAction };
-    renderModal();
+    runNativeInterstitialIfReady().then((shownNative) => {
+      if (shownNative) {
+        nextAction();
+        return;
+      }
+      state.modal = { type: 'interstitial', nextAction };
+      renderModal();
+    });
     return;
   }
   nextAction();
@@ -1088,6 +1098,9 @@ function renderModal() {
             <button id="set-reset" class="btn" style="background:#fee2e2; color:#991b1b;">
               🗑️ Reset Save Progress
             </button>
+            <a href="./privacy.html" target="_blank" class="btn" style="text-decoration:none;">
+              📄 Privacy Policy
+            </a>
             <button id="close-modal" class="btn">Close</button>
           </div>
         </div>

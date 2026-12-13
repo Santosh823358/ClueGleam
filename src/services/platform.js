@@ -1,3 +1,10 @@
+import { Capacitor } from '@capacitor/core';
+import {
+  initNativeAds,
+  showNativeInterstitialAd,
+  showNativeRewardedAd
+} from './admobBridge.js';
+
 const STORAGE_KEY = 'outsmart_lab_save_v6';
 
 export const DAILY_REWARDS = [
@@ -119,9 +126,14 @@ export function getBrainRank(iq) {
   return 'Rookie Sleuth';
 }
 
+export { initNativeAds };
+
 export function requestRewardedAd(onReward, onOpenPreviewModal, rewardLabel) {
-  if (window.Capacitor?.isNativePlatform?.()) {
-    onReward();
+  if (Capacitor.isNativePlatform()) {
+    showNativeRewardedAd().then((earned) => {
+      if (earned) onReward();
+      else onOpenPreviewModal(onReward, rewardLabel);
+    });
     return;
   }
   onOpenPreviewModal(onReward, rewardLabel);
@@ -142,4 +154,9 @@ export function shouldShowInterstitial(state, levelInChapter) {
   }
   saveProgress(state);
   return false;
+}
+
+export async function runNativeInterstitialIfReady() {
+  if (!Capacitor.isNativePlatform()) return false;
+  return await showNativeInterstitialAd();
 }
