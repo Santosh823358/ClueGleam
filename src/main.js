@@ -173,7 +173,9 @@ function renderHome() {
       </div>
 
       <div class="hero">
-        <div class="hero-icon">🔍</div>
+        <div class="hero-icon">
+          <img src="./cluetwist-logo.png" alt="ClueTwist Logo" style="width:82px; height:82px; border-radius:22px; border:3px solid #1e293b; box-shadow:0 4px 0 #1e293b; display:block;" />
+        </div>
         <h1>ClueTwist</h1>
         <p>
           <b>${TOTAL_CAMPAIGN_LEVELS.toLocaleString()} Brain Levels</b> across 4 Chapters

@@ -198,13 +198,13 @@ export function renderHowToPlayScreen(appEl, handlers) {
       <div class="hero" style="margin-top:14px;">
         <h1>HOW TO PLAY CLUETWIST</h1>
         <p>
-          Watch the 15-second walkthrough video below or read the 6 simple tips — anyone can play on Mobile, Laptop, or PC!
+          Watch the 18-second walkthrough video below or read the 6 simple tips — anyone can play on Mobile, Laptop, or PC!
         </p>
 
         <div class="video-guide-box">
           <video
             id="tutorial-video"
-            src="./tutorial.mp4"
+            src="./tutorial-guide.mp4"
             controls
             playsinline
             preload="metadata"
