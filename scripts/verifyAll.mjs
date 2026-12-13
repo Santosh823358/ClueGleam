@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import {
   CHAPTERS,
   LEVELS_PER_CHAPTER,
@@ -6,6 +7,8 @@ import {
   getLevel
 } from '../src/cases/registry.js';
 import { buildDailyPuzzle } from '../src/cases/dailyChallenge.js';
+import { validateManifest } from '../src/cases/contentLoader.js';
+import { decodeSignedSave, encodeSignedSave } from '../src/services/platform.js';
 
 if (CHAPTERS.length !== 4) {
   throw new Error(`Expected 4 chapters, got ${CHAPTERS.length}`);
@@ -32,7 +35,6 @@ for (const ch of CHAPTERS) {
   }
 }
 
-// Verify Infinity Mode beyond 2000
 for (const stage of [1, 25, 100, 500, 1500]) {
   const inf = getInfinityLevel(stage);
   if (!inf || !inf.isInfinity || typeof inf.mount !== 'function') {
@@ -40,14 +42,33 @@ for (const stage of [1, 25, 100, 500, 1500]) {
   }
 }
 
-// Verify Daily Generator across sample dates
+// Verify OTA manifest schema & bonusDailyBank
+const manifestRaw = JSON.parse(fs.readFileSync('./public/content-manifest.json', 'utf8'));
+const manifest = validateManifest(manifestRaw);
+if (!manifest || manifest.bonusDailyBank.length < 2) {
+  throw new Error('OTA content-manifest.json invalid');
+}
+
 for (const d of ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16']) {
-  const daily = buildDailyPuzzle(d);
+  const daily = buildDailyPuzzle(d, manifest.bonusDailyBank);
   if (!daily || typeof daily.mount !== 'function' || !daily.isDaily) {
     throw new Error(`Daily puzzle invalid for ${d}`);
   }
 }
 
+// Verify save integrity & tamper protection
+const encoded = encodeSignedSave({ coins: 500, iq: 175 });
+const decoded = decodeSignedSave(encoded);
+if (decoded.coins !== 500 || decoded.iq !== 175) {
+  throw new Error('Save integrity round-trip failed');
+}
+const tamperedObj = JSON.parse(encoded);
+tamperedObj.payload = tamperedObj.payload.replace('"coins":500', '"coins":999999');
+const afterTamper = decodeSignedSave(JSON.stringify(tamperedObj));
+if (afterTamper.coins !== 100) {
+  throw new Error('Tamper protection failed to reject modified save');
+}
+
 console.log(
-  `PASS: Verified ${CHAPTERS.length} chapters × ${LEVELS_PER_CHAPTER} = ${checked} campaign levels + Infinity Mode + Daily IQ!`
+  `PASS: Verified ${checked} campaign levels, Infinity Mode, OTA Manifest (${manifest.bonusDailyBank.length} live riddles), and Save Integrity!`
 );

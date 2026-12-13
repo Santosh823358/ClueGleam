@@ -57,9 +57,10 @@ const DAILY_BANK = [
   }
 ];
 
-export function buildDailyPuzzle(dateKey = getTodayDateKey()) {
-  const idx = hashDate(`CLUETWIST-DAILY-${dateKey}`) % DAILY_BANK.length;
-  const tpl = DAILY_BANK[idx];
+export function buildDailyPuzzle(dateKey = getTodayDateKey(), extraBank = []) {
+  const bank = Array.isArray(extraBank) && extraBank.length > 0 ? [...DAILY_BANK, ...extraBank] : DAILY_BANK;
+  const idx = hashDate(`CLUETWIST-DAILY-${dateKey}`) % bank.length;
+  const tpl = bank[idx];
 
   return {
     id: `daily-${dateKey}`,

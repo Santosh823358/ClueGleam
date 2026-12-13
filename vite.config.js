@@ -8,6 +8,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    sourcemap: false,
+    minify: 'esbuild',
     assetsInlineLimit: 4096
   }
 });

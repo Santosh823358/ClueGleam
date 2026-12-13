@@ -1,16 +1,41 @@
 {
   "version": "1.0.0",
+  "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json",
+  "liveNotice": "2,000 Levels + Infinity Mode + Lucky Spin live!",
   "releaseNotes": [
     "4 Chapters × 500 Levels (2,000 total levels) live",
-    "Endless Infinity Mode & Daily IQ Challenge",
-    "7-Day Daily Play Rewards & Hint Vault"
+    "Endless Infinity Mode, Lucky Spin Wheel & Trophies",
+    "7-Day Daily Play Rewards, Hint Vault & Board Themes",
+    "OTA Live Content Sync active for post-launch puzzle updates"
+  ],
+  "bonusDailyBank": [
+    {
+      "tag": "Live Daily IQ",
+      "title": "Mirror Clock Trap",
+      "prompt": "A clock shows 3:00 in a mirror. What is the real time?",
+      "questionBox": "Mirror Clock = 3:00  |  Real Time = ?",
+      "options": ["3:00", "6:00", "9:00", "12:00"],
+      "answer": "9:00",
+      "hint": "Subtract from 12:00 → 12:00 - 3:00 = 9:00!",
+      "winLine": "Sharp vision! Mirror flips 3 o'clock to 9 o'clock."
+    },
+    {
+      "tag": "Live Daily IQ",
+      "title": "Elevator Logic",
+      "prompt": "A man lives on the 10th floor, takes the lift down every day, but walks up from floor 7 unless it rains. Why?",
+      "questionBox": "Why stop at Floor 7 on sunny days?",
+      "options": ["Exercise", "He is too short", "Broken button", "Afraid of heights"],
+      "answer": "He is too short",
+      "hint": "On rainy days he uses his umbrella to press button 10!",
+      "winLine": "Classic riddle! He can only reach button 7 without his umbrella."
+    }
   ],
   "upcomingChapters": [
     {
       "id": 5,
       "title": "Chapter 5: Time & Gravity Paradox",
       "plannedLevels": 500,
-      "status": "Next Update"
+      "status": "Next OTA / App Update"
     }
   ]
 }

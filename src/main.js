@@ -55,12 +55,22 @@ const state = {
   cleanupLevel: null,
   stageScale: 1,
   manifest: null,
+  manifestSource: 'bundled',
   spinState: { angle: 0, spinning: false, lastMsg: '' }
 };
 
-fetchContentManifest().then((m) => {
-  if (m) {
-    state.manifest = m;
+// Global crash protection so unexpected device quirks never white-screen the app
+window.addEventListener('error', (e) => {
+  e.preventDefault();
+});
+window.addEventListener('unhandledrejection', (e) => {
+  e.preventDefault();
+});
+
+fetchContentManifest().then(({ manifest, source }) => {
+  if (manifest) {
+    state.manifest = manifest;
+    state.manifestSource = source;
     if (state.screen === 'home') renderHome();
   }
 });
@@ -296,7 +306,7 @@ function renderHome() {
   };
   document.getElementById('btn-daily').onclick = () => {
     soundEngine.playTap();
-    state.activeLevel = buildDailyPuzzle(todayKey);
+    state.activeLevel = buildDailyPuzzle(todayKey, state.manifest?.bonusDailyBank || []);
     state.screen = 'play';
     renderScreen();
   };
@@ -554,15 +564,28 @@ function renderPlay() {
     }, 450);
   };
 
-  const cleanup = lvl.mount({
-    level: lvl,
-    stage,
-    headerKeyEl,
-    getScale: () => state.stageScale,
-    sound: levelSound,
-    toast,
-    win
-  });
+  let cleanup = null;
+  try {
+    cleanup = lvl.mount({
+      level: lvl,
+      stage,
+      headerKeyEl,
+      getScale: () => state.stageScale,
+      sound: levelSound,
+      toast,
+      win
+    });
+  } catch {
+    stage.innerHTML = `
+      <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center;">
+        <div style="font-size:2.4rem;">🛠️</div>
+        <h3 style="margin:0;">Scene Needed a Quick Reset</h3>
+        <button id="err-reload-lvl" class="btn btn-primary btn-sm">Reload Level</button>
+      </div>
+    `;
+    const rBtn = stage.querySelector('#err-reload-lvl');
+    if (rBtn) rBtn.onclick = () => renderPlay();
+  }
 
   state.cleanupLevel = () => {
     if (idleNudgeTimer) clearTimeout(idleNudgeTimer);
@@ -902,7 +925,7 @@ function renderModal() {
     }
     document.getElementById('open-daily-iq-from-rew').onclick = () => {
       state.modal = null;
-      state.activeLevel = buildDailyPuzzle(getTodayDateKey());
+      state.activeLevel = buildDailyPuzzle(getTodayDateKey(), state.manifest?.bonusDailyBank || []);
       state.screen = 'play';
       renderScreen();
     };
@@ -983,25 +1006,63 @@ function renderModal() {
       'Endless Infinity Mode, Lucky Spin & Daily IQ',
       '7-Day Daily Rewards, Hint Vault, Trophies & Themes'
     ];
+    const bonusCount = state.manifest?.bonusDailyBank?.length || 0;
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
-          <div class="badge">🚀 Live Updates &amp; Roadmap</div>
-          <h2 style="margin:10px 0 6px;">ClueTwist v${state.manifest?.version || '1.0.0'}</h2>
-          <ul style="text-align:left; color:var(--muted); font-weight:700; font-size:0.88rem; padding-left:20px; line-height:1.55;">
+          <div class="badge">🚀 Live OTA Updates</div>
+          <h2 style="margin:10px 0 4px;">ClueTwist v${state.manifest?.version || '1.0.0'}</h2>
+          <div style="font-size:0.78rem; font-weight:800; color:#16a34a; margin-bottom:8px;">
+            Sync Status: ${state.manifestSource === 'live-ota' ? '🟢 Live OTA Connected' : '📦 Offline Bundle'} • ${bonusCount} Bonus Daily Riddles
+          </div>
+          <ul style="text-align:left; color:var(--muted); font-weight:700; font-size:0.86rem; padding-left:20px; line-height:1.5;">
             ${notes.map((n) => `<li>${n}</li>`).join('')}
           </ul>
-          <p style="font-size:0.84rem; color:#0284c7; font-weight:800;">
-            Future updates add new 500-level chapters cleanly without touching saved progress!
+          <p style="font-size:0.82rem; color:#0284c7; font-weight:800;">
+            New puzzles &amp; announcements pushed to GitHub sync automatically to already-installed apps!
           </p>
           <div class="modal-actions">
-            <button id="close-modal" class="btn btn-primary">Awesome!</button>
+            <button id="btn-check-ota" class="btn btn-blue">🔄 Check for Live Updates</button>
+            <button id="close-modal" class="btn btn-primary">Close</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-check-ota').onclick = async () => {
+      const btn = document.getElementById('btn-check-ota');
+      btn.textContent = 'Checking...';
+      btn.disabled = true;
+      const res = await fetchContentManifest(true);
+      if (res.manifest) {
+        state.manifest = res.manifest;
+        state.manifestSource = res.source;
+      }
+      soundEngine.playPop();
+      renderModal();
+    };
+    document.getElementById('close-modal').onclick = () => {
+      state.modal = null;
+      renderModal();
+    };
+  } else if (m.type === 'privacy') {
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-card" style="max-width:460px; text-align:left;">
+          <div class="badge">📄 Privacy &amp; Security</div>
+          <h2 style="margin:10px 0 6px;">ClueTwist Privacy Policy</h2>
+          <div style="font-size:0.85rem; color:var(--muted); font-weight:700; line-height:1.5; max-height:260px; overflow-y:auto;">
+            <p><b>1. Local Save Integrity:</b> Game progress, IQ, coins, and unlocked themes are stored locally on your device with integrity checks. No personal accounts or private data are collected.</p>
+            <p><b>2. Advertising (Google AdMob):</b> Free tiers display optional Rewarded Video Ads and periodic Interstitial Ads via Google AdMob.</p>
+            <p><b>3. In-App Purchases:</b> Store bundles are processed securely via Google Play Billing. ClueTwist never sees or stores payment details.</p>
+          </div>
+          <div class="modal-actions">
+            <button id="close-modal" class="btn btn-primary">Back</button>
           </div>
         </div>
       </div>
     `;
     document.getElementById('close-modal').onclick = () => {
-      state.modal = null;
+      state.modal = { type: 'settings' };
       renderModal();
     };
   } else if (m.type === 'ad') {
@@ -1098,9 +1159,9 @@ function renderModal() {
             <button id="set-reset" class="btn" style="background:#fee2e2; color:#991b1b;">
               🗑️ Reset Save Progress
             </button>
-            <a href="./privacy.html" target="_blank" class="btn" style="text-decoration:none;">
-              📄 Privacy Policy
-            </a>
+            <button id="set-privacy" class="btn">
+              📄 Privacy &amp; Security Policy
+            </button>
             <button id="close-modal" class="btn">Close</button>
           </div>
         </div>
@@ -1122,6 +1183,10 @@ function renderModal() {
       soundEngine.setMuted(progress.muted);
       state.modal = null;
       renderScreen();
+    };
+    document.getElementById('set-privacy').onclick = () => {
+      state.modal = { type: 'privacy' };
+      renderModal();
     };
     document.getElementById('close-modal').onclick = () => {
       state.modal = null;
