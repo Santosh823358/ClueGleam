@@ -145,6 +145,19 @@ if (!recoveredFromBackup.completed['ch1-500'] || !isChapterUnlocked(recoveredFro
   throw new Error('Backup save recovery failed after corrupted primary slot');
 }
 
+// Verify 3-mode theme persistence & invalid uiMode fallback
+const darkModeSave = encodeSignedSave({ uiMode: 'dark', coins: 220 });
+if (decodeSignedSave(darkModeSave).uiMode !== 'dark') {
+  throw new Error('Failed to persist dark uiMode');
+}
+const lightModeSave = encodeSignedSave({ uiMode: 'light' });
+if (decodeSignedSave(lightModeSave).uiMode !== 'light') {
+  throw new Error('Failed to persist light uiMode');
+}
+if (sanitizeState({ uiMode: 'invalid-mode' }).uiMode !== 'sky') {
+  throw new Error('Invalid uiMode should fall back cleanly to sky');
+}
+
 console.log(
-  `PASS: Verified ${checked} campaign levels, Infinity Mode, OTA Manifest (${manifest.bonusDailyBank.length} live riddles), Sequential Unlocks, Dual Backup & Save Integrity!`
+  `PASS: Verified ${checked} campaign levels, Infinity Mode, OTA Manifest (${manifest.bonusDailyBank.length} live riddles), Sequential Unlocks, 3 Display Modes, Dual Backup & Save Integrity!`
 );

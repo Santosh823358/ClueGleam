@@ -58,7 +58,7 @@ export function renderDemoLabScreen(appEl, handlers) {
         </p>
 
         <!-- 5-Second Interactive Practice Pad -->
-        <div id="practice-pad" style="position:relative; margin:16px auto 4px; max-width:460px; height:112px; background:#fffbeb; border:3px dashed #1e293b; border-radius:18px; overflow:hidden;">
+        <div id="practice-pad" style="position:relative; margin:16px auto 4px; max-width:460px; height:112px; background:#fffbeb; color:#1e293b; border:3px dashed #1e293b; border-radius:18px; overflow:hidden;">
           <div style="position:absolute; left:14px; top:10px; font-size:0.78rem; font-weight:900; color:#64748b;">
             PRACTICE PAD: Drag the Star ⭐ into the Target Box 🎯
           </div>
@@ -373,7 +373,7 @@ export function renderTrophiesModalHtml(progress) {
           ${ACHIEVEMENTS.map((a) => {
             const done = Boolean(progress.claimedAchievements[a.id]);
             return `
-              <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:2.5px solid #1e293b; border-radius:14px; background:${
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:2.5px solid #1e293b; border-radius:14px; color:#1e293b; background:${
                 done ? '#dcfce7' : '#f8fafc'
               };">
                 <div>
@@ -423,7 +423,7 @@ export function renderStoreModalHtml(progress) {
               const owned = progress.ownedThemes.includes(th.id);
               const active = progress.activeTheme === th.id;
               return `
-                <button class="btn btn-sm theme-buy-btn" data-th="${th.id}" style="flex-direction:column; padding:10px; background:${
+                <button class="btn btn-sm theme-buy-btn" data-th="${th.id}" style="flex-direction:column; padding:10px; color:#1e293b; background:${
                 active ? '#dcfce7' : '#ffffff'
               };">
                   <span style="display:inline-block; width:28px; height:14px; border-radius:6px; border:2px solid #1e293b; background:${

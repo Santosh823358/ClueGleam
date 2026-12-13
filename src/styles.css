@@ -1,9 +1,24 @@
 :root {
   --ink: #1e293b;
+  --border-ink: #1e293b;
+  --text: #1e293b;
   --bg-top: #dbeafe;
   --bg-bottom: #fef3c7;
+  --page-bg: radial-gradient(circle at 12% 10%, #bae6fd 0%, transparent 45%),
+    radial-gradient(circle at 88% 12%, #fde68a 0%, transparent 40%),
+    linear-gradient(160deg, var(--bg-top) 0%, #f0f9ff 48%, var(--bg-bottom) 100%);
   --card: #ffffff;
+  --surface-alt: #f8fafc;
   --stage-bg: #fffdf7;
+  --btn-bg: #ffffff;
+  --btn-hover: #f8fafc;
+  --prompt-bg: #fef9c3;
+  --prompt-title: #b45309;
+  --locked-card-bg: #f1f5f9;
+  --locked-tile-bg: #e2e8f0;
+  --done-tile-bg: #dcfce7;
+  --footer-bg: rgba(255, 255, 255, 0.86);
+  --hero-title-shadow: #fde047;
   --muted: #64748b;
   --blue: #38bdf8;
   --blue-dark: #0284c7;
@@ -13,6 +28,45 @@
   --green-dark: #16a34a;
   --pink: #fb7185;
   --purple: #a855f7;
+}
+
+:root[data-ui-mode='light'] {
+  --ink: #0f172a;
+  --border-ink: #0f172a;
+  --text: #0f172a;
+  --page-bg: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  --card: #ffffff;
+  --surface-alt: #f8fafc;
+  --btn-bg: #ffffff;
+  --btn-hover: #f1f5f9;
+  --prompt-bg: #ffffff;
+  --prompt-title: #0284c7;
+  --locked-card-bg: #f8fafc;
+  --locked-tile-bg: #e2e8f0;
+  --done-tile-bg: #dcfce7;
+  --footer-bg: #ffffff;
+  --hero-title-shadow: #bae6fd;
+  --muted: #475569;
+}
+
+:root[data-ui-mode='dark'] {
+  --ink: #334155;
+  --border-ink: #475569;
+  --text: #f8fafc;
+  --page-bg: radial-gradient(circle at 15% 10%, #172554 0%, transparent 42%),
+    linear-gradient(180deg, #050811 0%, #0b1120 100%);
+  --card: #111827;
+  --surface-alt: #1e293b;
+  --btn-bg: #1e293b;
+  --btn-hover: #334155;
+  --prompt-bg: #1e293b;
+  --prompt-title: #fde047;
+  --locked-card-bg: #0f172a;
+  --locked-tile-bg: #1e293b;
+  --done-tile-bg: #064e3b;
+  --footer-bg: #111827;
+  --hero-title-shadow: #0284c7;
+  --muted: #94a3b8;
 }
 
 * {
@@ -25,13 +79,12 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: radial-gradient(circle at 12% 10%, #bae6fd 0%, transparent 45%),
-    radial-gradient(circle at 88% 12%, #fde68a 0%, transparent 40%),
-    linear-gradient(160deg, var(--bg-top) 0%, #f0f9ff 48%, var(--bg-bottom) 100%);
-  color: var(--ink);
+  background: var(--page-bg);
+  color: var(--text);
   font-family: 'Nunito', 'Segoe UI Rounded', 'Inter', system-ui, -apple-system, sans-serif;
   user-select: none;
   overflow-x: hidden;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 h1,
@@ -55,9 +108,9 @@ h3 {
 
 /* Tactile 3D Arcade Buttons */
 .btn {
-  border: 3px solid var(--ink);
-  background: #ffffff;
-  color: var(--ink);
+  border: 3px solid var(--border-ink);
+  background: var(--btn-bg);
+  color: var(--text);
   padding: 10px 16px;
   border-radius: 16px;
   font-weight: 800;
@@ -67,17 +120,17 @@ h3 {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--border-ink);
   transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
 }
 
 .btn:hover:not(:disabled) {
-  background: #f8fafc;
+  background: var(--btn-hover);
 }
 
 .btn:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--ink);
+  box-shadow: 0 1px 0 var(--border-ink);
 }
 
 .btn-primary {
@@ -119,13 +172,13 @@ h3 {
   padding: 5px 12px;
   border-radius: 999px;
   background: #fef08a;
-  border: 2.5px solid var(--ink);
-  color: var(--ink);
+  border: 2.5px solid var(--border-ink);
+  color: #1e293b;
   font-size: 0.78rem;
   font-weight: 900;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 2px 0 var(--border-ink);
 }
 
 .iq-pill {
@@ -155,9 +208,9 @@ h3 {
   text-align: center;
   padding: 20px 14px 16px;
   background: var(--card);
-  border: 3.5px solid var(--ink);
+  border: 3.5px solid var(--border-ink);
   border-radius: 26px;
-  box-shadow: 0 8px 0 var(--ink);
+  box-shadow: 0 8px 0 var(--border-ink);
   margin-top: 14px;
 }
 
@@ -173,8 +226,8 @@ h3 {
   font-size: clamp(2.1rem, 5vw, 3.1rem);
   font-weight: 900;
   letter-spacing: 0.03em;
-  color: var(--ink);
-  text-shadow: 3px 3px 0 #fde047;
+  color: var(--text);
+  text-shadow: 3px 3px 0 var(--hero-title-shadow);
 }
 
 .hero p {
@@ -229,18 +282,48 @@ h3 {
 
 .chapter-card {
   background: var(--card);
-  border: 3.5px solid var(--ink);
+  border: 3.5px solid var(--border-ink);
   border-radius: 22px;
   padding: 18px;
-  box-shadow: 0 6px 0 var(--ink);
+  box-shadow: 0 6px 0 var(--border-ink);
   margin-top: 16px;
 }
 
 .chapter-card.locked-chapter {
-  background: #f1f5f9;
+  background: var(--locked-card-bg);
   opacity: 0.88;
-  border-color: #94a3b8;
-  box-shadow: 0 5px 0 #94a3b8;
+  border-color: #64748b;
+  box-shadow: 0 5px 0 #64748b;
+}
+
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--card);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 999px;
+  padding: 3px;
+  box-shadow: 0 2px 0 var(--border-ink);
+}
+
+.mode-pill-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 0.76rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.mode-pill-btn.active {
+  background: #fde047;
+  color: #1e293b;
+  box-shadow: 0 1px 0 #1e293b;
 }
 
 .clue-spot {
@@ -295,25 +378,26 @@ h3 {
 
 .num-tile {
   background: var(--card);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--border-ink);
   border-radius: 14px;
   padding: 10px 6px;
   font-weight: 900;
   font-size: 0.95rem;
+  color: var(--text);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--border-ink);
 }
 
 .num-tile.done {
-  background: #dcfce7;
+  background: var(--done-tile-bg);
 }
 
 .num-tile.locked {
-  background: #e2e8f0;
+  background: var(--locked-tile-bg);
   opacity: 0.65;
   cursor: not-allowed;
 }
@@ -341,14 +425,15 @@ h3 {
 
 .reward-cell {
   background: #f8fafc;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--border-ink);
+  color: #1e293b;
   border-radius: 14px;
   padding: 8px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  box-shadow: 0 3px 0 var(--ink);
+  box-shadow: 0 3px 0 var(--border-ink);
 }
 
 .reward-cell.claimed {
@@ -376,11 +461,11 @@ h3 {
 
 .updates-footer {
   margin-top: 20px;
-  background: rgba(255, 255, 255, 0.86);
-  border: 3px solid var(--ink);
+  background: var(--footer-bg);
+  border: 3px solid var(--border-ink);
   border-radius: 20px;
   padding: 16px;
-  box-shadow: 0 5px 0 var(--ink);
+  box-shadow: 0 5px 0 var(--border-ink);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -519,24 +604,24 @@ h3 {
   gap: 8px;
   flex-wrap: wrap;
   background: var(--card);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--border-ink);
   border-radius: 18px;
   padding: 9px 12px;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--border-ink);
 }
 
 .prompt-card {
-  background: #fef9c3;
-  border: 3px solid var(--ink);
+  background: var(--prompt-bg);
+  border: 3px solid var(--border-ink);
   border-radius: 18px;
   padding: 11px 16px;
   text-align: center;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--border-ink);
 }
 
 .prompt-title {
   font-size: 0.75rem;
-  color: #b45309;
+  color: var(--prompt-title);
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -546,7 +631,7 @@ h3 {
   margin-top: 3px;
   font-size: clamp(1.05rem, 2.7vw, 1.3rem);
   font-weight: 900;
-  color: var(--ink);
+  color: var(--text);
 }
 
 .stage-viewport {
@@ -564,11 +649,12 @@ h3 {
   background-color: var(--stage-bg);
   background-image: radial-gradient(#cbd5e1 1.4px, transparent 1.4px);
   background-size: 22px 22px;
-  border: 3.5px solid var(--ink);
+  color: #1e293b;
+  border: 3.5px solid var(--border-ink);
   border-radius: 26px;
   overflow: hidden;
   transform-origin: top center;
-  box-shadow: 0 8px 0 var(--ink);
+  box-shadow: 0 8px 0 var(--border-ink);
   transition: background-color 0.45s ease;
 }
 
@@ -746,30 +832,30 @@ h3 {
 /* Floating Comic Feedback */
 .toast-bar {
   min-height: 42px;
-  background: #ffffff;
-  border: 3px solid var(--ink);
+  background: var(--card);
+  border: 3px solid var(--border-ink);
   border-radius: 14px;
   padding: 8px 14px;
   font-size: 0.9rem;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  box-shadow: 0 3px 0 var(--ink);
+  box-shadow: 0 3px 0 var(--border-ink);
 }
 
 .hint-banner {
   background: #fef08a;
-  border: 3px solid var(--ink);
-  color: var(--ink);
+  border: 3px solid var(--border-ink);
+  color: #1e293b;
   border-radius: 14px;
   padding: 10px 14px;
   font-size: 0.9rem;
   font-weight: 800;
   text-align: center;
-  box-shadow: 0 3px 0 var(--ink);
+  box-shadow: 0 3px 0 var(--border-ink);
 }
 
 .active-meta-key {
@@ -814,12 +900,13 @@ h3 {
 .modal-card {
   width: 100%;
   max-width: 410px;
-  background: #ffffff;
-  border: 4px solid var(--ink);
+  background: var(--card);
+  color: var(--text);
+  border: 4px solid var(--border-ink);
   border-radius: 26px;
   padding: 24px;
   text-align: center;
-  box-shadow: 0 10px 0 var(--ink);
+  box-shadow: 0 10px 0 var(--border-ink);
   animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 

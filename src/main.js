@@ -23,6 +23,7 @@ import {
 } from './ui/studioViews.js';
 import {
   BOARD_THEMES,
+  UI_MODES,
   advanceCampaignClear,
   canClaimDailyReward,
   checkNewAchievements,
@@ -48,6 +49,22 @@ const appEl = document.getElementById('app');
 
 let progress = loadProgress();
 soundEngine.setMuted(progress.muted);
+
+function applyUiMode(modeId) {
+  const modeObj = UI_MODES.find((m) => m.id === modeId) || UI_MODES[0];
+  document.documentElement.setAttribute('data-ui-mode', modeObj.id);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', modeObj.themeColor);
+  return modeObj;
+}
+
+function setUiMode(modeId) {
+  const modeObj = applyUiMode(modeId);
+  progress.uiMode = modeObj.id;
+  saveProgress(progress);
+}
+
+applyUiMode(progress.uiMode);
 
 const state = {
   screen: 'home', // 'home' | 'chapter' | 'demo' | 'howtoplay' | 'play'
@@ -78,6 +95,7 @@ restorePersistentBackupIfNeeded().then((restored) => {
   if (restored) {
     progress = restored;
     soundEngine.setMuted(progress.muted);
+    applyUiMode(progress.uiMode);
     if (state.screen === 'home' || state.screen === 'chapter') {
       renderScreen();
     }
@@ -193,7 +211,14 @@ function renderHome() {
           <button id="btn-hint-vault" class="btn btn-gold btn-sm">🔑 ${progress.hintsBalance} Hints</button>
           ${progress.adsRemoved ? `<span class="badge" style="background:#bbf7d0;">VIP • No Ads</span>` : ''}
         </div>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div class="mode-switch" role="group" aria-label="Display Mode">
+            ${UI_MODES.map(
+              (m) => `<button class="mode-pill-btn ${
+                progress.uiMode === m.id ? 'active' : ''
+              }" data-ui-mode="${m.id}" title="${m.label} Mode">${m.icon} ${m.label}</button>`
+            ).join('')}
+          </div>
           <button id="btn-shop" class="btn btn-sm">🛒 Store</button>
           <button id="btn-settings" class="btn btn-sm">⚙️</button>
         </div>
@@ -336,6 +361,13 @@ function renderHome() {
     state.modal = { type: 'updates' };
     renderModal();
   };
+  appEl.querySelectorAll('.mode-pill-btn').forEach((btn) => {
+    btn.onclick = () => {
+      soundEngine.playTap();
+      setUiMode(btn.dataset.uiMode);
+      renderHome();
+    };
+  });
   document.getElementById('btn-shop').onclick = () => {
     soundEngine.playTap();
     state.modal = { type: 'shop' };
@@ -500,6 +532,9 @@ function renderPlay() {
           <span class="coin-pill">🪙 ${progress.coins}</span>
           <button id="btn-help-play" class="btn btn-sm" title="How to Play">❓</button>
           <button id="btn-reset" class="btn btn-sm" title="Restart">↺</button>
+          <button id="btn-mode-play" class="btn btn-sm" title="Switch Display Mode (Sky / White / Black)">
+            ${(UI_MODES.find((m) => m.id === progress.uiMode) || UI_MODES[0]).icon}
+          </button>
           <button id="btn-mute-play" class="btn btn-sm">${progress.muted ? '🔇' : '🔊'}</button>
           ${!lvl.isDaily && !lvl.isDemo ? `<button id="btn-skip" class="btn btn-sm">⏭ Skip</button>` : ''}
           <button id="btn-hint" class="btn btn-gold btn-sm">
@@ -691,6 +726,13 @@ function renderPlay() {
   document.getElementById('btn-reset').onclick = () => {
     soundEngine.playTap();
     renderPlay();
+  };
+  document.getElementById('btn-mode-play').onclick = () => {
+    const idx = UI_MODES.findIndex((m) => m.id === progress.uiMode);
+    const next = UI_MODES[(idx + 1) % UI_MODES.length];
+    soundEngine.playTap();
+    setUiMode(next.id);
+    document.getElementById('btn-mode-play').textContent = next.icon;
   };
   document.getElementById('btn-mute-play').onclick = () => {
     progress.muted = !progress.muted;
@@ -1272,6 +1314,19 @@ function renderModal() {
           <p style="color:var(--muted); font-weight:700; font-size:0.82rem; margin:0 0 8px;">
             💾 Auto-Save Active (Dual Local + Backup Protection)
           </p>
+          <div style="margin:8px 0 4px;">
+            <div style="font-weight:900; font-size:0.84rem; margin-bottom:6px;">🎨 Display Mode</div>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+              ${UI_MODES.map(
+                (mode) => `
+                <button class="btn btn-sm set-mode-btn ${
+                  progress.uiMode === mode.id ? 'btn-gold' : ''
+                }" data-ui-mode="${mode.id}">
+                  ${mode.icon} ${mode.label}${progress.uiMode === mode.id ? ' ✓' : ''}
+                </button>`
+              ).join('')}
+            </div>
+          </div>
           <div class="modal-actions">
             <button id="set-mute" class="btn">
               ${progress.muted ? '🔇 Sound: Muted' : '🔊 Sound: On'}
@@ -1299,6 +1354,13 @@ function renderModal() {
         </div>
       </div>
     `;
+    root.querySelectorAll('.set-mode-btn').forEach((btn) => {
+      btn.onclick = () => {
+        soundEngine.playTap();
+        setUiMode(btn.dataset.uiMode);
+        renderModal();
+      };
+    });
     document.getElementById('set-mute').onclick = () => {
       progress.muted = !progress.muted;
       soundEngine.setMuted(progress.muted);
@@ -1317,6 +1379,7 @@ function renderModal() {
       confirmBtn.onclick = () => {
         progress = resetAllProgress();
         soundEngine.setMuted(progress.muted);
+        applyUiMode(progress.uiMode);
         state.modal = null;
         state.screen = 'home';
         renderScreen();
@@ -1335,7 +1398,7 @@ function renderModal() {
     };
     document.getElementById('close-modal').onclick = () => {
       state.modal = null;
-      renderModal();
+      renderScreen();
     };
   } else if (m.type === 'locked') {
     const chNext = Math.max(1, progress.chapterUnlocked[m.chapterId] || 1);

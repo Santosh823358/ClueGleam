@@ -26,6 +26,12 @@ export const DAILY_REWARDS = [
   { day: 7, hints: 10, coins: 500, iq: 75 }
 ];
 
+export const UI_MODES = [
+  { id: 'sky', label: 'Sky', icon: '🌤️', themeColor: '#38bdf8' },
+  { id: 'light', label: 'White', icon: '☀️', themeColor: '#ffffff' },
+  { id: 'dark', label: 'Black', icon: '🌙', themeColor: '#050811' }
+];
+
 export const BOARD_THEMES = [
   { id: 'sketch', name: 'Sketchbook', cost: 0, bg: '#fffdf7', dot: '#cbd5e1', preview: '#fef3c7' },
   { id: 'cyber', name: 'Cyber Mint', cost: 150, bg: '#ecfdf5', dot: '#6ee7b7', preview: '#a7f3d0' },
@@ -55,6 +61,7 @@ const DEFAULT_STATE = {
   muted: false,
   adsRemoved: false,
   activeTheme: 'sketch',
+  uiMode: 'sky',
   ownedThemes: ['sketch'],
   claimedAchievements: {},
   dailyCompleted: {},
@@ -119,6 +126,7 @@ export function sanitizeState(rawObj) {
   const solvedFrontier = getSolvedFrontierByChapter(completed);
 
   const validThemeIds = new Set(BOARD_THEMES.map((t) => t.id));
+  const validUiModes = new Set(UI_MODES.map((m) => m.id));
   const ownedThemes = Array.isArray(rawObj.ownedThemes)
     ? [...new Set(rawObj.ownedThemes.filter((id) => validThemeIds.has(id)))]
     : ['sketch'];
@@ -167,6 +175,7 @@ export function sanitizeState(rawObj) {
     muted: Boolean(rawObj.muted),
     adsRemoved: Boolean(rawObj.adsRemoved),
     activeTheme: ownedThemes.includes(rawObj.activeTheme) ? rawObj.activeTheme : 'sketch',
+    uiMode: validUiModes.has(rawObj.uiMode) ? rawObj.uiMode : 'sky',
     ownedThemes,
     claimedAchievements:
       rawObj.claimedAchievements && typeof rawObj.claimedAchievements === 'object'
