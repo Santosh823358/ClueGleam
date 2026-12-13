@@ -6,8 +6,14 @@ import {
 } from './admobBridge.js';
 
 const STORAGE_KEY = 'cluetwist_save_v1';
+const BACKUP_STORAGE_KEY = 'cluetwist_save_backup_v1';
 const LEGACY_KEY = 'outsmart_lab_save_v6';
 const SAVE_SALT = 'CT-BL-9482-INTEGRITY';
+const IDB_NAME = 'cluetwist_persistent_store';
+const IDB_STORE = 'saves';
+const IDB_RECORD_KEY = 'primary_v1';
+const CHAPTER_IDS = [1, 2, 3, 4];
+const LEVELS_PER_CH = 500;
 
 export const DAILY_REWARDS = [
   { day: 1, hints: 2, coins: 50, iq: 10 },
@@ -36,8 +42,10 @@ export const ACHIEVEMENTS = [
 ];
 
 const DEFAULT_STATE = {
+  saveVersion: 2,
   completed: {},
-  chapterUnlocked: { 1: 1, 2: 1, 3: 1, 4: 1 },
+  chapterUnlocked: { 1: 1, 2: 0, 3: 0, 4: 0 },
+  chaptersCompleted: { 1: false, 2: false, 3: false, 4: false },
   infinityStage: 1,
   unlockAllPreview: false,
   iq: 100,
@@ -55,7 +63,8 @@ const DEFAULT_STATE = {
   lastRewardClaimDate: null,
   lastSpinDate: null,
   totalSpins: 0,
-  levelsSinceAd: 0
+  levelsSinceAd: 0,
+  lastUpdatedAt: 0
 };
 
 function computeIntegritySig(jsonPayload) {
@@ -74,28 +83,81 @@ function clampInt(val, min, max, fallback) {
   return Math.max(min, Math.min(max, Math.floor(n)));
 }
 
+function sanitizeCompletedMap(rawCompleted) {
+  const clean = {};
+  if (!rawCompleted || typeof rawCompleted !== 'object') return clean;
+  for (const [k, v] of Object.entries(rawCompleted)) {
+    if (!/^ch[1-4]-\d+$/.test(k) || !v) continue;
+    clean[k] = typeof v === 'number' ? clampInt(v, 1, 3, 3) : true;
+  }
+  return clean;
+}
+
+function getSolvedFrontierByChapter(completedMap) {
+  const frontier = { 1: 1, 2: 0, 3: 0, 4: 0 };
+  for (const key of Object.keys(completedMap)) {
+    const m = /^ch([1-4])-(\d+)$/.exec(key);
+    if (!m) continue;
+    const chId = Number(m[1]);
+    const lvlNum = Number(m[2]);
+    if (lvlNum >= 1 && lvlNum <= LEVELS_PER_CH) {
+      const next = Math.min(LEVELS_PER_CH, lvlNum + 1);
+      if (next > frontier[chId]) frontier[chId] = next;
+    }
+  }
+  return frontier;
+}
+
 export function sanitizeState(rawObj) {
   const base = structuredClone(DEFAULT_STATE);
   if (!rawObj || typeof rawObj !== 'object') return base;
 
   const chUnlocked = rawObj.chapterUnlocked || {};
+  const rawChaptersDone = rawObj.chaptersCompleted || {};
+  const completed = sanitizeCompletedMap(rawObj.completed);
+  const solvedFrontier = getSolvedFrontierByChapter(completed);
+  const priorVersion = clampInt(rawObj.saveVersion, 1, 99, 1);
+
   const validThemeIds = new Set(BOARD_THEMES.map((t) => t.id));
   const ownedThemes = Array.isArray(rawObj.ownedThemes)
     ? [...new Set(rawObj.ownedThemes.filter((id) => validThemeIds.has(id)))]
     : ['sketch'];
   if (!ownedThemes.includes('sketch')) ownedThemes.unshift('sketch');
 
+  const chaptersCompleted = {
+    1: Boolean(rawChaptersDone[1]) || Boolean(completed[`ch1-${LEVELS_PER_CH}`]),
+    2: Boolean(rawChaptersDone[2]) || Boolean(completed[`ch2-${LEVELS_PER_CH}`]),
+    3: Boolean(rawChaptersDone[3]) || Boolean(completed[`ch3-${LEVELS_PER_CH}`]),
+    4: Boolean(rawChaptersDone[4]) || Boolean(completed[`ch4-${LEVELS_PER_CH}`])
+  };
+
+  // Sequential chapter unlock: Ch1 starts at 1; Ch2..4 open only after previous chapter finishes 500
+  const chapterUnlocked = {
+    1: Math.max(1, clampInt(chUnlocked[1], 1, LEVELS_PER_CH, 1), solvedFrontier[1]),
+    2: 0,
+    3: 0,
+    4: 0
+  };
+  for (const chId of [2, 3, 4]) {
+    const prevComplete = chaptersCompleted[chId - 1];
+    const hasProgressInCh = solvedFrontier[chId] > 0;
+    const savedFloor = priorVersion >= 2 ? clampInt(chUnlocked[chId], 0, LEVELS_PER_CH, 0) : 0;
+    if (prevComplete) {
+      chapterUnlocked[chId] = Math.max(1, savedFloor, solvedFrontier[chId]);
+    } else if (priorVersion >= 2 && savedFloor > 1 && hasProgressInCh) {
+      // Preserve legitimate forward saves if already past level 1
+      chapterUnlocked[chId] = Math.max(savedFloor, solvedFrontier[chId]);
+    }
+  }
+
   return {
     ...base,
-    completed: rawObj.completed && typeof rawObj.completed === 'object' ? rawObj.completed : {},
-    chapterUnlocked: {
-      1: clampInt(chUnlocked[1], 1, 500, 1),
-      2: clampInt(chUnlocked[2], 1, 500, 1),
-      3: clampInt(chUnlocked[3], 1, 500, 1),
-      4: clampInt(chUnlocked[4], 1, 500, 1)
-    },
+    saveVersion: 2,
+    completed,
+    chapterUnlocked,
+    chaptersCompleted,
     infinityStage: clampInt(rawObj.infinityStage, 1, 999999, 1),
-    unlockAllPreview: Boolean(rawObj.unlockAllPreview),
+    unlockAllPreview: priorVersion >= 2 ? Boolean(rawObj.unlockAllPreview) : false,
     iq: clampInt(rawObj.iq, 100, 999999, 100),
     coins: clampInt(rawObj.coins, 0, 9999999, 100),
     hintsBalance: clampInt(rawObj.hintsBalance, 0, 9999, 5),
@@ -118,8 +180,81 @@ export function sanitizeState(rawObj) {
       typeof rawObj.lastRewardClaimDate === 'string' ? rawObj.lastRewardClaimDate : null,
     lastSpinDate: typeof rawObj.lastSpinDate === 'string' ? rawObj.lastSpinDate : null,
     totalSpins: clampInt(rawObj.totalSpins, 0, 999999, 0),
-    levelsSinceAd: clampInt(rawObj.levelsSinceAd, 0, 10, 0)
+    levelsSinceAd: clampInt(rawObj.levelsSinceAd, 0, 10, 0),
+    lastUpdatedAt: clampInt(rawObj.lastUpdatedAt, 0, 9999999999999, 0)
   };
+}
+
+export function isChapterCompleted(state, chapterId) {
+  if (!state || chapterId < 1 || chapterId > 4) return false;
+  if (state.chaptersCompleted?.[chapterId]) return true;
+  if (state.completed?.[`ch${chapterId}-${LEVELS_PER_CH}`]) return true;
+  return false;
+}
+
+export function isChapterUnlocked(state, chapterId) {
+  if (!state) return chapterId === 1;
+  if (state.unlockAllPreview) return true;
+  if (chapterId === 1) return true;
+  if (chapterId < 1 || chapterId > 4) return false;
+  return (
+    isChapterUnlocked(state, chapterId - 1) &&
+    (isChapterCompleted(state, chapterId - 1) || (state.chapterUnlocked?.[chapterId] || 0) >= 1)
+  );
+}
+
+export function isLevelUnlocked(state, chapterId, levelInChapter) {
+  if (!isChapterUnlocked(state, chapterId)) return false;
+  if (state?.unlockAllPreview) return levelInChapter >= 1 && levelInChapter <= LEVELS_PER_CH;
+  const maxOpen = Math.max(1, state?.chapterUnlocked?.[chapterId] || 1);
+  return levelInChapter >= 1 && levelInChapter <= maxOpen;
+}
+
+export function getCurrentPlayTarget(state) {
+  for (const chId of CHAPTER_IDS) {
+    if (!isChapterUnlocked(state, chId)) break;
+    if (!isChapterCompleted(state, chId)) {
+      const nextLvl = Math.max(1, Math.min(LEVELS_PER_CH, state.chapterUnlocked?.[chId] || 1));
+      return { chapterId: chId, levelInChapter: nextLvl };
+    }
+  }
+  return { chapterId: 4, levelInChapter: LEVELS_PER_CH };
+}
+
+export function advanceCampaignClear(state, chapterId, levelInChapter, stars = 3, isSkip = false) {
+  const key = `ch${chapterId}-${levelInChapter}`;
+  let iqGain = 0;
+  let coinsGain = 0;
+  let unlockedNextChapter = null;
+
+  if (!isSkip) {
+    const prev = state.completed[key];
+    if (!prev) {
+      state.completed[key] = stars;
+      iqGain = 10;
+      coinsGain = 25;
+      state.iq += iqGain;
+    } else {
+      coinsGain = 15;
+      if (typeof prev === 'number' && stars > prev) {
+        state.completed[key] = stars;
+      }
+    }
+  }
+
+  const curUnlocked = Math.max(1, state.chapterUnlocked[chapterId] || 1);
+  if (levelInChapter >= curUnlocked && levelInChapter < LEVELS_PER_CH) {
+    state.chapterUnlocked[chapterId] = levelInChapter + 1;
+  } else if (levelInChapter >= LEVELS_PER_CH) {
+    state.chaptersCompleted[chapterId] = true;
+    state.chapterUnlocked[chapterId] = LEVELS_PER_CH;
+    if (chapterId < 4 && (state.chapterUnlocked[chapterId + 1] || 0) < 1) {
+      state.chapterUnlocked[chapterId + 1] = 1;
+      unlockedNextChapter = chapterId + 1;
+    }
+  }
+
+  return { iqGain, coinsGain, unlockedNextChapter };
 }
 
 export function encodeSignedSave(state) {
@@ -142,11 +277,146 @@ export function decodeSignedSave(raw) {
   return sanitizeState(parsed);
 }
 
+function tryDecodeRawEnvelope(raw) {
+  if (!raw || typeof raw !== 'string') return { ok: false, state: null };
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.v === 1 && typeof parsed.payload === 'string') {
+      if (computeIntegritySig(parsed.payload) !== parsed.sig) {
+        return { ok: false, tampered: true, state: null };
+      }
+      return { ok: true, state: sanitizeState(JSON.parse(parsed.payload)) };
+    }
+    if (parsed && typeof parsed === 'object') {
+      return { ok: true, state: sanitizeState(parsed) };
+    }
+  } catch {
+    return { ok: false, corrupted: true, state: null };
+  }
+  return { ok: false, state: null };
+}
+
+function openSaveIDB() {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined') {
+      resolve(null);
+      return;
+    }
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function mirrorSaveToIDB(encoded) {
+  openSaveIDB().then((db) => {
+    if (!db) return;
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(encoded, IDB_RECORD_KEY);
+      tx.oncomplete = () => db.close();
+      tx.onerror = () => db.close();
+    } catch {
+      db.close();
+    }
+  });
+}
+
+export async function restorePersistentBackupIfNeeded() {
+  try {
+    const primary = localStorage.getItem(STORAGE_KEY);
+    const primaryRes = tryDecodeRawEnvelope(primary);
+    if (primaryRes.tampered) return null;
+    const db = await openSaveIDB();
+    if (!db) return null;
+    return await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(IDB_RECORD_KEY);
+        req.onsuccess = () => {
+          const idbRaw = req.result;
+          db.close();
+          const idbRes = tryDecodeRawEnvelope(idbRaw);
+          if (!idbRes.ok || !idbRes.state) {
+            resolve(null);
+            return;
+          }
+          // Restore from IDB only if localStorage was wiped/corrupted or fell behind IDB timestamp
+          const primaryTime = primaryRes.ok ? primaryRes.state.lastUpdatedAt || 0 : -1;
+          const idbTime = idbRes.state.lastUpdatedAt || 0;
+          if (!primaryRes.ok || idbTime > primaryTime) {
+            saveProgress(idbRes.state);
+            resolve(idbRes.state);
+            return;
+          }
+          resolve(null);
+        };
+        req.onerror = () => {
+          db.close();
+          resolve(null);
+        };
+      } catch {
+        db.close();
+        resolve(null);
+      }
+    });
+  } catch {
+    return null;
+  }
+}
+
 export function loadProgress() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
-    if (!raw) return structuredClone(DEFAULT_STATE);
-    return decodeSignedSave(raw);
+    const primaryRaw = localStorage.getItem(STORAGE_KEY);
+    if (primaryRaw) {
+      const res = tryDecodeRawEnvelope(primaryRaw);
+      if (res.ok && res.state) {
+        // Persist migrated v2 save immediately if upgraded from v1
+        const parsed = JSON.parse(primaryRaw);
+        if (parsed?.v === 1 && typeof parsed.payload === 'string') {
+          const rawPayload = JSON.parse(parsed.payload);
+          if (!rawPayload.saveVersion || rawPayload.saveVersion < 2) {
+            saveProgress(res.state);
+          }
+        }
+        return res.state;
+      }
+      if (res.tampered) {
+        const clean = structuredClone(DEFAULT_STATE);
+        saveProgress(clean);
+        return clean;
+      }
+    }
+
+    const backupRaw = localStorage.getItem(BACKUP_STORAGE_KEY);
+    if (backupRaw) {
+      const backupRes = tryDecodeRawEnvelope(backupRaw);
+      if (backupRes.ok && backupRes.state) {
+        saveProgress(backupRes.state);
+        return backupRes.state;
+      }
+    }
+
+    const legacyRaw = localStorage.getItem(LEGACY_KEY);
+    if (legacyRaw) {
+      const legacyRes = tryDecodeRawEnvelope(legacyRaw);
+      if (legacyRes.ok && legacyRes.state) {
+        saveProgress(legacyRes.state);
+        return legacyRes.state;
+      }
+    }
+
+    return structuredClone(DEFAULT_STATE);
   } catch {
     return structuredClone(DEFAULT_STATE);
   }
@@ -154,7 +424,13 @@ export function loadProgress() {
 
 export function saveProgress(state) {
   try {
-    localStorage.setItem(STORAGE_KEY, encodeSignedSave(state));
+    if (state && typeof state === 'object') {
+      state.lastUpdatedAt = Date.now();
+    }
+    const encoded = encodeSignedSave(state);
+    localStorage.setItem(STORAGE_KEY, encoded);
+    localStorage.setItem(BACKUP_STORAGE_KEY, encoded);
+    mirrorSaveToIDB(encoded);
   } catch {
     // Ignore storage quota errors
   }

@@ -23,14 +23,20 @@ import {
 } from './ui/studioViews.js';
 import {
   BOARD_THEMES,
+  advanceCampaignClear,
   canClaimDailyReward,
   checkNewAchievements,
   claimDailyReward,
   getBrainRank,
+  getCurrentPlayTarget,
   initNativeAds,
+  isChapterCompleted,
+  isChapterUnlocked,
+  isLevelUnlocked,
   loadProgress,
   requestRewardedAd,
   resetAllProgress,
+  restorePersistentBackupIfNeeded,
   runNativeInterstitialIfReady,
   saveProgress,
   shouldShowInterstitial
@@ -67,6 +73,25 @@ window.addEventListener('unhandledrejection', (e) => {
   e.preventDefault();
 });
 
+// Restore persistent IndexedDB backup if WebView/browser cleared localStorage
+restorePersistentBackupIfNeeded().then((restored) => {
+  if (restored) {
+    progress = restored;
+    soundEngine.setMuted(progress.muted);
+    if (state.screen === 'home' || state.screen === 'chapter') {
+      renderScreen();
+    }
+  }
+});
+
+// Flush save state automatically on app background/hide/unload
+const flushProgress = () => saveProgress(progress);
+window.addEventListener('pagehide', flushProgress);
+window.addEventListener('beforeunload', flushProgress);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushProgress();
+});
+
 fetchContentManifest().then(({ manifest, source }) => {
   if (manifest) {
     state.manifest = manifest;
@@ -92,13 +117,6 @@ function getChapterSolvedCount(chapterId) {
   return Object.keys(progress.completed).filter((k) => k.startsWith(prefix)).length;
 }
 
-function isLevelUnlocked(chapterId, levelInChapter) {
-  return (
-    progress.unlockAllPreview ||
-    levelInChapter <= (progress.chapterUnlocked[chapterId] || 1)
-  );
-}
-
 function renderScreen() {
   if (state.cleanupLevel) {
     state.cleanupLevel();
@@ -112,7 +130,7 @@ function renderScreen() {
         state.screen = 'home';
         renderScreen();
       },
-      onPlayShowcase: (chId, lvlNum) => startCampaignLevel(chId, lvlNum),
+      onPlayShowcase: (chId, lvlNum) => startCampaignLevel(chId, lvlNum, { isDemo: true }),
       onSoundTap: () => soundEngine.playTap(),
       onSoundPop: () => soundEngine.playPop()
     });
@@ -132,10 +150,19 @@ function renderScreen() {
   renderModal();
 }
 
-function startCampaignLevel(chapterId, levelInChapter) {
+function startCampaignLevel(chapterId, levelInChapter, options = {}) {
+  const isDemo = Boolean(options.isDemo);
+  if (!isDemo && !isLevelUnlocked(progress, chapterId, levelInChapter)) {
+    soundEngine.playBuzz();
+    state.modal = isChapterUnlocked(progress, chapterId)
+      ? { type: 'locked', chapterId, levelNum: levelInChapter }
+      : { type: 'lockedChapter', chapterId };
+    renderModal();
+    return;
+  }
   const lvl = getLevel(chapterId, levelInChapter);
   if (!lvl) return;
-  state.activeLevel = lvl;
+  state.activeLevel = isDemo ? { ...lvl, isDemo: true } : lvl;
   state.screen = 'play';
   renderScreen();
 }
@@ -153,7 +180,7 @@ function renderHome() {
   const dailyDone = Boolean(progress.dailyCompleted[todayKey]);
   const rewardReady = canClaimDailyReward(progress, todayKey);
   const spinReady = progress.lastSpinDate !== todayKey;
-  const ch1Next = Math.min(LEVELS_PER_CHAPTER, progress.chapterUnlocked[1] || 1);
+  const playTarget = getCurrentPlayTarget(progress);
   const versionLabel = state.manifest?.version || '1.0.0';
   const upcoming = state.manifest?.upcomingChapters?.[0];
 
@@ -184,7 +211,7 @@ function renderHome() {
 
         <div style="margin-top:16px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
           <button id="btn-continue" class="btn btn-primary" style="padding:12px 24px; font-size:1.02rem;">
-            ▶ Play Ch1 • Lvl ${ch1Next}
+            ▶ Play Ch${playTarget.chapterId} • Lvl ${playTarget.levelInChapter}
           </button>
           <button id="btn-infinity" class="btn btn-gold" style="padding:12px 20px;">
             ♾️ Infinity Run (Stage ${progress.infinityStage || 1})
@@ -213,24 +240,45 @@ function renderHome() {
 
       <div class="level-grid" style="grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));">
         ${CHAPTERS.map((ch) => {
+          const chOpen = isChapterUnlocked(progress, ch.id);
+          const chDone = isChapterCompleted(progress, ch.id);
           const solved = getChapterSolvedCount(ch.id);
           const pct = Math.round((solved / ch.totalLevels) * 100);
-          const curLvl = Math.min(ch.totalLevels, progress.chapterUnlocked[ch.id] || 1);
+          const prevSolved = ch.id > 1 ? getChapterSolvedCount(ch.id - 1) : 0;
+          const curLvl = Math.min(ch.totalLevels, Math.max(1, progress.chapterUnlocked[ch.id] || 1));
           return `
-            <div class="chapter-card" style="margin-top:0;">
+            <div class="chapter-card ${!chOpen ? 'locked-chapter' : ''}" style="margin-top:0;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                 <span class="badge">Chapter ${ch.id} • 500 Levels</span>
-                <span style="font-weight:900; font-size:0.86rem; color:#0284c7;">${solved} / 500</span>
+                ${
+                  chDone
+                    ? `<span class="badge" style="background:#bbf7d0;">✅ Completed</span>`
+                    : chOpen
+                      ? `<span style="font-weight:900; font-size:0.86rem; color:#0284c7;">${solved} / 500</span>`
+                      : `<span class="badge" style="background:#e2e8f0; color:#475569;">🔒 Locked</span>`
+                }
               </div>
               <h3 style="margin:10px 0 4px;">${ch.title.replace(/^Chapter \d+:\s*/, '')}</h3>
-              <div style="font-size:0.85rem; color:var(--muted); font-weight:700;">${ch.subtitle}</div>
+              <div style="font-size:0.85rem; color:var(--muted); font-weight:700;">
+                ${
+                  chOpen
+                    ? ch.subtitle
+                    : `🔒 Complete Chapter ${ch.id - 1} (${prevSolved}/500) to unlock`
+                }
+              </div>
               <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
 
               <div style="display:flex; gap:10px; margin-top:14px;">
-                <button class="btn btn-primary btn-sm ch-play" data-ch="${ch.id}" data-lvl="${curLvl}" style="flex:1;">
-                  ▶ Play Lvl ${curLvl}
-                </button>
-                <button class="btn btn-sm ch-browse" data-ch="${ch.id}">Browse 1–500</button>
+                ${
+                  chOpen
+                    ? `<button class="btn btn-primary btn-sm ch-play" data-ch="${ch.id}" data-lvl="${curLvl}" style="flex:1;">
+                        ▶ Play Lvl ${curLvl}
+                      </button>
+                      <button class="btn btn-sm ch-browse" data-ch="${ch.id}">Browse 1–500</button>`
+                    : `<button class="btn btn-sm ch-locked" data-ch="${ch.id}" style="flex:1; background:#e2e8f0; color:#475569;">
+                        🔒 Complete Chapter ${ch.id - 1} to Unlock
+                      </button>`
+                }
               </div>
             </div>
           `;
@@ -300,7 +348,7 @@ function renderHome() {
   };
   document.getElementById('btn-continue').onclick = () => {
     soundEngine.playTap();
-    startCampaignLevel(1, ch1Next);
+    startCampaignLevel(playTarget.chapterId, playTarget.levelInChapter);
   };
   document.getElementById('btn-infinity').onclick = () => {
     soundEngine.playTap();
@@ -322,18 +370,39 @@ function renderHome() {
 
   appEl.querySelectorAll('.ch-browse').forEach((btn) => {
     btn.onclick = () => {
+      const chId = Number(btn.dataset.ch);
+      if (!isChapterUnlocked(progress, chId)) {
+        soundEngine.playBuzz();
+        state.modal = { type: 'lockedChapter', chapterId: chId };
+        renderModal();
+        return;
+      }
       soundEngine.playTap();
-      state.browseChapterId = Number(btn.dataset.ch);
+      state.browseChapterId = chId;
       const unlocked = progress.chapterUnlocked[state.browseChapterId] || 1;
       state.browsePage = Math.floor((unlocked - 1) / 50);
       state.screen = 'chapter';
       renderScreen();
     };
   });
+
+  appEl.querySelectorAll('.ch-locked').forEach((btn) => {
+    btn.onclick = () => {
+      soundEngine.playBuzz();
+      state.modal = { type: 'lockedChapter', chapterId: Number(btn.dataset.ch) };
+      renderModal();
+    };
+  });
 }
 
 function renderChapterBrowser() {
   const ch = CHAPTERS.find((c) => c.id === state.browseChapterId) || CHAPTERS[0];
+  if (!isChapterUnlocked(progress, ch.id)) {
+    state.screen = 'home';
+    state.modal = { type: 'lockedChapter', chapterId: ch.id };
+    renderScreen();
+    return;
+  }
   const solved = getChapterSolvedCount(ch.id);
   const totalPages = Math.ceil(ch.totalLevels / 50);
   const startNum = state.browsePage * 50 + 1;
@@ -363,7 +432,7 @@ function renderChapterBrowser() {
           const val = progress.completed[key];
           const done = Boolean(val);
           const stars = typeof val === 'number' ? '★'.repeat(val) : done ? '★★★' : '';
-          const open = isLevelUnlocked(ch.id, num);
+          const open = isLevelUnlocked(progress, ch.id, num);
           return `
             <button class="num-tile ${done ? 'done' : ''} ${!open ? 'locked' : ''}" data-n="${num}">
               <span>${done ? '✅' : open ? '▶' : '🔒'}</span>
@@ -393,7 +462,7 @@ function renderChapterBrowser() {
   appEl.querySelectorAll('.num-tile').forEach((tile) => {
     tile.onclick = () => {
       const num = Number(tile.dataset.n);
-      if (!isLevelUnlocked(ch.id, num)) {
+      if (!isLevelUnlocked(progress, ch.id, num)) {
         soundEngine.playBuzz();
         state.modal = { type: 'locked', chapterId: ch.id, levelNum: num };
         renderModal();
@@ -415,7 +484,9 @@ function renderPlay() {
     ? 'Daily IQ'
     : lvl.isInfinity
       ? `♾️ Stage ${lvl.stageNum}`
-      : `Ch${lvl.chapterId} • Lvl ${lvl.levelInChapter}/500`;
+      : lvl.isDemo
+        ? `🧪 Demo • Ch${lvl.chapterId} Lvl ${lvl.levelInChapter}`
+        : `Ch${lvl.chapterId} • Lvl ${lvl.levelInChapter}/500`;
 
   appEl.innerHTML = `
     <div class="play-shell">
@@ -430,7 +501,7 @@ function renderPlay() {
           <button id="btn-help-play" class="btn btn-sm" title="How to Play">❓</button>
           <button id="btn-reset" class="btn btn-sm" title="Restart">↺</button>
           <button id="btn-mute-play" class="btn btn-sm">${progress.muted ? '🔇' : '🔊'}</button>
-          ${!lvl.isDaily ? `<button id="btn-skip" class="btn btn-sm">⏭ Skip</button>` : ''}
+          ${!lvl.isDaily && !lvl.isDemo ? `<button id="btn-skip" class="btn btn-sm">⏭ Skip</button>` : ''}
           <button id="btn-hint" class="btn btn-gold btn-sm">
             <span id="header-key-icon">🔑</span> <span id="hint-btn-text">Hint (${progress.hintsBalance})</span>
           </button>
@@ -515,6 +586,16 @@ function renderPlay() {
 
     let iqGain = 0;
     let coinsGain = 15;
+    let unlockedNextChapter = null;
+
+    if (lvl.isDemo) {
+      coinsGain = 0;
+      setTimeout(() => {
+        state.modal = { type: 'demoVictory', lvl, stars };
+        renderModal();
+      }, 450);
+      return;
+    }
 
     if (lvl.isDaily) {
       const dk = lvl.dateKey;
@@ -537,19 +618,10 @@ function renderPlay() {
       progress.iq += iqGain;
       progress.infinityStage = Math.max(progress.infinityStage || 1, lvl.stageNum + 1);
     } else {
-      const prev = progress.completed[lvl.key];
-      if (!prev) {
-        progress.completed[lvl.key] = stars;
-        iqGain = 10;
-        coinsGain = 25;
-        progress.iq += iqGain;
-      } else if (typeof prev === 'number' && stars > prev) {
-        progress.completed[lvl.key] = stars;
-      }
-      const curUnlocked = progress.chapterUnlocked[lvl.chapterId] || 1;
-      if (lvl.levelInChapter >= curUnlocked && lvl.levelInChapter < LEVELS_PER_CHAPTER) {
-        progress.chapterUnlocked[lvl.chapterId] = lvl.levelInChapter + 1;
-      }
+      const res = advanceCampaignClear(progress, lvl.chapterId, lvl.levelInChapter, stars, false);
+      iqGain = res.iqGain;
+      coinsGain = res.coinsGain;
+      unlockedNextChapter = res.unlockedNextChapter;
     }
 
     progress.coins += coinsGain;
@@ -561,7 +633,15 @@ function renderPlay() {
     });
 
     setTimeout(() => {
-      state.modal = { type: 'victory', lvl, iqGain, coinsGain, stars, doubled: false };
+      state.modal = {
+        type: 'victory',
+        lvl,
+        iqGain,
+        coinsGain,
+        stars,
+        doubled: false,
+        unlockedNextChapter
+      };
       renderModal();
     }, 450);
   };
@@ -595,8 +675,12 @@ function renderPlay() {
   };
 
   document.getElementById('btn-back').onclick = () => {
-    state.screen = lvl.isDaily || lvl.isInfinity ? 'home' : 'chapter';
-    state.browseChapterId = lvl.chapterId || 1;
+    if (lvl.isDemo) {
+      state.screen = 'demo';
+    } else {
+      state.screen = lvl.isDaily || lvl.isInfinity ? 'home' : 'chapter';
+      state.browseChapterId = lvl.chapterId || 1;
+    }
     renderScreen();
   };
   document.getElementById('btn-help-play').onclick = () => {
@@ -627,10 +711,7 @@ function renderPlay() {
             renderScreen();
             return;
           }
-          const curUnlocked = progress.chapterUnlocked[lvl.chapterId] || 1;
-          if (lvl.levelInChapter >= curUnlocked && lvl.levelInChapter < LEVELS_PER_CHAPTER) {
-            progress.chapterUnlocked[lvl.chapterId] = lvl.levelInChapter + 1;
-          }
+          advanceCampaignClear(progress, lvl.chapterId, lvl.levelInChapter, 1, true);
           saveProgress(progress);
           const nextRef = getNextLevelRef(lvl.chapterId, lvl.levelInChapter);
           if (nextRef) startCampaignLevel(nextRef.chapterId, nextRef.levelInChapter);
@@ -708,7 +789,7 @@ function renderModal() {
   const m = state.modal;
 
   if (m.type === 'victory') {
-    const { lvl, iqGain, coinsGain, stars, doubled } = m;
+    const { lvl, iqGain, coinsGain, stars, doubled, unlockedNextChapter } = m;
     const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     const nextRef =
       !lvl.isDaily && !lvl.isInfinity
@@ -719,6 +800,11 @@ function renderModal() {
       <div class="modal-backdrop">
         <div class="modal-card">
           <div class="badge" style="margin-bottom:6px;">🎉 CLUE SOLVED!</div>
+          ${
+            unlockedNextChapter
+              ? `<div class="badge" style="background:#bbf7d0; margin-bottom:8px;">🎊 CHAPTER ${lvl.chapterId} COMPLETE! Chapter ${unlockedNextChapter} Unlocked!</div>`
+              : ''
+          }
           <h2 style="margin:4px 0;">${lvl.title}</h2>
           <div class="star-row">${starStr}</div>
           <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:6px 0;">
@@ -1141,26 +1227,70 @@ function renderModal() {
       state.modal = null;
       renderScreen();
     };
+  } else if (m.type === 'demoVictory') {
+    const { lvl, stars } = m;
+    const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    const target = getCurrentPlayTarget(progress);
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-card">
+          <div class="badge" style="margin-bottom:6px;">🧪 DEMO SHOWCASE SOLVED!</div>
+          <h2 style="margin:4px 0;">${lvl.title}</h2>
+          <div class="star-row">${starStr}</div>
+          <p style="color:var(--muted); font-weight:700; line-height:1.45; margin:8px 0;">
+            ${lvl.winLine}<br/><br/>
+            <b>Note:</b> Demo Showcase is practice mode. Play Campaign step-by-step to earn IQ, Coins &amp; unlock Chapters!
+          </p>
+          <div class="modal-actions">
+            <button id="demo-play-campaign" class="btn btn-primary">▶ Continue Campaign (Ch${target.chapterId} • Lvl ${target.levelInChapter})</button>
+            <button id="demo-back-lab" class="btn btn-gold">← Back to Demo Lab</button>
+            <button id="demo-replay" class="btn btn-sm">Replay Demo</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('demo-play-campaign').onclick = () => {
+      state.modal = null;
+      startCampaignLevel(target.chapterId, target.levelInChapter);
+    };
+    document.getElementById('demo-back-lab').onclick = () => {
+      state.modal = null;
+      state.screen = 'demo';
+      renderScreen();
+    };
+    document.getElementById('demo-replay').onclick = () => {
+      state.modal = null;
+      renderScreen();
+    };
   } else if (m.type === 'settings') {
+    const confirmReset = Boolean(m.confirmReset);
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
           <div class="badge">Settings</div>
           <h2 style="margin:10px 0 6px;">Game Preferences</h2>
+          <p style="color:var(--muted); font-weight:700; font-size:0.82rem; margin:0 0 8px;">
+            💾 Auto-Save Active (Dual Local + Backup Protection)
+          </p>
           <div class="modal-actions">
             <button id="set-mute" class="btn">
               ${progress.muted ? '🔇 Sound: Muted' : '🔊 Sound: On'}
             </button>
-            <button id="set-unlock" class="btn btn-blue">
-              ${
-                progress.unlockAllPreview
-                  ? '🔓 Unlock All 2,000 Levels: ON'
-                  : '🔒 Unlock All 2,000 Levels: OFF'
-              }
-            </button>
-            <button id="set-reset" class="btn" style="background:#fee2e2; color:#991b1b;">
-              🗑️ Reset Save Progress
-            </button>
+            ${
+              !confirmReset
+                ? `<button id="set-reset-ask" class="btn" style="background:#fee2e2; color:#991b1b;">
+                    🗑️ Reset Save Progress
+                  </button>`
+                : `<div style="background:#fef2f2; border:2.5px solid #dc2626; border-radius:14px; padding:10px;">
+                    <div style="font-weight:900; color:#991b1b; font-size:0.86rem; margin-bottom:8px;">
+                      ⚠️ Erase all solved chapters, coins, hints &amp; IQ?
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                      <button id="set-reset-confirm" class="btn btn-sm" style="flex:1; background:#dc2626; color:#fff;">Yes, Reset</button>
+                      <button id="set-reset-cancel" class="btn btn-sm" style="flex:1;">Cancel</button>
+                    </div>
+                  </div>`
+            }
             <button id="set-privacy" class="btn">
               📄 Privacy &amp; Security Policy
             </button>
@@ -1175,17 +1305,30 @@ function renderModal() {
       saveProgress(progress);
       renderModal();
     };
-    document.getElementById('set-unlock').onclick = () => {
-      progress.unlockAllPreview = !progress.unlockAllPreview;
-      saveProgress(progress);
-      renderScreen();
-    };
-    document.getElementById('set-reset').onclick = () => {
-      progress = resetAllProgress();
-      soundEngine.setMuted(progress.muted);
-      state.modal = null;
-      renderScreen();
-    };
+    const askReset = document.getElementById('set-reset-ask');
+    if (askReset) {
+      askReset.onclick = () => {
+        state.modal = { type: 'settings', confirmReset: true };
+        renderModal();
+      };
+    }
+    const confirmBtn = document.getElementById('set-reset-confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        progress = resetAllProgress();
+        soundEngine.setMuted(progress.muted);
+        state.modal = null;
+        state.screen = 'home';
+        renderScreen();
+      };
+    }
+    const cancelBtn = document.getElementById('set-reset-cancel');
+    if (cancelBtn) {
+      cancelBtn.onclick = () => {
+        state.modal = { type: 'settings', confirmReset: false };
+        renderModal();
+      };
+    }
     document.getElementById('set-privacy').onclick = () => {
       state.modal = { type: 'privacy' };
       renderModal();
@@ -1195,26 +1338,52 @@ function renderModal() {
       renderModal();
     };
   } else if (m.type === 'locked') {
+    const chNext = Math.max(1, progress.chapterUnlocked[m.chapterId] || 1);
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
-          <div class="badge">Locked Case</div>
+          <div class="badge">🔒 Locked Level</div>
           <h2 style="margin:10px 0 6px;">Ch${m.chapterId} • Level ${m.levelNum} is Locked</h2>
           <p style="color:var(--muted); font-weight:700; font-size:0.9rem;">
-            Solve Level ${m.levelNum - 1} first — or enable <b>Unlock All 2,000 Levels</b> to jump anywhere!
+            Solve Level ${m.levelNum - 1} first! ClueTwist levels unlock step by step as you progress.
           </p>
           <div class="modal-actions">
-            <button id="unlock-now" class="btn btn-gold">🔓 Unlock All 2,000 Levels</button>
+            <button id="jump-unlocked-lvl" class="btn btn-primary">▶ Play Ch${m.chapterId} • Level ${chNext}</button>
             <button id="close-modal" class="btn">OK</button>
           </div>
         </div>
       </div>
     `;
-    document.getElementById('unlock-now').onclick = () => {
-      progress.unlockAllPreview = true;
-      saveProgress(progress);
+    document.getElementById('jump-unlocked-lvl').onclick = () => {
       state.modal = null;
-      renderScreen();
+      startCampaignLevel(m.chapterId, chNext);
+    };
+    document.getElementById('close-modal').onclick = () => {
+      state.modal = null;
+      renderModal();
+    };
+  } else if (m.type === 'lockedChapter') {
+    const target = getCurrentPlayTarget(progress);
+    const prevCh = Math.max(1, m.chapterId - 1);
+    const prevSolved = getChapterSolvedCount(prevCh);
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-card">
+          <div class="badge">🔒 Chapter Locked</div>
+          <h2 style="margin:10px 0 6px;">Chapter ${m.chapterId} is Locked</h2>
+          <p style="color:var(--muted); font-weight:700; font-size:0.9rem;">
+            Complete all 500 levels of <b>Chapter ${prevCh}</b> first (${prevSolved}/500 solved) to unlock Chapter ${m.chapterId}!
+          </p>
+          <div class="modal-actions">
+            <button id="jump-active-ch" class="btn btn-primary">▶ Continue Ch${target.chapterId} • Lvl ${target.levelInChapter}</button>
+            <button id="close-modal" class="btn">OK</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('jump-active-ch').onclick = () => {
+      state.modal = null;
+      startCampaignLevel(target.chapterId, target.levelInChapter);
     };
     document.getElementById('close-modal').onclick = () => {
       state.modal = null;

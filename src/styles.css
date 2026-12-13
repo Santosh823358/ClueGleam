@@ -236,6 +236,13 @@ h3 {
   margin-top: 16px;
 }
 
+.chapter-card.locked-chapter {
+  background: #f1f5f9;
+  opacity: 0.88;
+  border-color: #94a3b8;
+  box-shadow: 0 5px 0 #94a3b8;
+}
+
 .clue-spot {
   position: absolute;
   width: 104px;

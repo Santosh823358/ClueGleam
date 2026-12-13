@@ -8,7 +8,18 @@ import {
 } from '../src/cases/registry.js';
 import { buildDailyPuzzle } from '../src/cases/dailyChallenge.js';
 import { validateManifest } from '../src/cases/contentLoader.js';
-import { decodeSignedSave, encodeSignedSave } from '../src/services/platform.js';
+import {
+  advanceCampaignClear,
+  decodeSignedSave,
+  encodeSignedSave,
+  getCurrentPlayTarget,
+  isChapterCompleted,
+  isChapterUnlocked,
+  isLevelUnlocked,
+  loadProgress,
+  sanitizeState,
+  saveProgress
+} from '../src/services/platform.js';
 
 if (CHAPTERS.length !== 4) {
   throw new Error(`Expected 4 chapters, got ${CHAPTERS.length}`);
@@ -69,6 +80,69 @@ if (afterTamper.coins !== 100) {
   throw new Error('Tamper protection failed to reject modified save');
 }
 
+// Verify sequential chapter unlock & v1 save migration
+const freshState = sanitizeState({});
+if (
+  !isChapterUnlocked(freshState, 1) ||
+  isChapterUnlocked(freshState, 2) ||
+  isChapterUnlocked(freshState, 3) ||
+  isChapterUnlocked(freshState, 4)
+) {
+  throw new Error('New save must only unlock Chapter 1 initially');
+}
+if (!isLevelUnlocked(freshState, 1, 1) || isLevelUnlocked(freshState, 1, 2) || isLevelUnlocked(freshState, 2, 1)) {
+  throw new Error('New save must only unlock Ch1 Level 1 initially');
+}
+
+// Legacy v1 migration must lock un-earned Ch2..4 while keeping solved progress, coins, IQ
+const migratedV1 = sanitizeState({
+  completed: { 'ch1-1': 3, 'ch1-2': 2 },
+  chapterUnlocked: { 1: 3, 2: 1, 3: 1, 4: 1 },
+  unlockAllPreview: true,
+  coins: 450,
+  iq: 140
+});
+if (
+  isChapterUnlocked(migratedV1, 2) ||
+  migratedV1.chapterUnlocked[1] !== 3 ||
+  migratedV1.coins !== 450 ||
+  migratedV1.iq !== 140
+) {
+  throw new Error('v1 save migration failed to enforce sequential chapters or lost user data');
+}
+
+// Completing Ch1 Lvl 500 must unlock Ch2 Lvl 1 (while keeping Ch3 & Ch4 locked)
+const progState = sanitizeState({ completed: {}, chapterUnlocked: { 1: 500, 2: 0, 3: 0, 4: 0 }, saveVersion: 2 });
+const ch1Clear = advanceCampaignClear(progState, 1, 500, 3, false);
+if (
+  ch1Clear.unlockedNextChapter !== 2 ||
+  !isChapterCompleted(progState, 1) ||
+  !isChapterUnlocked(progState, 2) ||
+  isChapterUnlocked(progState, 3) ||
+  getCurrentPlayTarget(progState).chapterId !== 2 ||
+  getCurrentPlayTarget(progState).levelInChapter !== 1
+) {
+  throw new Error('Completing Chapter 1 Level 500 failed to unlock Chapter 2');
+}
+
+// Verify dual-slot localStorage persistence & backup recovery
+const memStore = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+  setItem: (k, v) => memStore.set(k, String(v))
+};
+saveProgress(progState);
+const loadedPrimary = loadProgress();
+if (!loadedPrimary.completed['ch1-500'] || !isChapterUnlocked(loadedPrimary, 2)) {
+  throw new Error('Save persistence failed across loadProgress()');
+}
+// Corrupt primary slot and verify automatic recovery from backup slot
+memStore.set('cluetwist_save_v1', '{broken-json');
+const recoveredFromBackup = loadProgress();
+if (!recoveredFromBackup.completed['ch1-500'] || !isChapterUnlocked(recoveredFromBackup, 2)) {
+  throw new Error('Backup save recovery failed after corrupted primary slot');
+}
+
 console.log(
-  `PASS: Verified ${checked} campaign levels, Infinity Mode, OTA Manifest (${manifest.bonusDailyBank.length} live riddles), and Save Integrity!`
+  `PASS: Verified ${checked} campaign levels, Infinity Mode, OTA Manifest (${manifest.bonusDailyBank.length} live riddles), Sequential Unlocks, Dual Backup & Save Integrity!`
 );
