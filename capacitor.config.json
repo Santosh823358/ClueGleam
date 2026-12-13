@@ -1,0 +1,9 @@
+{
+  "appId": "com.outsmart.brainlab",
+  "appName": "OUTSMART",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "releaseNotes": [
+    "4 Chapters × 500 Levels (2,000 total levels) live",
+    "Endless Infinity Mode & Daily IQ Challenge",
+    "7-Day Daily Play Rewards & Hint Vault"
+  ],
+  "upcomingChapters": [
+    {
+      "id": 5,
+      "title": "Chapter 5: Time & Gravity Paradox",
+      "plannedLevels": 500,
+      "status": "Next Update"
+    }
+  ]
+}

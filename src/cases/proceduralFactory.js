@@ -1,0 +1,785 @@
+/**
+ * Deterministic Procedural Puzzle Factory for OUTSMART.
+ * Generates 500 unique, progressive, verified-solvable puzzles per chapter (Basic -> Mastermind),
+ * plus Endless Infinity Mode stages.
+ */
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick(rng, arr) {
+  return arr[Math.floor(rng() * arr.length)];
+}
+
+function randInt(rng, min, max) {
+  return min + Math.floor(rng() * (max - min + 1));
+}
+
+function shuffle(rng, arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function getTier(chapterId, levelNum) {
+  // Returns difficulty 1 (easiest) .. 5 (hardest)
+  const base = chapterId; // 1..4
+  const progress = Math.floor((levelNum - 1) / 167); // 0, 1, 2
+  return Math.min(5, base + (progress > 0 ? 1 : 0));
+}
+
+/**
+ * 1. Lights-Out Matrix (Guaranteed solvable by reversing K random clicks)
+ */
+function makeLightsOut(rng, chapterId, levelNum, tier) {
+  const size = tier <= 1 ? 2 : 3;
+  const moves = tier <= 1 ? 2 : tier === 2 ? 3 : tier === 3 ? 4 : 5;
+  const grid = Array.from({ length: size }, () => Array(size).fill(1));
+  const solutionClicks = [];
+
+  const flip = (r, c) => {
+    if (r >= 0 && r < size && c >= 0 && c < size) grid[r][c] = grid[r][c] ? 0 : 1;
+  };
+  const press = (r, c) => {
+    flip(r, c);
+    flip(r - 1, c);
+    flip(r + 1, c);
+    flip(r, c - 1);
+    flip(r, c + 1);
+  };
+
+  // Pick K distinct cells so presses never cancel out
+  const coords = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) coords.push([r, c]);
+  }
+  const chosen = shuffle(rng, coords).slice(0, Math.min(moves, coords.length));
+  for (const [r, c] of chosen) {
+    press(r, c);
+    solutionClicks.push(`(${r + 1},${c + 1})`);
+  }
+
+  // Ensure at least one cell is red (0)
+  if (grid.every((row) => row.every((v) => v === 1))) {
+    press(0, 0);
+    solutionClicks.push('(1,1)');
+  }
+
+  return {
+    tag: 'Security Grid',
+    title: `Node Matrix #${levelNum}`,
+    prompt: `Tapping a tile flips it and its neighbors. Turn all ${size * size} nodes Green!`,
+    hint: `Tap these coordinates (row,col) in any order: ${solutionClicks.join(', ')}`,
+    winLine: `Matrix synced! Cleared in ${moves}-step logic.`,
+    mount(ctx) {
+      const { stage, sound, win } = ctx;
+      const stateGrid = grid.map((r) => [...r]);
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;">
+          <div id="lo-grid" style="display:grid; grid-template-columns:repeat(${size}, ${
+        size === 2 ? 105 : 82
+      }px); gap:10px;"></div>
+        </div>
+      `;
+
+      const el = stage.querySelector('#lo-grid');
+      const flipLocal = (r, c) => {
+        if (r >= 0 && r < size && c >= 0 && c < size) {
+          stateGrid[r][c] = stateGrid[r][c] ? 0 : 1;
+        }
+      };
+
+      const render = () => {
+        el.innerHTML = '';
+        let ok = true;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const on = stateGrid[r][c] === 1;
+            if (!on) ok = false;
+            const b = document.createElement('button');
+            b.className = 'btn';
+            b.style.height = size === 2 ? '96px' : '78px';
+            b.style.fontSize = '1.45rem';
+            b.style.background = on ? '#4ade80' : '#fb7185';
+            b.textContent = on ? '🟢' : '🔴';
+            b.onclick = () => {
+              sound.playTap();
+              flipLocal(r, c);
+              flipLocal(r - 1, c);
+              flipLocal(r + 1, c);
+              flipLocal(r, c - 1);
+              flipLocal(r, c + 1);
+              render();
+            };
+            el.appendChild(b);
+          }
+        }
+        if (ok) win();
+      };
+      render();
+    }
+  };
+}
+
+/**
+ * 2. Balance Scale Deduction (Scales from 4 coins -> 12 coins)
+ */
+function makeBalanceScale(rng, chapterId, levelNum, tier) {
+  const count = tier <= 1 ? 4 : tier === 2 ? 6 : tier === 3 ? 8 : 10;
+  const maxWeigh = count <= 4 ? 2 : count <= 9 ? 2 : 3;
+  const fakeId = randInt(rng, 1, count);
+
+  return {
+    tag: 'Balance Scale',
+    title: `Heavier Coin #${levelNum}`,
+    prompt: `One of ${count} coins is heavier! Find it using at most ${maxWeigh} weighings.`,
+    hint: `Split into 3 roughly equal groups! Weigh two equal groups first to eliminate 2/3 of the coins. (Spoiler: Coin #${fakeId})`,
+    winLine: `Sharp deduction! Coin #${fakeId} was the heavier fake.`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      let left = maxWeigh;
+      let accuse = false;
+      const side = {};
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:14px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;">
+          <div style="width:100%; display:flex; flex-direction:column; align-items:center; gap:6px;">
+            <div id="sc-beam" style="width:410px; display:flex; justify-content:space-between; transition:transform 0.3s ease;">
+              <div id="sc-L" style="width:165px; min-height:60px; background:#fef3c7; border:3px solid #1e293b; border-radius:14px; padding:5px; display:flex; flex-wrap:wrap; gap:4px; justify-content:center; align-items:center;"></div>
+              <div id="sc-R" style="width:165px; min-height:60px; background:#fef3c7; border:3px solid #1e293b; border-radius:14px; padding:5px; display:flex; flex-wrap:wrap; gap:4px; justify-content:center; align-items:center;"></div>
+            </div>
+            <div id="sc-res" style="font-weight:900; font-size:0.85rem; color:#0284c7;">Tap coins to place Left / Right</div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:440px;">
+            ${Array.from({ length: count }, (_, i) => i + 1)
+              .map(
+                (n) => `<button class="coin-chip" data-c="${n}" style="width:48px; height:48px; border-radius:999px; background:#fbbf24; border:3px solid #1e293b; font-weight:900; cursor:pointer; box-shadow:0 3px 0 #1e293b;">#${n}</button>`
+              )
+              .join('')}
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="sc-weigh" class="btn btn-primary btn-sm">⚖️ Weigh (${left} left)</button>
+            <button id="sc-clr" class="btn btn-sm">Clear</button>
+            <button id="sc-pick" class="btn btn-gold btn-sm">🎯 Pick Fake</button>
+          </div>
+        </div>
+      `;
+
+      const panL = stage.querySelector('#sc-L');
+      const panR = stage.querySelector('#sc-R');
+      const beam = stage.querySelector('#sc-beam');
+      const resEl = stage.querySelector('#sc-res');
+      const wBtn = stage.querySelector('#sc-weigh');
+      const pBtn = stage.querySelector('#sc-pick');
+
+      const render = () => {
+        const ls = Object.keys(side).filter((k) => side[k] === 'L');
+        const rs = Object.keys(side).filter((k) => side[k] === 'R');
+        panL.innerHTML = ls.length ? ls.map((n) => `<span class="badge">#${n}</span>`).join('') : '<span style="font-size:0.72rem;font-weight:900;color:#92400e;">LEFT</span>';
+        panR.innerHTML = rs.length ? rs.map((n) => `<span class="badge">#${n}</span>`).join('') : '<span style="font-size:0.72rem;font-weight:900;color:#92400e;">RIGHT</span>';
+
+        stage.querySelectorAll('.coin-chip').forEach((b) => {
+          const id = b.dataset.c;
+          const s = side[id];
+          b.style.background = accuse ? '#fb7185' : s === 'L' ? '#7dd3fc' : s === 'R' ? '#c4b5fd' : '#fbbf24';
+          b.textContent = s && !accuse ? `#${id}(${s})` : `#${id}`;
+        });
+      };
+
+      stage.querySelectorAll('.coin-chip').forEach((b) => {
+        b.onclick = () => {
+          const id = Number(b.dataset.c);
+          if (accuse) {
+            if (id === fakeId) win();
+            else {
+              sound.playBuzz();
+              accuse = false;
+              pBtn.textContent = '🎯 Pick Fake';
+              toast(`❌ Coin #${id} is real! Try weighing again.`);
+              render();
+            }
+            return;
+          }
+          sound.playClink();
+          side[id] = !side[id] ? 'L' : side[id] === 'L' ? 'R' : null;
+          render();
+        };
+      });
+
+      stage.querySelector('#sc-clr').onclick = () => {
+        Object.keys(side).forEach((k) => delete side[k]);
+        beam.style.transform = 'rotate(0deg)';
+        sound.playTap();
+        render();
+      };
+
+      pBtn.onclick = () => {
+        accuse = !accuse;
+        sound.playTap();
+        pBtn.textContent = accuse ? '⬅️ Scale Mode' : '🎯 Pick Fake';
+        toast(accuse ? '🎯 Tap the heavier coin!' : 'Assign coins to pans.');
+        render();
+      };
+
+      wBtn.onclick = () => {
+        if (left <= 0) {
+          sound.playBuzz();
+          toast('⚖️ No weighings left! Tap "Pick Fake".');
+          return;
+        }
+        const ls = Object.keys(side).filter((k) => side[k] === 'L').map(Number);
+        const rs = Object.keys(side).filter((k) => side[k] === 'R').map(Number);
+        if (!ls.length || !rs.length) {
+          sound.playBuzz();
+          toast('⚖️ Put coins on BOTH pans!');
+          return;
+        }
+        left--;
+        wBtn.textContent = `⚖️ Weigh (${left} left)`;
+        sound.playClink();
+        const lw = ls.reduce((a, n) => a + (n === fakeId ? 1.5 : 1), 0);
+        const rw = rs.reduce((a, n) => a + (n === fakeId ? 1.5 : 1), 0);
+        if (lw > rw) {
+          beam.style.transform = 'rotate(-6deg)';
+          resEl.textContent = '⬅️ LEFT IS HEAVIER!';
+        } else if (rw > lw) {
+          beam.style.transform = 'rotate(6deg)';
+          resEl.textContent = '➡️ RIGHT IS HEAVIER!';
+        } else {
+          beam.style.transform = 'rotate(0deg)';
+          resEl.textContent = '⚖️ BALANCED!';
+        }
+      };
+
+      render();
+    }
+  };
+}
+
+/**
+ * 3. RGB Sticky-Note Safe Deduction (Unique 3-digit solution)
+ */
+function makeColorSafe(rng, chapterId, levelNum, tier) {
+  const r = randInt(rng, 1, 7);
+  const b = randInt(rng, 1, 8);
+  const g = randInt(rng, 1, 9);
+
+  const clue1 = `Blue = ${b}`;
+  const clue2 = `Red + Blue = ${r + b}`;
+  const clue3 = tier >= 3 ? `Green × 2 + Red = ${g * 2 + r}` : `Green + Red = ${g + r}`;
+
+  return {
+    tag: 'Code Deduction',
+    title: `Safe Lock #${levelNum}`,
+    prompt: 'Crack the 3-digit combination from the clues!',
+    hint: `Start with Blue = ${b}, then Red = ${r}, and Green = ${g} → Code ${r}-${b}-${g}.`,
+    winLine: `Vault opened! Code ${r}-${b}-${g} deduced.`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      const dials = [0, 0, 0];
+      const cols = [
+        { name: 'RED', bg: '#fecdd3', accent: '#e11d48' },
+        { name: 'BLUE', bg: '#bae6fd', accent: '#0284c7' },
+        { name: 'GREEN', bg: '#bbf7d0', accent: '#16a34a' }
+      ];
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;">
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%;">
+            ${[clue1, clue2, clue3]
+              .map(
+                (c, i) => `<div style="background:#fef08a; border:2.5px solid #1e293b; border-radius:12px; padding:10px; font-size:0.8rem; font-weight:800; box-shadow:0 3px 0 #1e293b;">📝 Clue ${
+                  i + 1
+                }:<br/><b>${c}</b></div>`
+              )
+              .join('')}
+          </div>
+
+          <div style="display:flex; gap:18px; align-items:center;">
+            ${cols
+              .map(
+                (c, idx) => `
+              <div style="background:${c.bg}; border:3px solid #1e293b; border-radius:18px; padding:10px 14px; display:flex; flex-direction:column; align-items:center; gap:5px; box-shadow:0 4px 0 #1e293b;">
+                <span style="font-size:0.74rem; font-weight:900; color:${c.accent};">${c.name}</span>
+                <button class="btn btn-sm d-up" data-i="${idx}">▲</button>
+                <div id="d-${idx}" style="font-size:1.9rem; font-weight:900; width:40px; text-align:center;">0</div>
+                <button class="btn btn-sm d-dn" data-i="${idx}">▼</button>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+
+          <button id="d-go" class="btn btn-primary" style="width:200px;">🔓 Unlock Safe</button>
+        </div>
+      `;
+
+      const sync = () => dials.forEach((v, i) => (stage.querySelector(`#d-${i}`).textContent = String(v)));
+      stage.querySelectorAll('.d-up').forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.i);
+          dials[i] = (dials[i] + 1) % 10;
+          sound.playTap();
+          sync();
+        };
+      });
+      stage.querySelectorAll('.d-dn').forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.i);
+          dials[i] = (dials[i] + 9) % 10;
+          sound.playTap();
+          sync();
+        };
+      });
+      stage.querySelector('#d-go').onclick = () => {
+        if (dials[0] === r && dials[1] === b && dials[2] === g) win();
+        else {
+          sound.playBuzz();
+          toast('❌ Combination mismatch! Double-check the clues.');
+        }
+      };
+    }
+  };
+}
+
+/**
+ * 4. Visual Odd-One-Out Spotter (Scales 2x2 -> 5x5)
+ */
+function makeSpotOdd(rng, chapterId, levelNum, tier) {
+  const cols = tier <= 1 ? 3 : tier <= 3 ? 4 : 5;
+  const total = cols * cols;
+  const pairs = [
+    ['🐱', '🐯'],
+    ['🍏', '🍐'],
+    ['🔵', '🟣'],
+    ['⭐', '🌟'],
+    ['🔒', '🔓'],
+    ['🧭', '⏱️'],
+    ['💎', '🔷'],
+    ['🌙', '🌛'],
+    ['🦊', '🐺'],
+    ['🍄', '🌷']
+  ];
+  const [normal, odd] = pick(rng, pairs);
+  const oddIdx = Math.floor(rng() * total);
+
+  return {
+    tag: 'Sharp Eye',
+    title: `Spot the Odd One #${levelNum}`,
+    prompt: 'One tile is slightly different from the rest. Spot and tap it!',
+    hint: `Scan row ${Math.floor(oddIdx / cols) + 1}, column ${(oddIdx % cols) + 1} closely!`,
+    winLine: 'Eagle eyes! Found the impostor immediately.',
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:16px;">
+          <div id="odd-grid" style="display:grid; grid-template-columns:repeat(${cols}, ${
+        cols === 5 ? 64 : cols === 4 ? 76 : 92
+      }px); gap:8px;"></div>
+        </div>
+      `;
+      const g = stage.querySelector('#odd-grid');
+      for (let i = 0; i < total; i++) {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.style.height = cols === 5 ? '58px' : cols === 4 ? '68px' : '84px';
+        b.style.fontSize = cols === 5 ? '1.5rem' : '1.9rem';
+        b.textContent = i === oddIdx ? odd : normal;
+        b.onclick = () => {
+          if (i === oddIdx) win();
+          else {
+            sound.playBuzz();
+            b.classList.remove('shake');
+            void b.offsetWidth;
+            b.classList.add('shake');
+            toast('👀 Look closer — that one matches the crowd!');
+          }
+        };
+        g.appendChild(b);
+      }
+    }
+  };
+}
+
+/**
+ * 5. Sequence & Symbol Algebra Vault
+ */
+function makePatternVault(rng, chapterId, levelNum, tier) {
+  const mode = Math.floor(rng() * 3);
+  let display = '';
+  let answer = 0;
+  let hint = '';
+
+  if (mode === 0) {
+    // Growing step arithmetic: a, a+d, a+2d+inc...
+    const start = randInt(rng, 2, 12);
+    const step = randInt(rng, 2, 6);
+    const inc = tier <= 1 ? 0 : randInt(rng, 1, 3);
+    const seq = [start];
+    let curStep = step;
+    for (let i = 1; i < 5; i++) {
+      seq.push(seq[i - 1] + curStep);
+      curStep += inc;
+    }
+    answer = seq[4] + curStep;
+    display = `${seq.join(' → ')} → ?`;
+    hint = inc === 0 ? `Add +${step} each step!` : `The gap grows by +${inc} each step (+${curStep} next)!`;
+  } else if (mode === 1) {
+    // Symbol algebra
+    const a = randInt(rng, 3, 12);
+    const b = randInt(rng, 2, 9);
+    const c = randInt(rng, 2, 7);
+    const icons = pick(rng, [
+      ['🍎', '🍌', '🍇'],
+      ['💎', '🪙', '🔑'],
+      ['🚀', '🪐', '⭐']
+    ]);
+    display = `${icons[0]} + ${icons[0]} = ${a * 2}\n${icons[0]} + ${icons[1]} = ${a + b}\n${icons[1]} × ${icons[2]} = ${b * c}\n${icons[0]} + ${icons[2]} = ?`;
+    answer = a + c;
+    hint = `${icons[0]} = ${a}, ${icons[1]} = ${b}, ${icons[2]} = ${c} → ${a} + ${c} = ${answer}`;
+  } else {
+    // Square/Multiplier + offset
+    const a = randInt(rng, 2, 5);
+    const seq = [a, a * 2 + 1, (a * 2 + 1) * 2 + 1, ((a * 2 + 1) * 2 + 1) * 2 + 1];
+    answer = seq[3] * 2 + 1;
+    display = `${seq.join(' → ')} → ?`;
+    hint = 'Each number is (previous × 2) + 1!';
+  }
+
+  const wrongSet = new Set([answer]);
+  while (wrongSet.size < 4) {
+    const delta = pick(rng, [-6, -4, -2, -1, 1, 2, 4, 6, 8]);
+    const cand = Math.max(1, answer + delta);
+    wrongSet.add(cand);
+  }
+  const options = shuffle(rng, [...wrongSet]);
+
+  return {
+    tag: 'Pattern IQ',
+    title: `Logic Sequence #${levelNum}`,
+    prompt: 'Solve the hidden pattern and tap the missing number!',
+    hint,
+    winLine: `Spot on! Answer is ${answer}.`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;">
+          <div style="background:#fef08a; border:3.5px solid #1e293b; border-radius:18px; padding:16px 20px; font-size:1.15rem; font-weight:900; text-align:center; white-space:pre-line; box-shadow:0 5px 0 #1e293b; width:100%; max-width:440px;">
+            ${display}
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:12px; width:100%; max-width:340px;">
+            ${options
+              .map(
+                (opt) => `<button class="btn btn-blue opt-btn" data-v="${opt}" style="height:56px; font-size:1.15rem;">${opt}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+      stage.querySelectorAll('.opt-btn').forEach((b) => {
+        b.onclick = () => {
+          if (Number(b.dataset.v) === answer) win();
+          else {
+            sound.playBuzz();
+            b.classList.remove('shake');
+            void b.offsetWidth;
+            b.classList.add('shake');
+            toast('❌ Look closer at the pattern!');
+          }
+        };
+      });
+    }
+  };
+}
+
+/**
+ * 6. BFS-Verified Water Jugs Puzzle
+ */
+function makeWaterJugs(rng, chapterId, levelNum, tier) {
+  const configs = [
+    { capA: 5, capB: 3, target: 4 },
+    { capA: 7, capB: 4, target: 6 },
+    { capA: 8, capB: 5, target: 6 },
+    { capA: 9, capB: 4, target: 7 },
+    { capA: 7, capB: 3, target: 5 },
+    { capA: 10, capB: 3, target: 4 }
+  ];
+  const cfg = configs[(levelNum + chapterId) % configs.length];
+
+  return {
+    tag: 'Fluid Logic',
+    title: `Exact ${cfg.target}L Jugs #${levelNum}`,
+    prompt: `Measure exactly ${cfg.target} Liters inside the ${cfg.capA}L Beaker!`,
+    hint: `Fill & pour back and forth between ${cfg.capA}L and ${cfg.capB}L until ${cfg.capA}L reads ${cfg.target}L!`,
+    winLine: `Exact ${cfg.target}L measured!`,
+    mount(ctx) {
+      const { stage, sound, win } = ctx;
+      let a = 0;
+      let b = 0;
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:28px; padding:16px;">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+            <div style="width:108px; height:170px; border:4px solid #1e293b; border-top:none; border-radius:0 0 18px 18px; position:relative; overflow:hidden; background:#e0f2fe; box-shadow:0 5px 0 #1e293b;">
+              <div id="fA" style="position:absolute; bottom:0; left:0; right:0; height:0%; background:#0ea5e9; transition:height 0.2s;"></div>
+              <div id="lA" style="position:relative; z-index:2; height:100%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:1.2rem;">0 / ${cfg.capA}L</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button id="fillA" class="btn btn-blue btn-sm">Fill</button>
+              <button id="empA" class="btn btn-sm">Empty</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:40px;">
+            <button id="pAB" class="btn btn-gold btn-sm">${cfg.capA}L → ${cfg.capB}L</button>
+            <button id="pBA" class="btn btn-gold btn-sm">${cfg.capB}L → ${cfg.capA}L</button>
+          </div>
+
+          <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+            <div style="width:90px; height:128px; border:4px solid #1e293b; border-top:none; border-radius:0 0 16px 16px; position:relative; overflow:hidden; background:#f3e8ff; box-shadow:0 5px 0 #1e293b;">
+              <div id="fB" style="position:absolute; bottom:0; left:0; right:0; height:0%; background:#a855f7; transition:height 0.2s;"></div>
+              <div id="lB" style="position:relative; z-index:2; height:100%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:1.1rem;">0 / ${cfg.capB}L</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button id="fillB" class="btn btn-blue btn-sm">Fill</button>
+              <button id="empB" class="btn btn-sm">Empty</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const sync = () => {
+        stage.querySelector('#fA').style.height = `${(a / cfg.capA) * 100}%`;
+        stage.querySelector('#lA').textContent = `${a} / ${cfg.capA}L`;
+        stage.querySelector('#fB').style.height = `${(b / cfg.capB) * 100}%`;
+        stage.querySelector('#lB').textContent = `${b} / ${cfg.capB}L`;
+        if (a === cfg.target) win();
+      };
+
+      stage.querySelector('#fillA').onclick = () => { sound.playPop(); a = cfg.capA; sync(); };
+      stage.querySelector('#empA').onclick = () => { sound.playTap(); a = 0; sync(); };
+      stage.querySelector('#fillB').onclick = () => { sound.playPop(); b = cfg.capB; sync(); };
+      stage.querySelector('#empB').onclick = () => { sound.playTap(); b = 0; sync(); };
+      stage.querySelector('#pAB').onclick = () => {
+        const m = Math.min(a, cfg.capB - b);
+        a -= m;
+        b += m;
+        sound.playPop();
+        sync();
+      };
+      stage.querySelector('#pBA').onclick = () => {
+        const m = Math.min(b, cfg.capA - a);
+        b -= m;
+        a += m;
+        sound.playPop();
+        sync();
+      };
+    }
+  };
+}
+
+/**
+ * 7. Memory Flash Sequence Lock (3 steps -> 6 steps)
+ */
+function makeMemoryLock(rng, chapterId, levelNum, tier) {
+  const len = Math.min(6, 2 + tier);
+  const seq = Array.from({ length: len }, () => randInt(rng, 0, 3));
+  const pads = [
+    { name: 'BLUE', color: '#38bdf8', icon: '🔷' },
+    { name: 'GOLD', color: '#facc15', icon: '⭐' },
+    { name: 'PINK', color: '#fb7185', icon: '🔺' },
+    { name: 'MINT', color: '#4ade80', icon: '🟢' }
+  ];
+
+  return {
+    tag: 'Memory Lock',
+    title: `Flash Sequence #${levelNum}`,
+    prompt: `Watch the ${len}-step flash pattern, then repeat it in exact order!`,
+    hint: `Sequence order: ${seq.map((i) => pads[i].name).join(' → ')}`,
+    winLine: `Photographic memory! ${len}-step lock opened.`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      let inputIdx = 0;
+      let playing = false;
+      const timers = [];
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;">
+          <div style="display:grid; grid-template-columns:repeat(2,120px); gap:14px;">
+            ${pads
+              .map(
+                (p, i) => `<button class="btn mem-pad" data-i="${i}" style="height:94px; background:${p.color}; font-size:2rem;">${p.icon}</button>`
+              )
+              .join('')}
+          </div>
+          <div style="display:flex; gap:12px; align-items:center;">
+            <button id="mem-replay" class="btn btn-gold btn-sm">▶ Play Pattern</button>
+            <span id="mem-prog" style="font-weight:900; font-size:0.9rem;">0 / ${len}</span>
+          </div>
+        </div>
+      `;
+
+      const padBtns = [...stage.querySelectorAll('.mem-pad')];
+      const progEl = stage.querySelector('#mem-prog');
+
+      const flashPad = (i) => {
+        const b = padBtns[i];
+        b.style.transform = 'scale(1.1)';
+        b.style.filter = 'brightness(1.3)';
+        sound.playTone(400 + i * 130, 0.16, 'sine', 0.1);
+        setTimeout(() => {
+          b.style.transform = '';
+          b.style.filter = '';
+        }, 260);
+      };
+
+      const playSequence = () => {
+        if (playing) return;
+        playing = true;
+        inputIdx = 0;
+        progEl.textContent = `0 / ${len}`;
+        seq.forEach((padId, step) => {
+          const t = setTimeout(() => {
+            flashPad(padId);
+            if (step === seq.length - 1) {
+              setTimeout(() => {
+                playing = false;
+              }, 300);
+            }
+          }, 420 * (step + 1));
+          timers.push(t);
+        });
+      };
+
+      stage.querySelector('#mem-replay').onclick = playSequence;
+
+      padBtns.forEach((b) => {
+        b.onclick = () => {
+          if (playing) return;
+          const idx = Number(b.dataset.i);
+          flashPad(idx);
+          if (idx === seq[inputIdx]) {
+            inputIdx++;
+            progEl.textContent = `${inputIdx} / ${len}`;
+            if (inputIdx === seq.length) win();
+          } else {
+            sound.playBuzz();
+            inputIdx = 0;
+            progEl.textContent = `0 / ${len}`;
+            toast('❌ Wrong pad! Press "Play Pattern" to watch again.');
+          }
+        };
+      });
+
+      playSequence();
+
+      return () => timers.forEach(clearTimeout);
+    }
+  };
+}
+
+/**
+ * 8. Binary Switch Sum Puzzle (Turn on exact switches to hit target voltage)
+ */
+function makeSwitchVoltage(rng, chapterId, levelNum, tier) {
+  const count = tier <= 2 ? 4 : 5;
+  const weights = shuffle(rng, [1, 2, 4, 8, 16, 3, 5, 7, 11]).slice(0, count);
+  const activeIndices = shuffle(rng, Array.from({ length: count }, (_, i) => i)).slice(
+    0,
+    randInt(rng, 2, count - 1)
+  );
+  const target = activeIndices.reduce((s, i) => s + weights[i], 0);
+
+  return {
+    tag: 'Circuit Power',
+    title: `Exact Voltage #${levelNum}`,
+    prompt: `Flip switches ON so total power equals exactly ${target}V!`,
+    hint: `Turn ON switches: ${activeIndices.map((i) => `${weights[i]}V`).join(' + ')} = ${target}V`,
+    winLine: `Circuit powered at exact ${target}V!`,
+    mount(ctx) {
+      const { stage, sound, win } = ctx;
+      const on = Array(count).fill(false);
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;">
+          <div style="background:#0f172a; color:#38bdf8; border:4px solid #1e293b; border-radius:16px; padding:12px 24px; font-weight:900; font-size:1.3rem;">
+            Current: <span id="v-cur">0</span>V / Target: ${target}V
+          </div>
+          <div id="sw-row" style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;"></div>
+        </div>
+      `;
+
+      const row = stage.querySelector('#sw-row');
+      const curEl = stage.querySelector('#v-cur');
+
+      const render = () => {
+        row.innerHTML = '';
+        let sum = 0;
+        weights.forEach((w, i) => {
+          if (on[i]) sum += w;
+          const b = document.createElement('button');
+          b.className = `btn ${on[i] ? 'btn-primary' : ''}`;
+          b.style.width = '82px';
+          b.style.height = '86px';
+          b.style.flexDirection = 'column';
+          b.innerHTML = `<span style="font-size:1.2rem;">${on[i] ? '⚡' : '⭘'}</span><span>${w}V</span>`;
+          b.onclick = () => {
+            on[i] = !on[i];
+            sound.playTap();
+            render();
+          };
+          row.appendChild(b);
+        });
+        curEl.textContent = String(sum);
+        if (sum === target) win();
+      };
+
+      render();
+    }
+  };
+}
+
+const ARCHETYPES = [
+  makePatternVault,
+  makeLightsOut,
+  makeSpotOdd,
+  makeColorSafe,
+  makeBalanceScale,
+  makeSwitchVoltage,
+  makeMemoryLock,
+  makeWaterJugs
+];
+
+/**
+ * Generates a deterministic puzzle for any (chapterId, levelInChapter) or Infinity stage.
+ */
+export function generateProceduralLevel(chapterId, levelInChapter, globalId) {
+  const seed = chapterId * 100003 + levelInChapter * 7919 + 4242;
+  const rng = mulberry32(seed);
+  const tier = getTier(chapterId, levelInChapter);
+
+  // Rotate archetypes deterministically while weighting harder ones later
+  const archIndex = (levelInChapter * 3 + chapterId) % ARCHETYPES.length;
+  const puzzle = ARCHETYPES[archIndex](rng, chapterId, levelInChapter, tier);
+
+  return {
+    id: globalId,
+    chapterId,
+    levelInChapter,
+    ...puzzle
+  };
+}

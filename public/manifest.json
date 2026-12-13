@@ -1,0 +1,18 @@
+{
+  "name": "OUTSMART: Brain & Clue Lab",
+  "short_name": "OUTSMART",
+  "description": "Original Tricky Brain Teasers, Detective Clues & Logic Traps",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#f59e0b",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
