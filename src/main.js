@@ -67,8 +67,12 @@ function setUiMode(modeId) {
 
 applyUiMode(progress.uiMode);
 
+const initialScreenParam = new URLSearchParams(window.location.search).get('screen');
+
 const state = {
-  screen: 'home', // 'home' | 'chapter' | 'demo' | 'howtoplay' | 'play'
+  screen: initialScreenParam === 'home' ? 'home' : 'splash', // 'splash' | 'title' | 'home' | 'chapter' | 'demo' | 'howtoplay' | 'play'
+  returnScreen: 'home',
+  splashTimer: null,
   browseChapterId: 1,
   browsePage: 0,
   activeLevel: getLevel(1, 1),
@@ -97,7 +101,7 @@ restorePersistentBackupIfNeeded().then((restored) => {
     progress = restored;
     soundEngine.setMuted(progress.muted);
     applyUiMode(progress.uiMode);
-    if (state.screen === 'home' || state.screen === 'chapter') {
+    if (state.screen === 'title' || state.screen === 'home' || state.screen === 'chapter') {
       renderScreen();
     }
   }
@@ -128,7 +132,10 @@ function showAchievementBanner(ach) {
 }
 
 function getTotalSolved() {
-  return Object.keys(progress.completed).length;
+  return CHAPTERS.reduce(
+    (sum, ch) => sum + (isChapterUnlocked(progress, ch.id) ? getChapterSolvedCount(ch.id) : 0),
+    0
+  );
 }
 
 function getChapterSolvedCount(chapterId) {
@@ -136,12 +143,159 @@ function getChapterSolvedCount(chapterId) {
   return Object.keys(progress.completed).filter((k) => k.startsWith(prefix)).length;
 }
 
+function renderSplash() {
+  if (state.splashTimer) clearTimeout(state.splashTimer);
+  appEl.innerHTML = `
+    <div class="splash-shell">
+      <div class="splash-card" id="splash-skip-card" title="Tap to continue">
+        <div class="badge">✨ Brain &amp; Clue Studio</div>
+        <div style="margin-top:16px;">
+          <div class="splash-logo-halo">
+            <img src="./cluegleam-logo.png" alt="ClueGleam Logo" />
+          </div>
+        </div>
+        <h1 class="splash-title">ClueGleam</h1>
+        <p style="margin:0; font-size:0.95rem; font-weight:800; color:var(--muted);">
+          Outsmart Every Trap • 2,000+ Logic Levels
+        </p>
+
+        <div class="splash-bar-track">
+          <div class="splash-bar-fill"></div>
+        </div>
+        <div style="margin-top:10px; font-size:0.8rem; font-weight:800; color:var(--muted);">
+          Loading Brain Lab &amp; Saved Progress...
+        </div>
+
+        <div style="margin-top:18px; padding-top:14px; border-top:2px dashed var(--border-ink); font-size:0.8rem; font-weight:800; color:var(--muted);">
+          Presented by <b>Santosh Kumar Gupta</b> • Tap anywhere to enter
+        </div>
+      </div>
+    </div>
+  `;
+
+  const goTitle = () => {
+    if (state.splashTimer) {
+      clearTimeout(state.splashTimer);
+      state.splashTimer = null;
+    }
+    if (state.screen === 'splash') {
+      state.screen = 'title';
+      renderScreen();
+    }
+  };
+
+  state.splashTimer = setTimeout(goTitle, 1700);
+  const card = document.getElementById('splash-skip-card');
+  if (card) {
+    card.onclick = () => {
+      soundEngine.playTap();
+      goTitle();
+    };
+  }
+}
+
+function renderTitleScreen() {
+  const playTarget = getCurrentPlayTarget(progress);
+  const rank = getBrainRank(progress.iq);
+  const totalSolved = getTotalSolved();
+  const versionLabel = state.manifest?.version || '1.0.0';
+
+  appEl.innerHTML = `
+    <div class="title-shell">
+      <div class="top-controls" style="width:100%;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span class="iq-pill">🧠 IQ ${progress.iq} • ${rank}</span>
+          <span class="coin-pill">🪙 ${progress.coins}</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div class="mode-switch" role="group" aria-label="Display Mode">
+            ${UI_MODES.map(
+              (m) => `<button class="mode-pill-btn ${
+                progress.uiMode === m.id ? 'active' : ''
+              }" data-ui-mode="${m.id}" title="${m.label} Mode">${m.icon} ${m.label}</button>`
+            ).join('')}
+          </div>
+          <button id="title-settings" class="btn btn-sm">⚙️</button>
+        </div>
+      </div>
+
+      <div class="title-stage">
+        <div class="badge">🎯 Ready to Play</div>
+        <div style="margin-top:14px;">
+          <div class="splash-logo-halo">
+            <img src="./cluegleam-logo.png" alt="ClueGleam Logo" />
+          </div>
+        </div>
+        <h1 class="splash-title" style="margin-top:12px;">ClueGleam</h1>
+        <p style="margin:0 auto; max-width:420px; font-weight:800; color:var(--muted); font-size:0.95rem; line-height:1.45;">
+          Think outside the box! Tap traps, drag clues, and unlock all 4 progressive chapters.
+        </p>
+
+        <div class="float-chip-row">
+          <span class="float-chip">🔍 Ch${playTarget.chapterId} • Lvl ${playTarget.levelInChapter}</span>
+          <span class="float-chip">🏆 ${totalSolved} / ${TOTAL_CAMPAIGN_LEVELS.toLocaleString()} Solved</span>
+          <span class="float-chip">🔑 ${progress.hintsBalance} Hints</span>
+        </div>
+
+        <button id="title-play-now" class="btn btn-primary title-cta-play">
+          ▶ PLAY NOW • Ch${playTarget.chapterId} Lvl ${playTarget.levelInChapter}
+        </button>
+
+        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:6px;">
+          <button id="title-open-hub" class="btn btn-blue btn-sm">🗂️ Chapters &amp; All Modes</button>
+          <button id="title-how-to-play" class="btn btn-sm">📖 How to Play</button>
+          <button id="title-about" class="btn btn-sm">ℹ️ About</button>
+        </div>
+      </div>
+
+      <div style="font-size:0.8rem; font-weight:800; color:var(--muted); text-align:center; padding-bottom:6px;">
+        Created &amp; Published by <b>Santosh Kumar Gupta</b> • ClueGleam v${versionLabel}
+      </div>
+    </div>
+  `;
+
+  appEl.querySelectorAll('.mode-pill-btn').forEach((btn) => {
+    btn.onclick = () => {
+      soundEngine.playTap();
+      setUiMode(btn.dataset.uiMode);
+      renderTitleScreen();
+    };
+  });
+  document.getElementById('title-settings').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'settings' };
+    renderModal();
+  };
+  document.getElementById('title-play-now').onclick = () => {
+    soundEngine.playPop();
+    startCampaignLevel(playTarget.chapterId, playTarget.levelInChapter);
+  };
+  document.getElementById('title-open-hub').onclick = () => {
+    soundEngine.playTap();
+    state.screen = 'home';
+    renderScreen();
+  };
+  document.getElementById('title-how-to-play').onclick = () => {
+    soundEngine.playTap();
+    state.returnScreen = 'title';
+    state.screen = 'howtoplay';
+    renderScreen();
+  };
+  document.getElementById('title-about').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'about' };
+    renderModal();
+  };
+}
+
 function renderScreen() {
   if (state.cleanupLevel) {
     state.cleanupLevel();
     state.cleanupLevel = null;
   }
-  if (state.screen === 'home') renderHome();
+  if (state.screen === 'splash') renderSplash();
+  else if (state.screen === 'title') renderTitleScreen();
+  else if (state.screen === 'home') renderHome();
   else if (state.screen === 'chapter') renderChapterBrowser();
   else if (state.screen === 'demo') {
     renderDemoLabScreen(appEl, {
@@ -156,10 +310,14 @@ function renderScreen() {
   } else if (state.screen === 'howtoplay') {
     renderHowToPlayScreen(appEl, {
       onBack: () => {
-        state.screen = 'home';
+        state.screen = state.returnScreen || 'home';
+        state.returnScreen = 'home';
         renderScreen();
       },
-      onStartFirstLevel: () => startCampaignLevel(1, 1),
+      onStartFirstLevel: () => {
+        const t = getCurrentPlayTarget(progress);
+        startCampaignLevel(t.chapterId, t.levelInChapter);
+      },
       onSoundTap: () => soundEngine.playTap()
     });
   } else {
@@ -220,6 +378,7 @@ function renderHome() {
               }" data-ui-mode="${m.id}" title="${m.label} Mode">${m.icon} ${m.label}</button>`
             ).join('')}
           </div>
+          <button id="btn-back-title" class="btn btn-sm" title="Title Screen">🏠 Title</button>
           <button id="btn-shop" class="btn btn-sm">🛒 Store</button>
           <button id="btn-settings" class="btn btn-sm">⚙️</button>
         </div>
@@ -361,6 +520,7 @@ function renderHome() {
   };
   document.getElementById('btn-how-to-play').onclick = () => {
     soundEngine.playTap();
+    state.returnScreen = 'home';
     state.screen = 'howtoplay';
     renderScreen();
   };
@@ -386,6 +546,11 @@ function renderHome() {
       renderHome();
     };
   });
+  document.getElementById('btn-back-title').onclick = () => {
+    soundEngine.playTap();
+    state.screen = 'title';
+    renderScreen();
+  };
   document.getElementById('btn-shop').onclick = () => {
     soundEngine.playTap();
     state.modal = { type: 'shop' };

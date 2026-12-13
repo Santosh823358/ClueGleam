@@ -921,3 +921,133 @@ h3 {
   gap: 10px;
   margin-top: 18px;
 }
+
+/* Boot Splash & Title Landing Screens */
+.splash-shell,
+.title-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+}
+
+.splash-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--card);
+  border: 4px solid var(--border-ink);
+  border-radius: 30px;
+  padding: 36px 26px 28px;
+  text-align: center;
+  box-shadow: 0 12px 0 var(--border-ink);
+  cursor: pointer;
+  animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.splash-logo-halo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 30px;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.42) 0%, transparent 72%);
+  animation: bob 2.2s ease-in-out infinite;
+}
+
+.splash-logo-halo img {
+  width: 108px;
+  height: 108px;
+  border-radius: 26px;
+  border: 3.5px solid var(--border-ink);
+  box-shadow: 0 6px 0 var(--border-ink);
+  display: block;
+}
+
+.splash-title {
+  margin: 14px 0 4px;
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: var(--text);
+  text-shadow: 3px 3px 0 var(--hero-title-shadow);
+}
+
+.splash-bar-track {
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 2.5px solid var(--border-ink);
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.splash-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #4ade80, #facc15);
+  border-radius: 999px;
+  animation: splashLoad 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes splashLoad {
+  0% { width: 8%; }
+  45% { width: 64%; }
+  100% { width: 100%; }
+}
+
+.title-shell {
+  justify-content: space-between;
+  max-width: 780px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.title-stage {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  background: var(--card);
+  border: 4px solid var(--border-ink);
+  border-radius: 30px;
+  padding: 32px 22px 26px;
+  text-align: center;
+  box-shadow: 0 10px 0 var(--border-ink);
+  margin: 14px 0;
+  animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.title-cta-play {
+  width: 100%;
+  max-width: 340px;
+  padding: 15px 24px;
+  font-size: 1.18rem;
+  border-radius: 20px;
+  margin: 16px auto 12px;
+  animation: pulseCta 2s ease-in-out infinite;
+}
+
+@keyframes pulseCta {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+
+.float-chip-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.float-chip {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 2px solid var(--border-ink);
+  color: var(--text);
+}
