@@ -35,8 +35,10 @@ import {
   canClaimDailyReward,
   checkNewAchievements,
   claimDailyReward,
+  exportSignedSaveCode,
   getBrainRank,
   getCurrentPlayTarget,
+  getRankProgressInfo,
   initNativeAds,
   isChapterCompleted,
   isChapterUnlocked,
@@ -49,7 +51,8 @@ import {
   sanitizePlayerAvatar,
   sanitizePlayerName,
   saveProgress,
-  shouldShowInterstitial
+  shouldShowInterstitial,
+  tryImportSignedSave
 } from './services/platform.js';
 
 initNativeAds();
@@ -58,6 +61,16 @@ const appEl = document.getElementById('app');
 
 let progress = loadProgress();
 soundEngine.setMuted(progress.muted);
+soundEngine.setMusicEnabled(progress.musicEnabled);
+soundEngine.setHapticsEnabled(progress.hapticsEnabled);
+
+const unlockAudioOnce = () => {
+  soundEngine.unlockFromGesture();
+  window.removeEventListener('pointerdown', unlockAudioOnce);
+  window.removeEventListener('keydown', unlockAudioOnce);
+};
+window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+window.addEventListener('keydown', unlockAudioOnce, { passive: true });
 
 function applyUiMode(modeId) {
   const modeObj = UI_MODES.find((m) => m.id === modeId) || UI_MODES[0];
@@ -555,22 +568,30 @@ function renderSettingsTab() {
         <span style="font-weight:900; font-size:1.1rem;">›</span>
       </button>
 
-      <div class="settings-top-toggles">
+      <div class="settings-quick-grid-4">
         <button id="set-tab-sound" class="settings-quick-btn">
-          <span style="font-size:1.45rem;">${progress.muted ? '🔇' : '🔊'}</span>
-          <span>Sound: ${progress.muted ? 'Off' : 'On'}</span>
+          <span style="font-size:1.35rem;">${progress.muted ? '🔇' : '🔊'}</span>
+          <span>SFX: ${progress.muted ? 'Off' : 'On'}</span>
+        </button>
+        <button id="set-tab-music" class="settings-quick-btn">
+          <span style="font-size:1.35rem;">${progress.musicEnabled ? '🎵' : '🔕'}</span>
+          <span>Music: ${progress.musicEnabled ? 'On' : 'Off'}</span>
+        </button>
+        <button id="set-tab-haptics" class="settings-quick-btn">
+          <span style="font-size:1.35rem;">${progress.hapticsEnabled ? '📳' : '📴'}</span>
+          <span>Haptics: ${progress.hapticsEnabled ? 'On' : 'Off'}</span>
         </button>
         <button id="set-tab-mode" class="settings-quick-btn">
-          <span style="font-size:1.45rem;">${modeObj.icon}</span>
+          <span style="font-size:1.35rem;">${modeObj.icon}</span>
           <span>Mode: ${modeObj.label}</span>
         </button>
-        <div class="settings-quick-btn" style="cursor:default;">
-          <span style="font-size:1.45rem;">💾</span>
-          <span>Auto-Save ✓</span>
-        </div>
       </div>
 
       <div class="settings-menu-list">
+        <button id="set-tab-backup" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">☁️</span> Backup &amp; Transfer Save Code</span>
+          <span>›</span>
+        </button>
         <button id="set-tab-rewards" class="settings-row-btn">
           <span class="settings-row-left"><span class="settings-row-ico">📅</span> Daily Bonus &amp; Rewards</span>
           <span>›</span>
@@ -646,6 +667,25 @@ function renderSettingsTab() {
     soundEngine.setMuted(progress.muted);
     saveProgress(progress);
     renderSettingsTab();
+  };
+  document.getElementById('set-tab-music').onclick = () => {
+    progress.musicEnabled = !progress.musicEnabled;
+    soundEngine.setMusicEnabled(progress.musicEnabled);
+    soundEngine.playTap();
+    saveProgress(progress);
+    renderSettingsTab();
+  };
+  document.getElementById('set-tab-haptics').onclick = () => {
+    progress.hapticsEnabled = !progress.hapticsEnabled;
+    soundEngine.setHapticsEnabled(progress.hapticsEnabled);
+    soundEngine.playTap();
+    saveProgress(progress);
+    renderSettingsTab();
+  };
+  document.getElementById('set-tab-backup').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'backup', importError: '', importSuccess: '' };
+    renderModal();
   };
   document.getElementById('set-tab-mode').onclick = () => {
     const idx = UI_MODES.findIndex((m) => m.id === progress.uiMode);
@@ -809,7 +849,14 @@ function renderChapterBrowser() {
       <div class="play-topbar">
         <button id="btn-back-home" class="play-icon-btn" title="Home">←</button>
         <div class="play-level-heading">Ch${ch.id} • ${ch.title.replace(/^Chapter \d+:\s*/, '')}</div>
-        <span class="badge">${solved} / 500</span>
+        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+          ${
+            Math.floor((currentOpenLvl - 1) / perPage) !== safePage
+              ? `<button id="browser-jump-current" class="btn btn-gold btn-sm" style="padding:4px 9px;">🎯 #${currentOpenLvl}</button>`
+              : ''
+          }
+          <span class="badge">${solved} / 500</span>
+        </div>
       </div>
 
       <div class="chapter-pill-bar">
@@ -856,7 +903,9 @@ function renderChapterBrowser() {
           const open = isLevelUnlocked(progress, ch.id, num);
           const isCurrent = open && !done && num === currentOpenLvl;
           return `
-            <button class="chunky-tile ${done ? 'done' : ''} ${!open ? 'locked' : ''}" data-n="${num}">
+            <button class="chunky-tile ${done ? 'done' : ''} ${!open ? 'locked' : ''} ${
+              isCurrent ? 'current-tile-pulse' : ''
+            }" data-n="${num}">
               <div style="width:100%; display:flex; justify-content:space-between; align-items:flex-start;">
                 <span class="chunky-tile-num">${labelNum}</span>
                 ${stars ? `<span style="font-size:0.72rem; color:#ca8a04;">${stars}</span>` : ''}
@@ -886,6 +935,15 @@ function renderChapterBrowser() {
     state.screen = 'home';
     renderScreen();
   };
+
+  const jumpCurBtn = document.getElementById('browser-jump-current');
+  if (jumpCurBtn) {
+    jumpCurBtn.onclick = () => {
+      soundEngine.playTap();
+      state.browsePage = Math.floor((currentOpenLvl - 1) / perPage);
+      renderChapterBrowser();
+    };
+  }
 
   appEl.querySelectorAll('.chapter-pill-btn').forEach((btn) => {
     btn.onclick = () => {
@@ -1038,6 +1096,12 @@ function renderPlay() {
     playBuzz: () => {
       state.levelMistakes++;
       soundEngine.playBuzz();
+      const sf = document.getElementById('stage-frame');
+      if (sf) {
+        sf.classList.remove('stage-shake');
+        void sf.offsetWidth;
+        sf.classList.add('stage-shake');
+      }
     }
   };
 
@@ -1105,7 +1169,20 @@ function renderPlay() {
       unlockedNextChapter = res.unlockedNextChapter;
     }
 
-    progress.coins += coinsGain;
+    let streakBonus = 0;
+    if (!lvl.isDemo) {
+      if (state.levelMistakes === 0 && !state.hintShown) {
+        progress.winStreak = (progress.winStreak || 0) + 1;
+        progress.bestStreak = Math.max(progress.bestStreak || 0, progress.winStreak);
+        if (progress.winStreak >= 2) {
+          streakBonus = Math.min(30, progress.winStreak * 5);
+        }
+      } else {
+        progress.winStreak = 0;
+      }
+    }
+
+    progress.coins += coinsGain + streakBonus;
     saveProgress(progress);
 
     const unlockedAchs = checkNewAchievements(progress);
@@ -1118,7 +1195,9 @@ function renderPlay() {
         type: 'victory',
         lvl,
         iqGain,
-        coinsGain,
+        coinsGain: coinsGain + streakBonus,
+        streakBonus,
+        winStreak: progress.winStreak || 0,
         stars,
         doubled: false,
         unlockedNextChapter
@@ -1320,8 +1399,17 @@ function renderModal() {
   const m = state.modal;
 
   if (m.type === 'victory') {
-    const { lvl, iqGain, coinsGain, stars, doubled, unlockedNextChapter } = m;
+    const { lvl, iqGain, coinsGain, streakBonus = 0, winStreak = 0, stars, doubled, unlockedNextChapter } = m;
     const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    const starsHtml = [1, 2, 3]
+      .map(
+        (n) =>
+          `<span class="victory-star-pop delay-${n}" style="color:${n <= stars ? '#f59e0b' : '#cbd5e1'};">${
+            n <= stars ? '★' : '☆'
+          }</span>`
+      )
+      .join('');
+    const rankInfo = getRankProgressInfo(progress.iq);
     const nextRef =
       !lvl.isDaily && !lvl.isInfinity
         ? getNextLevelRef(lvl.chapterId, lvl.levelInChapter)
@@ -1343,13 +1431,27 @@ function renderModal() {
           <h2 style="margin:4px 0;">${lvl.title}</h2>
           <div class="victory-star-halo">
             <div class="victory-sunburst"></div>
-            <div class="star-row" style="position:relative; z-index:2;">${starStr}</div>
+            <div class="star-row" style="position:relative; z-index:2;">${starsHtml}</div>
           </div>
           <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:6px 0;">
             <span class="coin-pill">+${coinsGain} 🪙</span>
             ${iqGain > 0 ? `<span class="iq-pill">+${iqGain} IQ • ${progress.iq}</span>` : ''}
+            ${
+              streakBonus > 0
+                ? `<span class="streak-pill">🔥 ${winStreak}x Streak +${streakBonus} 🪙</span>`
+                : ''
+            }
           </div>
-          <p style="color:var(--muted); font-weight:700; line-height:1.45; margin:8px 0;">${lvl.winLine}</p>
+          <div class="rank-progress-box" style="margin:6px 0;">
+            <div style="display:flex; justify-content:space-between; font-size:0.74rem; font-weight:900;">
+              <span>🧠 ${rankInfo.rank}</span>
+              <span>${rankInfo.nextRank ? `${progress.iq} / ${rankInfo.nextIq} → ${rankInfo.nextRank}` : 'MAX RANK ✓'}</span>
+            </div>
+            <div class="progress-wrap" style="margin-top:4px; height:8px;">
+              <div class="progress-fill" style="width:${rankInfo.pct}%"></div>
+            </div>
+          </div>
+          <p style="color:var(--muted); font-weight:700; line-height:1.45; margin:6px 0;">${lvl.winLine}</p>
           <div class="modal-actions">
             ${
               !doubled
@@ -2148,6 +2250,80 @@ function renderModal() {
     nameInput.onkeydown = (e) => {
       if (e.key === 'Enter') saveAndClose();
     };
+    document.getElementById('close-modal').onclick = () => {
+      soundEngine.playTap();
+      state.modal = null;
+      renderModal();
+    };
+  } else if (m.type === 'backup') {
+    const backupCode = exportSignedSaveCode(progress);
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-card" style="max-width:460px; text-align:left;">
+          <div class="badge">☁️ Signed Save Backup</div>
+          <h2 style="margin:10px 0 4px;">Export or Restore Progress</h2>
+          <p style="color:var(--muted); font-weight:700; font-size:0.82rem; margin:0 0 10px;">
+            Save your IQ, Chapters, Coins, Hints &amp; Avatar safely using your verified ClueGleam backup code.
+          </p>
+
+          <div style="font-size:0.78rem; font-weight:900; margin-bottom:4px;">Your Current Save Code:</div>
+          <textarea id="backup-export-area" class="backup-code-box" readonly>${escapeHtml(backupCode)}</textarea>
+          <button id="backup-copy-btn" class="btn btn-blue btn-sm" style="margin-top:6px; width:100%;">
+            📋 Copy My Backup Code
+          </button>
+
+          <div style="font-size:0.78rem; font-weight:900; margin:14px 0 4px;">Restore from Backup Code:</div>
+          <textarea
+            id="backup-import-area"
+            class="backup-code-box"
+            placeholder="Paste a saved ClueGleam backup code here..."
+          ></textarea>
+          ${
+            m.importError
+              ? `<div style="font-size:0.78rem; color:#dc2626; font-weight:900; margin-top:4px;">${escapeHtml(m.importError)}</div>`
+              : ''
+          }
+          ${
+            m.importSuccess
+              ? `<div style="font-size:0.78rem; color:#16a34a; font-weight:900; margin-top:4px;">${escapeHtml(m.importSuccess)}</div>`
+              : ''
+          }
+          <div class="modal-actions" style="margin-top:10px;">
+            <button id="backup-restore-btn" class="btn btn-primary">📥 Verify &amp; Restore Save</button>
+            <button id="close-modal" class="btn">Close</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('backup-copy-btn').onclick = () => {
+      navigator.clipboard?.writeText(backupCode).catch(() => {});
+      soundEngine.playPop();
+      document.getElementById('backup-copy-btn').textContent = '✓ Backup Code Copied!';
+    };
+
+    document.getElementById('backup-restore-btn').onclick = () => {
+      const raw = document.getElementById('backup-import-area')?.value || '';
+      const res = tryImportSignedSave(raw);
+      if (!res.ok) {
+        soundEngine.playBuzz();
+        m.importError = res.error;
+        m.importSuccess = '';
+        renderModal();
+        return;
+      }
+      progress = res.state;
+      saveProgress(progress);
+      soundEngine.setMuted(progress.muted);
+      soundEngine.setMusicEnabled(progress.musicEnabled);
+      soundEngine.setHapticsEnabled(progress.hapticsEnabled);
+      applyUiMode(progress.uiMode);
+      soundEngine.playVictory();
+      launchConfetti();
+      state.modal = null;
+      renderScreen();
+    };
+
     document.getElementById('close-modal').onclick = () => {
       soundEngine.playTap();
       state.modal = null;

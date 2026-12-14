@@ -87,7 +87,11 @@ const DEFAULT_STATE = {
   coins: 100,
   hintsBalance: 5,
   muted: false,
+  musicEnabled: true,
+  hapticsEnabled: true,
   adsRemoved: false,
+  winStreak: 0,
+  bestStreak: 0,
   activeTheme: 'sketch',
   uiMode: 'sky',
   ownedThemes: ['sketch'],
@@ -203,7 +207,11 @@ export function sanitizeState(rawObj) {
     coins: clampInt(rawObj.coins, 0, 9999999, 100),
     hintsBalance: clampInt(rawObj.hintsBalance, 0, 9999, 5),
     muted: Boolean(rawObj.muted),
+    musicEnabled: rawObj.musicEnabled === undefined ? true : Boolean(rawObj.musicEnabled),
+    hapticsEnabled: rawObj.hapticsEnabled === undefined ? true : Boolean(rawObj.hapticsEnabled),
     adsRemoved: Boolean(rawObj.adsRemoved),
+    winStreak: clampInt(rawObj.winStreak, 0, 99999, 0),
+    bestStreak: clampInt(rawObj.bestStreak, 0, 99999, 0),
     activeTheme: ownedThemes.includes(rawObj.activeTheme) ? rawObj.activeTheme : 'sketch',
     uiMode: validUiModes.has(rawObj.uiMode) ? rawObj.uiMode : 'sky',
     ownedThemes,
@@ -522,6 +530,53 @@ export function getBrainRank(iq) {
   if (iq >= 140) return 'Sharp Detective';
   if (iq >= 115) return 'Clever Thinker';
   return 'Rookie Sleuth';
+}
+
+export function getRankProgressInfo(iq) {
+  const tiers = [
+    { name: 'Rookie Sleuth', min: 100 },
+    { name: 'Clever Thinker', min: 115 },
+    { name: 'Sharp Detective', min: 140 },
+    { name: 'Genius', min: 180 },
+    { name: 'Mastermind', min: 260 },
+    { name: 'Grandmaster', min: 500 },
+    { name: 'Cosmic Brain', min: 1000 }
+  ];
+  let curIdx = 0;
+  for (let i = 0; i < tiers.length; i++) {
+    if (iq >= tiers[i].min) curIdx = i;
+  }
+  const cur = tiers[curIdx];
+  const next = tiers[curIdx + 1] || null;
+  if (!next) {
+    return { rank: cur.name, nextRank: null, nextIq: null, pct: 100 };
+  }
+  const span = Math.max(1, next.min - cur.min);
+  const pct = Math.max(4, Math.min(100, Math.round(((iq - cur.min) / span) * 100)));
+  return { rank: cur.name, nextRank: next.name, nextIq: next.min, pct };
+}
+
+export function tryImportSignedSave(rawInput) {
+  try {
+    const trimmed = String(rawInput || '').trim();
+    if (!trimmed) return { ok: false, error: 'Please paste a ClueGleam backup code first.' };
+    let jsonStr = trimmed;
+    if (!trimmed.startsWith('{')) {
+      jsonStr = decodeURIComponent(escape(atob(trimmed)));
+    }
+    const res = tryDecodeRawEnvelope(jsonStr, true);
+    if (!res.ok || !res.state) {
+      return { ok: false, error: 'Invalid or tampered ClueGleam backup code.' };
+    }
+    return { ok: true, state: res.state };
+  } catch {
+    return { ok: false, error: 'Could not read backup code. Copy the full code and retry.' };
+  }
+}
+
+export function exportSignedSaveCode(state) {
+  const signed = encodeSignedSave(state);
+  return btoa(unescape(encodeURIComponent(signed)));
 }
 
 export { initNativeAds };

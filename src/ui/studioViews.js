@@ -2,7 +2,8 @@ import {
   ACHIEVEMENTS,
   BOARD_THEMES,
   DAILY_REWARDS,
-  canClaimDailyReward
+  canClaimDailyReward,
+  getRankProgressInfo
 } from '../services/platform.js';
 import { getTodayDateKey } from '../cases/dailyChallenge.js';
 
@@ -377,13 +378,27 @@ export function renderLuckyWheelModalHtml(progress, spinState) {
 }
 
 export function renderTrophiesModalHtml(progress) {
+  const rankInfo = getRankProgressInfo(progress.iq);
   return `
     <div class="modal-backdrop">
       <div class="modal-card" style="max-width:460px;">
         <div class="badge">🏆 Trophies &amp; Milestones</div>
-        <h2 style="margin:10px 0 10px;">Your Brain Badges</h2>
+        <h2 style="margin:10px 0 6px;">Your Brain Badges</h2>
 
-        <div style="display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto; text-align:left;">
+        <div class="rank-progress-box">
+          <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:900;">
+            <span>🧠 ${rankInfo.rank} (IQ ${progress.iq})</span>
+            <span>🔥 Best Streak: ${progress.bestStreak || 0}x</span>
+          </div>
+          <div class="progress-wrap" style="margin-top:6px; height:9px;">
+            <div class="progress-fill" style="width:${rankInfo.pct}%"></div>
+          </div>
+          <div style="font-size:0.72rem; color:var(--muted); font-weight:800; margin-top:4px;">
+            ${rankInfo.nextRank ? `Next Rank: ${rankInfo.nextRank} at ${rankInfo.nextIq} IQ` : '🏆 Highest Brain Rank Reached!'}
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto; text-align:left;">
           ${ACHIEVEMENTS.map((a) => {
             const done = Boolean(progress.claimedAchievements[a.id]);
             return `

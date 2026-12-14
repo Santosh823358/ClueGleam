@@ -2154,3 +2154,94 @@ h3 {
     gap: 4px;
   }
 }
+
+/* AAA Game Juice: Stage Shake, Animated Stars, Current Pulse, Rank Bar */
+.stage-shake {
+  animation: stageShake 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes stageShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px) rotate(-0.4deg); }
+  45% { transform: translateX(7px) rotate(0.4deg); }
+  70% { transform: translateX(-4px); }
+}
+
+.current-tile-pulse {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35), 0 6px 0 var(--border-ink) !important;
+  animation: currentTileBob 1.7s ease-in-out infinite;
+}
+
+@keyframes currentTileBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+.victory-star-pop {
+  display: inline-block;
+  animation: starPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.victory-star-pop.delay-1 { animation-delay: 0.08s; }
+.victory-star-pop.delay-2 { animation-delay: 0.22s; }
+.victory-star-pop.delay-3 { animation-delay: 0.36s; }
+
+@keyframes starPop {
+  0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fb923c, #f97316);
+  color: #ffffff;
+  border: 2.5px solid var(--border-ink);
+  font-weight: 900;
+  font-size: 0.8rem;
+  box-shadow: 0 2px 0 var(--border-ink);
+}
+
+.rank-progress-box {
+  width: 100%;
+  background: var(--surface-alt);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  text-align: left;
+}
+
+.settings-quick-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+  padding-bottom: 16px;
+  border-bottom: 3px solid var(--border-ink);
+}
+
+@media (max-width: 400px) {
+  .settings-quick-grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.backup-code-box {
+  width: 100%;
+  min-height: 82px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2.5px solid var(--border-ink);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  resize: vertical;
+  box-sizing: border-box;
+}
