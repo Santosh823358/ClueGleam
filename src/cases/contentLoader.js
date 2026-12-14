@@ -17,6 +17,20 @@ function isValidDailyItem(item) {
   );
 }
 
+export function isNewerVersion(remoteVer, currentVer) {
+  if (typeof remoteVer !== 'string' || typeof currentVer !== 'string') return false;
+  const a = remoteVer.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const b = currentVer.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x > y) return true;
+    if (x < y) return false;
+  }
+  return false;
+}
+
 export function validateManifest(data) {
   if (!data || typeof data !== 'object' || typeof data.version !== 'string') return null;
   const bonusDailyBank = Array.isArray(data.bonusDailyBank)
@@ -24,6 +38,15 @@ export function validateManifest(data) {
     : [];
   return {
     version: data.version,
+    apkVersion: typeof data.apkVersion === 'string' ? data.apkVersion : data.version,
+    apkDownloadUrl:
+      typeof data.apkDownloadUrl === 'string'
+        ? data.apkDownloadUrl
+        : 'https://santosh823358.github.io/OUTSMART/download.html',
+    directApkUrl:
+      typeof data.directApkUrl === 'string'
+        ? data.directApkUrl
+        : 'https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk',
     liveNotice: typeof data.liveNotice === 'string' ? data.liveNotice : '',
     releaseNotes: Array.isArray(data.releaseNotes)
       ? data.releaseNotes.filter((x) => typeof x === 'string')

@@ -8,7 +8,9 @@ import {
   getNextLevelRef
 } from './cases/registry.js';
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
-import { fetchContentManifest } from './cases/contentLoader.js';
+import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
+
+const APP_VERSION = '1.0.0';
 import { soundEngine } from './audio/soundEngine.js';
 import { launchConfetti } from './utils/confetti.js';
 import {
@@ -121,8 +123,10 @@ restorePersistentBackupIfNeeded().then((restored) => {
   if (restored) {
     progress = restored;
     soundEngine.setMuted(progress.muted);
+    soundEngine.setMusicEnabled(progress.musicEnabled);
+    soundEngine.setHapticsEnabled(progress.hapticsEnabled);
     applyUiMode(progress.uiMode);
-    if (state.screen === 'home' || state.screen === 'chapters' || state.screen === 'chapter') {
+    if (['home', 'chapters', 'chapter', 'settings'].includes(state.screen)) {
       renderScreen();
     }
   }
@@ -140,6 +144,9 @@ fetchContentManifest().then(({ manifest, source }) => {
   if (manifest) {
     state.manifest = manifest;
     state.manifestSource = source;
+    if (isNewerVersion(manifest.apkVersion, APP_VERSION) && !state.modal && state.screen === 'home') {
+      state.modal = { type: 'updates' };
+    }
     if (state.screen === 'home') renderHome();
   }
 });
@@ -1777,23 +1784,40 @@ function renderModal() {
       '7-Day Daily Rewards, Hint Vault, Trophies & Themes'
     ];
     const bonusCount = state.manifest?.bonusDailyBank?.length || 0;
+    const remoteApkVer = state.manifest?.apkVersion || APP_VERSION;
+    const hasAppUpdate = isNewerVersion(remoteApkVer, APP_VERSION);
+    const updateUrl = state.manifest?.apkDownloadUrl || './download.html';
+
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
-          <div class="badge">🚀 Live OTA Updates</div>
-          <h2 style="margin:10px 0 4px;">ClueGleam v${state.manifest?.version || '1.0.0'}</h2>
+          <div class="badge">${hasAppUpdate ? '🎉 New Version Ready!' : '🚀 Live OTA Updates'}</div>
+          <h2 style="margin:10px 0 4px;">ClueGleam v${remoteApkVer}</h2>
           <div style="font-size:0.78rem; font-weight:800; color:#16a34a; margin-bottom:8px;">
-            Sync Status: ${state.manifestSource === 'live-ota' ? '🟢 Live OTA Connected' : '📦 Offline Bundle'} • ${bonusCount} Bonus Daily Riddles
+            ${
+              hasAppUpdate
+                ? `Installed: v${APP_VERSION} → Update Available: v${remoteApkVer}`
+                : `${state.manifestSource === 'live-ota' ? '🟢 Live OTA Connected' : '📦 Offline Bundle'} • Up to Date (v${APP_VERSION})`
+            } • ${bonusCount} Live Riddles
           </div>
           <ul style="text-align:left; color:var(--muted); font-weight:700; font-size:0.86rem; padding-left:20px; line-height:1.5;">
             ${notes.map((n) => `<li>${n}</li>`).join('')}
           </ul>
           <p style="font-size:0.82rem; color:#0284c7; font-weight:800;">
-            New puzzles &amp; announcements pushed to GitHub sync automatically to already-installed apps!
+            ${
+              hasAppUpdate
+                ? 'Install the new update now — your unlocked levels, IQ, coins &amp; profile stay 100% saved!'
+                : 'New daily riddles sync automatically over-the-air, and APK updates keep all your saved progress safe!'
+            }
           </p>
           <div class="modal-actions">
+            ${
+              hasAppUpdate
+                ? `<a href="${escapeHtml(updateUrl)}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Download Update v${remoteApkVer}</a>`
+                : ''
+            }
             <button id="btn-check-ota" class="btn btn-blue">🔄 Check for Live Updates</button>
-            <button id="close-modal" class="btn btn-primary">Close</button>
+            <button id="close-modal" class="btn ${hasAppUpdate ? '' : 'btn-primary'}">Close</button>
           </div>
         </div>
       </div>
@@ -2345,7 +2369,12 @@ renderScreen();
 if ('serviceWorker' in navigator) {
   if (import.meta.env.PROD) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker
+        .register('./sw.js')
+        .then((reg) => {
+          reg.update().catch(() => {});
+        })
+        .catch(() => {});
     });
   } else {
     navigator.serviceWorker

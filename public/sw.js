@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cluegleam-cache-v6';
+const CACHE_NAME = 'cluegleam-cache-v7';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -21,6 +21,20 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   if (event.request.url.endsWith('.apk') || event.request.url.endsWith('.mp4')) return;
+  if (event.request.url.includes('content-manifest.json')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)

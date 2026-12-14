@@ -1,5 +1,8 @@
 {
   "version": "1.0.0",
+  "apkVersion": "1.0.0",
+  "apkDownloadUrl": "https://santosh823358.github.io/OUTSMART/download.html",
+  "directApkUrl": "https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json",
   "liveNotice": "2,000 Levels + Infinity Mode + Lucky Spin live!",
   "releaseNotes": [
