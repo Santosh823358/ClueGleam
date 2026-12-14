@@ -287,10 +287,14 @@ export function advanceCampaignClear(state, chapterId, levelInChapter, stars = 3
     }
   }
 
+  if (isSkip) {
+    state.winStreak = 0;
+  }
+
   const curUnlocked = Math.max(1, state.chapterUnlocked[chapterId] || 1);
   if (levelInChapter >= curUnlocked && levelInChapter < LEVELS_PER_CH) {
     state.chapterUnlocked[chapterId] = levelInChapter + 1;
-  } else if (levelInChapter >= LEVELS_PER_CH) {
+  } else if (!isSkip && levelInChapter >= LEVELS_PER_CH) {
     state.chaptersCompleted[chapterId] = true;
     state.chapterUnlocked[chapterId] = LEVELS_PER_CH;
     if (chapterId < 4 && (state.chapterUnlocked[chapterId + 1] || 0) < 1) {

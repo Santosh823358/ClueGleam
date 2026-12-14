@@ -1072,7 +1072,11 @@ function renderPlay() {
           <span id="header-key-icon">💡</span>
           <span id="hint-btn-text">Hint (${progress.hintsBalance})</span>
         </button>
-        ${!lvl.isDaily && !lvl.isDemo ? `<button id="btn-skip" class="play-dock-btn skip-btn" title="Skip Level">⏭ Skip</button>` : ''}
+        ${
+          !lvl.isDaily && !lvl.isDemo && (lvl.isInfinity || lvl.levelInChapter < LEVELS_PER_CHAPTER)
+            ? `<button id="btn-skip" class="play-dock-btn skip-btn" title="Unlocks after 10s or Hint">⏭ 10s</button>`
+            : ''
+        }
       </div>
     </div>
     <div id="modal-root"></div>
@@ -1244,8 +1248,36 @@ function renderPlay() {
     if (rBtn) rBtn.onclick = () => renderPlay();
   }
 
+  let skipCountdown = 10;
+  let skipTimer = null;
+  const skipBtn = document.getElementById('btn-skip');
+  const unlockSkipNow = () => {
+    skipCountdown = 0;
+    if (skipTimer) {
+      clearInterval(skipTimer);
+      skipTimer = null;
+    }
+    if (skipBtn) {
+      skipBtn.textContent = '⏭ Skip';
+      skipBtn.style.opacity = '1';
+      skipBtn.title = 'Watch Ad to Skip Level (0 IQ / 0 Coins)';
+    }
+  };
+  if (skipBtn) {
+    skipBtn.style.opacity = '0.72';
+    skipTimer = setInterval(() => {
+      skipCountdown = Math.max(0, skipCountdown - 1);
+      if (skipCountdown <= 0) {
+        unlockSkipNow();
+      } else if (skipBtn) {
+        skipBtn.textContent = `⏭ ${skipCountdown}s`;
+      }
+    }, 1000);
+  }
+
   state.cleanupLevel = () => {
     if (idleNudgeTimer) clearTimeout(idleNudgeTimer);
+    if (skipTimer) clearInterval(skipTimer);
     if (typeof cleanup === 'function') cleanup();
   };
 
@@ -1291,11 +1323,16 @@ function renderPlay() {
     document.getElementById('btn-mute-play').textContent = progress.muted ? '🔇' : '🔊';
   };
 
-  const skipBtn = document.getElementById('btn-skip');
   if (skipBtn) {
     skipBtn.onclick = () => {
+      if (skipCountdown > 0) {
+        soundEngine.playTap();
+        toast(`💡 Try solving for ${skipCountdown}s first, or tap Hint!`);
+        return;
+      }
       requestRewardedAd(
         () => {
+          progress.winStreak = 0;
           if (lvl.isInfinity) {
             progress.infinityStage = Math.max(progress.infinityStage || 1, lvl.stageNum + 1);
             saveProgress(progress);
@@ -1310,7 +1347,7 @@ function renderPlay() {
           else startInfinity();
         },
         (onReward, label) => {
-          state.modal = { type: 'ad', onReward, label };
+          state.modal = { type: 'ad', onReward, label, waitSeconds: 4 };
           renderModal();
         },
         'Skip to Next Level'
@@ -1322,6 +1359,7 @@ function renderPlay() {
     if (state.hintShown) return;
     const showHint = () => {
       state.hintShown = true;
+      unlockSkipNow();
       soundEngine.playHint();
       document.getElementById('hint-slot').innerHTML = `<div class="hint-banner">💡 ${lvl.hint}</div>`;
       document.getElementById('hint-btn-text').textContent = `Hint (${progress.hintsBalance})`;
@@ -1861,16 +1899,17 @@ function renderModal() {
       renderModal();
     };
   } else if (m.type === 'ad') {
+    const waitSec = Math.max(2, Number(m.waitSeconds) || 2);
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
           <div class="badge">🎁 Sponsored Bonus</div>
           <h2 style="margin:10px 0 6px;">${m.label || 'Unlock Reward'}</h2>
           <p id="ad-status-txt" style="color:var(--muted); font-weight:800; font-size:0.88rem; margin:4px 0 10px;">
-            Unlocking reward in 2s...
+            Unlocking reward in ${waitSec}s...
           </p>
           <div class="progress-wrap" style="height:12px; margin-bottom:12px;">
-            <div id="ad-bar-fill" class="progress-fill" style="width:15%; transition:width 2s linear;"></div>
+            <div id="ad-bar-fill" class="progress-fill" style="width:12%; transition:width ${waitSec}s linear;"></div>
           </div>
           <div class="modal-actions">
             <button id="btn-sim-ad" class="btn btn-gold" disabled>⏳ Preparing Reward...</button>
@@ -1891,7 +1930,7 @@ function renderModal() {
         claimBtn.disabled = false;
         claimBtn.textContent = '🎁 Claim Reward Now!';
       }
-    }, 2000);
+    }, waitSec * 1000);
     document.getElementById('btn-sim-ad').onclick = () => {
       clearTimeout(timerId);
       state.modal = null;
