@@ -266,8 +266,9 @@ function bindTopHudHandlers() {
   if (setBtn) {
     setBtn.onclick = () => {
       soundEngine.playTap();
-      state.modal = { type: 'settings' };
-      renderModal();
+      state.confirmResetInline = false;
+      state.screen = 'settings';
+      renderScreen();
     };
   }
 }
@@ -276,8 +277,9 @@ function renderGameDockHtml(activeTab) {
   const tabs = [
     { id: 'home', icon: '🏠', label: 'Home' },
     { id: 'chapters', icon: '🗺️', label: 'Chapters' },
-    { id: 'howtoplay', icon: '🎬', label: 'Guide' },
-    { id: 'about', icon: 'ℹ️', label: 'About' }
+    { id: 'demo', icon: '🧪', label: 'Demo' },
+    { id: 'howtoplay', icon: '📖', label: 'Guide' },
+    { id: 'settings', icon: '⚙️', label: 'Settings' }
   ];
   return `
     <nav class="game-dock" id="game-dock" aria-label="Main Navigation">
@@ -297,6 +299,7 @@ function bindGameDockHandlers() {
   appEl.querySelectorAll('.dock-tab').forEach((btn) => {
     btn.onclick = () => {
       soundEngine.playTap();
+      if (btn.dataset.tab === 'settings') state.confirmResetInline = false;
       state.screen = btn.dataset.tab;
       renderScreen();
     };
@@ -312,6 +315,7 @@ function renderScreen() {
   else if (state.screen === 'home') renderHome();
   else if (state.screen === 'chapters') renderChaptersTab();
   else if (state.screen === 'chapter') renderChapterBrowser();
+  else if (state.screen === 'settings') renderSettingsTab();
   else if (state.screen === 'about') renderAboutTab();
   else if (state.screen === 'demo') {
     renderDemoLabScreen(appEl, {
@@ -324,7 +328,7 @@ function renderScreen() {
       onSoundPop: () => soundEngine.playPop()
     });
     appEl.firstElementChild?.classList.add('app-shell-pad');
-    appEl.insertAdjacentHTML('beforeend', renderGameDockHtml('howtoplay'));
+    appEl.insertAdjacentHTML('beforeend', renderGameDockHtml('demo'));
     bindGameDockHandlers();
   } else if (state.screen === 'howtoplay') {
     renderHowToPlayScreen(appEl, {
@@ -693,7 +697,7 @@ function renderChaptersTab() {
       soundEngine.playTap();
       state.browseChapterId = chId;
       const unlocked = progress.chapterUnlocked[state.browseChapterId] || 1;
-      state.browsePage = Math.floor((unlocked - 1) / 50);
+      state.browsePage = Math.floor((unlocked - 1) / 20);
       state.screen = 'chapter';
       renderScreen();
     };
@@ -706,6 +710,175 @@ function renderChaptersTab() {
       renderModal();
     };
   });
+}
+
+function renderSettingsTab() {
+  const modeObj = UI_MODES.find((m) => m.id === progress.uiMode) || UI_MODES[0];
+  const versionLabel = state.manifest?.version || '1.0.0';
+  const confirmReset = Boolean(state.confirmResetInline);
+
+  appEl.innerHTML = `
+    <div class="settings-screen-wrap">
+      <div class="play-topbar">
+        <button id="set-tab-back" class="play-icon-btn" title="Back">←</button>
+        <div class="play-level-heading" style="font-size:1.35rem;">Settings</div>
+        <span class="badge">v${versionLabel}</span>
+      </div>
+
+      <div class="settings-top-toggles">
+        <button id="set-tab-sound" class="settings-quick-btn">
+          <span style="font-size:1.45rem;">${progress.muted ? '🔇' : '🔊'}</span>
+          <span>Sound: ${progress.muted ? 'Off' : 'On'}</span>
+        </button>
+        <button id="set-tab-mode" class="settings-quick-btn">
+          <span style="font-size:1.45rem;">${modeObj.icon}</span>
+          <span>Mode: ${modeObj.label}</span>
+        </button>
+        <div class="settings-quick-btn" style="cursor:default;">
+          <span style="font-size:1.45rem;">💾</span>
+          <span>Auto-Save ✓</span>
+        </div>
+      </div>
+
+      <div class="settings-menu-list">
+        <button id="set-tab-rewards" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">📅</span> Daily Bonus &amp; Rewards</span>
+          <span>›</span>
+        </button>
+        <button id="set-tab-wheel" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">🎡</span> Lucky Spin Wheel</span>
+          <span>›</span>
+        </button>
+        <button id="set-tab-store" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">🛒</span> Store &amp; Board Themes</span>
+          <span>›</span>
+        </button>
+        <button id="set-tab-trophies" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">🏆</span> Trophies &amp; Ranks</span>
+          <span>›</span>
+        </button>
+        <button id="set-tab-guide" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">📖</span> How to Play Video Guide</span>
+          <span>›</span>
+        </button>
+        <button id="set-tab-updates" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">🚀</span> Live OTA Updates</span>
+          <span>›</span>
+        </button>
+        <button id="set-tab-about" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">ℹ️</span> About Creator (Santosh Kumar Gupta)</span>
+          <span>›</span>
+        </button>
+        <button id="set-tab-privacy" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">🛡️</span> Privacy &amp; Security Policy</span>
+          <span>›</span>
+        </button>
+        ${
+          !confirmReset
+            ? `<button id="set-tab-reset-ask" class="settings-row-btn" style="background:#fee2e2; color:#991b1b;">
+                <span class="settings-row-left"><span class="settings-row-ico">🗑️</span> Reset Save Progress</span>
+                <span>›</span>
+              </button>`
+            : `<div style="background:#fef2f2; border:3px solid #dc2626; border-radius:18px; padding:12px;">
+                <div style="font-weight:900; color:#991b1b; font-size:0.88rem; margin-bottom:8px;">
+                  ⚠️ Erase all solved chapters, coins, hints &amp; IQ?
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button id="set-tab-reset-ok" class="btn btn-sm" style="flex:1; background:#dc2626; color:#fff;">Yes, Reset</button>
+                  <button id="set-tab-reset-no" class="btn btn-sm" style="flex:1;">Cancel</button>
+                </div>
+              </div>`
+        }
+      </div>
+    </div>
+    ${renderGameDockHtml('settings')}
+  `;
+
+  bindGameDockHandlers();
+
+  document.getElementById('set-tab-back').onclick = () => {
+    soundEngine.playTap();
+    state.screen = 'home';
+    renderScreen();
+  };
+  document.getElementById('set-tab-sound').onclick = () => {
+    progress.muted = !progress.muted;
+    soundEngine.setMuted(progress.muted);
+    saveProgress(progress);
+    renderSettingsTab();
+  };
+  document.getElementById('set-tab-mode').onclick = () => {
+    const idx = UI_MODES.findIndex((m) => m.id === progress.uiMode);
+    const next = UI_MODES[(idx + 1) % UI_MODES.length];
+    soundEngine.playTap();
+    setUiMode(next.id);
+    renderSettingsTab();
+  };
+  document.getElementById('set-tab-rewards').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'dailyRewards' };
+    renderModal();
+  };
+  document.getElementById('set-tab-wheel').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'luckyWheel' };
+    renderModal();
+  };
+  document.getElementById('set-tab-store').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'shop' };
+    renderModal();
+  };
+  document.getElementById('set-tab-trophies').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'trophies' };
+    renderModal();
+  };
+  document.getElementById('set-tab-guide').onclick = () => {
+    soundEngine.playTap();
+    state.screen = 'howtoplay';
+    renderScreen();
+  };
+  document.getElementById('set-tab-updates').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'updates' };
+    renderModal();
+  };
+  document.getElementById('set-tab-about').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'about' };
+    renderModal();
+  };
+  document.getElementById('set-tab-privacy').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'privacy', returnTo: null };
+    renderModal();
+  };
+  const askR = document.getElementById('set-tab-reset-ask');
+  if (askR) {
+    askR.onclick = () => {
+      state.confirmResetInline = true;
+      renderSettingsTab();
+    };
+  }
+  const okR = document.getElementById('set-tab-reset-ok');
+  if (okR) {
+    okR.onclick = () => {
+      progress = resetAllProgress();
+      soundEngine.setMuted(progress.muted);
+      applyUiMode(progress.uiMode);
+      state.confirmResetInline = false;
+      state.screen = 'home';
+      renderScreen();
+    };
+  }
+  const noR = document.getElementById('set-tab-reset-no');
+  if (noR) {
+    noR.onclick = () => {
+      state.confirmResetInline = false;
+      renderSettingsTab();
+    };
+  }
 }
 
 function renderAboutTab() {
@@ -779,40 +952,62 @@ function renderChapterBrowser() {
     return;
   }
   const solved = getChapterSolvedCount(ch.id);
-  const totalPages = Math.ceil(ch.totalLevels / 50);
-  const startNum = state.browsePage * 50 + 1;
-  const endNum = Math.min(ch.totalLevels, startNum + 49);
+  const perPage = 20;
+  const totalPages = Math.ceil(ch.totalLevels / perPage);
+  const safePage = Math.max(0, Math.min(totalPages - 1, state.browsePage || 0));
+  state.browsePage = safePage;
+  const startNum = safePage * perPage + 1;
+  const endNum = Math.min(ch.totalLevels, startNum + perPage - 1);
+  const todayKey = getTodayDateKey();
+  const dailyDone = Boolean(progress.dailyCompleted[todayKey]);
+  const currentOpenLvl = Math.max(1, progress.chapterUnlocked[ch.id] || 1);
 
   appEl.innerHTML = `
     <div class="container app-shell-pad">
       <div class="top-controls">
-        <button id="btn-back-home" class="btn btn-sm">← All Chapters</button>
+        <button id="btn-back-home" class="btn btn-sm">← Chapters</button>
         <span class="iq-pill">${ch.title}</span>
-        <span class="badge">${solved} / 500 Solved</span>
+        <span class="badge">${solved} / 500</span>
+      </div>
+
+      <div class="daily-banner-pill">
+        <div>
+          <div style="font-weight:900; font-size:1rem;">📅 Daily Challenge</div>
+          <div style="font-size:0.78rem; font-weight:800; color:#475569;">
+            ${dailyDone ? 'Solved Today ✓ Keep Streak 🔥' : `Solve today puzzle (+25 IQ) • 🔥${progress.dailyStreak}`}
+          </div>
+        </div>
+        <button id="browser-go-daily" class="btn btn-blue btn-sm">${dailyDone ? 'Replay' : 'Go ▶'}</button>
       </div>
 
       <div class="page-tabs">
         ${Array.from({ length: totalPages }, (_, p) => {
-          const s = p * 50 + 1;
-          const e = Math.min(ch.totalLevels, s + 49);
-          const active = p === state.browsePage;
+          const s = p * perPage + 1;
+          const e = Math.min(ch.totalLevels, s + perPage - 1);
+          const active = p === safePage;
           return `<button class="btn btn-sm ${active ? 'btn-gold' : ''} page-btn" data-p="${p}">${s}–${e}</button>`;
         }).join('')}
       </div>
 
-      <div class="num-grid">
+      <div class="chunky-grid">
         ${Array.from({ length: endNum - startNum + 1 }, (_, i) => {
           const num = startNum + i;
+          const labelNum = String(num).padStart(2, '0');
           const key = getLevelKey(ch.id, num);
           const val = progress.completed[key];
           const done = Boolean(val);
           const stars = typeof val === 'number' ? '★'.repeat(val) : done ? '★★★' : '';
           const open = isLevelUnlocked(progress, ch.id, num);
+          const isCurrent = open && !done && num === currentOpenLvl;
           return `
-            <button class="num-tile ${done ? 'done' : ''} ${!open ? 'locked' : ''}" data-n="${num}">
-              <span>${done ? '✅' : open ? '▶' : '🔒'}</span>
-              <span>Lvl ${num}</span>
-              ${stars ? `<span style="font-size:0.65rem; color:#ca8a04;">${stars}</span>` : ''}
+            <button class="chunky-tile ${done ? 'done' : ''} ${!open ? 'locked' : ''}" data-n="${num}">
+              <div style="width:100%; display:flex; justify-content:space-between; align-items:flex-start;">
+                <span class="chunky-tile-num">${labelNum}</span>
+                ${stars ? `<span style="font-size:0.72rem; color:#ca8a04;">${stars}</span>` : ''}
+              </div>
+              <span class="chunky-tile-status">
+                ${done ? '✅' : isCurrent ? '❓' : open ? '▶' : '🔒'}
+              </span>
             </button>
           `;
         }).join('')}
@@ -822,6 +1017,13 @@ function renderChapterBrowser() {
   `;
 
   bindGameDockHandlers();
+
+  document.getElementById('browser-go-daily').onclick = () => {
+    soundEngine.playTap();
+    state.activeLevel = buildDailyPuzzle(todayKey, state.manifest?.bonusDailyBank || []);
+    state.screen = 'play';
+    renderScreen();
+  };
 
   document.getElementById('btn-back-home').onclick = () => {
     soundEngine.playTap();
@@ -837,7 +1039,7 @@ function renderChapterBrowser() {
     };
   });
 
-  appEl.querySelectorAll('.num-tile').forEach((tile) => {
+  appEl.querySelectorAll('.chunky-tile').forEach((tile) => {
     tile.onclick = () => {
       const num = Number(tile.dataset.n);
       if (!isLevelUnlocked(progress, ch.id, num)) {
