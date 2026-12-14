@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cluegleam-cache-v5';
+const CACHE_NAME = 'cluegleam-cache-v6';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -20,6 +20,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (event.request.url.endsWith('.apk') || event.request.url.endsWith('.mp4')) return;
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)

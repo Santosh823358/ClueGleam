@@ -616,6 +616,10 @@ function renderSettingsTab() {
           <span class="settings-row-left"><span class="settings-row-ico">🚀</span> Live OTA Updates</span>
           <span>›</span>
         </button>
+        <button id="set-tab-download" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">📲</span> Get Android APK / Share Link</span>
+          <span>›</span>
+        </button>
         <button id="set-tab-about" class="settings-row-btn">
           <span class="settings-row-left"><span class="settings-row-ico">ℹ️</span> About Creator (Santosh Kumar Gupta)</span>
           <span>›</span>
@@ -723,6 +727,10 @@ function renderSettingsTab() {
     soundEngine.playTap();
     state.modal = { type: 'updates' };
     renderModal();
+  };
+  document.getElementById('set-tab-download').onclick = () => {
+    soundEngine.playTap();
+    window.open('./download.html', '_blank', 'noopener');
   };
   document.getElementById('set-tab-about').onclick = () => {
     soundEngine.playTap();
