@@ -36,6 +36,11 @@ export function validateManifest(data) {
   const bonusDailyBank = Array.isArray(data.bonusDailyBank)
     ? data.bonusDailyBank.filter(isValidDailyItem)
     : [];
+  const rawCfg = data.liveConfig && typeof data.liveConfig === 'object' ? data.liveConfig : {};
+  const clampNum = (v, min, max, def) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : def;
+  };
   return {
     version: data.version,
     apkVersion: typeof data.apkVersion === 'string' ? data.apkVersion : data.version,
@@ -47,6 +52,11 @@ export function validateManifest(data) {
       typeof data.directApkUrl === 'string'
         ? data.directApkUrl
         : 'https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk',
+    liveConfig: {
+      skipWaitSeconds: clampNum(rawCfg.skipWaitSeconds, 0, 30, 10),
+      skipWaitAdSeconds: clampNum(rawCfg.skipWaitAdSeconds, 2, 15, 4),
+      hintAdSeconds: clampNum(rawCfg.hintAdSeconds, 1, 10, 2)
+    },
     liveNotice: typeof data.liveNotice === 'string' ? data.liveNotice : '',
     releaseNotes: Array.isArray(data.releaseNotes)
       ? data.releaseNotes.filter((x) => typeof x === 'string')

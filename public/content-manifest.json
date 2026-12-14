@@ -1,15 +1,20 @@
 {
-  "version": "1.0.0",
-  "apkVersion": "1.0.0",
+  "version": "1.0.1",
+  "apkVersion": "1.0.1",
   "apkDownloadUrl": "https://santosh823358.github.io/OUTSMART/download.html",
   "directApkUrl": "https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json",
-  "liveNotice": "2,000 Levels + Infinity Mode + Lucky Spin live!",
+  "liveConfig": {
+    "skipWaitSeconds": 10,
+    "skipWaitAdSeconds": 4,
+    "hintAdSeconds": 2
+  },
+  "liveNotice": "2,000 Levels + Smart 10s Skip + Live OTA Sync!",
   "releaseNotes": [
-    "4 Chapters × 500 Levels (2,000 total levels) live",
-    "Endless Infinity Mode, Lucky Spin Wheel & Trophies",
-    "7-Day Daily Play Rewards, Hint Vault & Board Themes",
-    "OTA Live Content Sync active for post-launch puzzle updates"
+    "Smart 10s Try-First Skip + Boss Level 500 Challenge",
+    "4 Chapters × 500 Levels (2,000 total) + Infinity Mode",
+    "Custom Player Profile, Avatars, Ambient Music & Haptics",
+    "Live Cloud Config & Daily Riddles OTA Sync"
   ],
   "bonusDailyBank": [
     {

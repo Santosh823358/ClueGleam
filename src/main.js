@@ -10,7 +10,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 import { soundEngine } from './audio/soundEngine.js';
 import { launchConfetti } from './utils/confetti.js';
 import {
@@ -1248,7 +1248,7 @@ function renderPlay() {
     if (rBtn) rBtn.onclick = () => renderPlay();
   }
 
-  let skipCountdown = 10;
+  let skipCountdown = state.manifest?.liveConfig?.skipWaitSeconds ?? 10;
   let skipTimer = null;
   const skipBtn = document.getElementById('btn-skip');
   const unlockSkipNow = () => {
@@ -1264,15 +1264,20 @@ function renderPlay() {
     }
   };
   if (skipBtn) {
-    skipBtn.style.opacity = '0.72';
-    skipTimer = setInterval(() => {
-      skipCountdown = Math.max(0, skipCountdown - 1);
-      if (skipCountdown <= 0) {
-        unlockSkipNow();
-      } else if (skipBtn) {
-        skipBtn.textContent = `⏭ ${skipCountdown}s`;
-      }
-    }, 1000);
+    if (skipCountdown <= 0) {
+      unlockSkipNow();
+    } else {
+      skipBtn.textContent = `⏭ ${skipCountdown}s`;
+      skipBtn.style.opacity = '0.72';
+      skipTimer = setInterval(() => {
+        skipCountdown = Math.max(0, skipCountdown - 1);
+        if (skipCountdown <= 0) {
+          unlockSkipNow();
+        } else if (skipBtn) {
+          skipBtn.textContent = `⏭ ${skipCountdown}s`;
+        }
+      }, 1000);
+    }
   }
 
   state.cleanupLevel = () => {
@@ -1347,7 +1352,12 @@ function renderPlay() {
           else startInfinity();
         },
         (onReward, label) => {
-          state.modal = { type: 'ad', onReward, label, waitSeconds: 4 };
+          state.modal = {
+            type: 'ad',
+            onReward,
+            label,
+            waitSeconds: state.manifest?.liveConfig?.skipWaitAdSeconds ?? 4
+          };
           renderModal();
         },
         'Skip to Next Level'
