@@ -147,43 +147,43 @@ function renderSplash() {
   if (state.splashTimer) clearTimeout(state.splashTimer);
   appEl.innerHTML = `
     <div class="cinematic-splash" id="cinematic-splash" title="Tap anywhere to start">
-      <div class="splash-particles">
-        <span class="splash-orb" style="left:12%; top:18%; animation-delay:0s;">🔍</span>
-        <span class="splash-orb" style="left:82%; top:20%; animation-delay:0.8s;">💡</span>
-        <span class="splash-orb" style="left:16%; top:76%; animation-delay:1.4s;">🧠</span>
-        <span class="splash-orb" style="left:80%; top:74%; animation-delay:0.4s;">🔐</span>
-        <span class="splash-orb" style="left:48%; top:10%; animation-delay:1.1s;">✨</span>
-      </div>
-
       <div class="splash-center">
-        <div class="badge">✨ Brain &amp; Clue Studio</div>
-        <div style="margin-top:18px;">
-          <div class="splash-logo-halo">
-            <img src="./cluegleam-logo.png" alt="ClueGleam Logo" />
-          </div>
+        <div class="splash-logo-halo">
+          <img src="./cluegleam-logo.png" alt="ClueGleam Logo" />
         </div>
-        <h1 class="splash-title">ClueGleam</h1>
-        <p style="margin:0; font-size:0.98rem; font-weight:800; color:var(--muted);">
-          Outsmart Every Trap • 2,000+ Logic Levels
+        <h1 class="splash-title" style="margin-top:16px;">ClueGleam</h1>
+        <p style="margin:0; font-size:0.96rem; font-weight:800; color:var(--muted);">
+          Brain &amp; Clue Lab • Outsmart Every Trap
         </p>
 
-        <div class="splash-bar-track">
-          <div class="splash-bar-fill"></div>
+        <div class="boot-dots" aria-hidden="true">
+          <span class="boot-dot"></span>
+          <span class="boot-dot"></span>
+          <span class="boot-dot"></span>
         </div>
-        <div style="margin-top:10px; font-size:0.82rem; font-weight:800; color:var(--muted);">
-          Loading Brain Lab &amp; Saved Progress...
-        </div>
-        <div style="margin-top:22px; font-size:0.8rem; font-weight:800; color:var(--muted);">
-          Presented by <b>Santosh Kumar Gupta</b> • Tap anywhere
+        <div class="boot-pct" id="boot-pct-label">0%</div>
+
+        <div style="margin-top:26px; font-size:0.78rem; font-weight:800; color:var(--muted);">
+          by <b>Santosh Kumar Gupta</b> • Tap anywhere
         </div>
       </div>
     </div>
   `;
 
+  let pct = 12;
+  const pctEl = document.getElementById('boot-pct-label');
+  if (pctEl) pctEl.textContent = `${pct}%`;
+  const pctTimer = setInterval(() => {
+    pct = Math.min(100, pct + 14);
+    if (pctEl) pctEl.textContent = `${pct}%`;
+  }, 160);
+
   let finished = false;
   const finishSplash = () => {
     if (finished || state.screen !== 'splash') return;
     finished = true;
+    clearInterval(pctTimer);
+    if (pctEl) pctEl.textContent = '100%';
     if (state.splashTimer) {
       clearTimeout(state.splashTimer);
       state.splashTimer = null;
@@ -196,14 +196,14 @@ function renderSplash() {
           state.screen = 'home';
           renderScreen();
         }
-      }, 280);
+      }, 260);
     } else {
       state.screen = 'home';
       renderScreen();
     }
   };
 
-  state.splashTimer = setTimeout(finishSplash, 1550);
+  state.splashTimer = setTimeout(finishSplash, 1450);
   const el = document.getElementById('cinematic-splash');
   if (el) {
     el.onclick = () => {
@@ -858,53 +858,63 @@ function renderPlay() {
   state.hintShown = false;
   state.levelMistakes = 0;
 
-  const badgeLabel = lvl.isDaily
+  const levelHeadline = lvl.isDaily
     ? 'Daily IQ'
     : lvl.isInfinity
-      ? `♾️ Stage ${lvl.stageNum}`
+      ? `Stage ${lvl.stageNum}`
       : lvl.isDemo
-        ? `🧪 Demo • Ch${lvl.chapterId} Lvl ${lvl.levelInChapter}`
-        : `Ch${lvl.chapterId} • Lvl ${lvl.levelInChapter}/500`;
+        ? `Demo • No.${lvl.levelInChapter}`
+        : `Ch${lvl.chapterId} • No.${lvl.levelInChapter}`;
 
   appEl.innerHTML = `
     <div class="play-shell">
-      <div class="play-header">
-        <div class="play-header-group">
-          <button id="btn-back" class="btn btn-sm">← Menu</button>
-          <span class="badge">${badgeLabel}</span>
-          <span class="coin-pill">🪙 ${progress.coins}</span>
+      <div>
+        <div class="play-topbar">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button id="btn-back" class="play-icon-btn" title="Back to Menu">🏠</button>
+            <button id="btn-mode-play" class="play-icon-btn" title="Switch Mode (Sky / White / Black)">
+              ${(UI_MODES.find((m) => m.id === progress.uiMode) || UI_MODES[0]).icon}
+            </button>
+            <button id="btn-mute-play" class="play-icon-btn" title="Mute / Unmute Sound">
+              ${progress.muted ? '🔇' : '🔊'}
+            </button>
+          </div>
+
+          <div class="play-level-heading">${levelHeadline}</div>
+
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="coin-pill">🪙 ${progress.coins}</span>
+            <button id="btn-help-play" class="play-icon-btn" title="Quick Help & Video">❓</button>
+          </div>
         </div>
 
-        <div class="play-header-group">
-          <button id="btn-help-play" class="btn btn-sm" title="How to Play">❓</button>
-          <button id="btn-reset" class="btn btn-sm" title="Restart">↺</button>
-          <button id="btn-mode-play" class="btn btn-sm" title="Switch Display Mode (Sky / White / Black)">
-            ${(UI_MODES.find((m) => m.id === progress.uiMode) || UI_MODES[0]).icon}
-          </button>
-          <button id="btn-mute-play" class="btn btn-sm">${progress.muted ? '🔇' : '🔊'}</button>
-          ${!lvl.isDaily && !lvl.isDemo ? `<button id="btn-skip" class="btn btn-sm">⏭ Skip</button>` : ''}
-          <button id="btn-hint" class="btn btn-gold btn-sm">
-            <span id="header-key-icon">🔑</span> <span id="hint-btn-text">Hint (${progress.hintsBalance})</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="prompt-card">
-        <div class="prompt-title">${lvl.tag} • ${lvl.title}</div>
-        <div class="prompt-text">${lvl.prompt}</div>
-      </div>
-
-      <div class="stage-viewport" id="stage-viewport">
-        <div class="stage-scale-box" id="stage-scale-box">
-          <div class="stage-frame theme-${progress.activeTheme || 'sketch'}" id="stage-frame"></div>
+        <div class="play-prompt-open">
+          <div class="play-prompt-tag">${lvl.tag} • ${lvl.title}</div>
+          <div class="play-prompt-question">${lvl.prompt}</div>
         </div>
       </div>
 
-      <div id="toast-bar" class="toast-bar">
-        👆 Drag, tap, or inspect objects inside the scene to solve!
+      <div class="play-center-wrap">
+        <div class="stage-viewport" id="stage-viewport">
+          <div class="stage-scale-box" id="stage-scale-box">
+            <div class="stage-frame theme-${progress.activeTheme || 'sketch'}" id="stage-frame"></div>
+          </div>
+        </div>
+
+        <div id="toast-bar" class="toast-whisper">
+          👆 Tap, drag, or inspect objects inside the scene!
+        </div>
+        <div id="hint-slot" style="width:100%; max-width:540px;"></div>
       </div>
 
-      <div id="hint-slot"></div>
+      <div class="play-bottom-dock">
+        <button id="btn-reset" class="play-dock-btn" title="Restart Level">↺</button>
+        <button id="btn-hint" class="play-dock-btn hint-glow" title="Get Hint">
+          <span id="header-key-icon">💡</span>
+          <span id="hint-btn-text">Hint (${progress.hintsBalance})</span>
+        </button>
+        ${!lvl.isDaily && !lvl.isDemo ? `<button id="btn-skip" class="play-dock-btn skip-btn" title="Skip Level">⏭ Skip</button>` : ''}
+      </div>
     </div>
     <div id="modal-root"></div>
   `;
