@@ -927,6 +927,12 @@ function renderChapterBrowser() {
   });
 }
 
+function renderPlayProfileInner() {
+  return `${renderAvatarHtml(progress.playerAvatar, 26)}<span class="play-profile-name">${escapeHtml(
+    progress.playerName || 'Player'
+  )}</span><span class="play-online-dot"></span>`;
+}
+
 function renderPlay() {
   const lvl = state.activeLevel;
   state.solvedShown = false;
@@ -957,8 +963,13 @@ function renderPlay() {
 
           <div class="play-level-heading">${levelHeadline}</div>
 
-          <div style="display:flex; align-items:center; gap:6px;">
+          <div style="display:flex; align-items:center; gap:5px;">
             <span class="coin-pill">🪙 ${progress.coins}</span>
+            <button id="play-profile-btn" class="play-profile-btn" title="Account Profile (${escapeHtml(
+              progress.playerName || 'Player'
+            )})">
+              ${renderPlayProfileInner()}
+            </button>
             <button id="btn-help-play" class="play-icon-btn" title="Quick Help & Video">❓</button>
           </div>
         </div>
@@ -1153,6 +1164,16 @@ function renderPlay() {
     }
     renderScreen();
   };
+  document.getElementById('play-profile-btn').onclick = () => {
+    soundEngine.playTap();
+    state.modal = {
+      type: 'profile',
+      draftName: progress.playerName || 'Player',
+      draftAvatar: progress.playerAvatar || 'preset:sleuth',
+      uploadError: ''
+    };
+    renderModal();
+  };
   document.getElementById('btn-help-play').onclick = () => {
     soundEngine.playTap();
     state.modal = { type: 'quickHelp' };
@@ -1277,6 +1298,10 @@ function renderModal() {
       <div class="modal-backdrop">
         <div class="modal-card">
           <div class="badge" style="margin-bottom:6px;">🎉 CLUE SOLVED!</div>
+          <div class="home-stage-pill" style="padding:3px 12px 3px 4px; margin-bottom:6px; font-size:0.78rem;">
+            ${renderAvatarHtml(progress.playerAvatar, 22)}
+            <span>Great job, ${escapeHtml(progress.playerName || 'Player')}!</span>
+          </div>
           ${
             unlockedNextChapter
               ? `<div class="badge" style="background:#bbf7d0; margin-bottom:8px;">🎊 CHAPTER ${lvl.chapterId} COMPLETE! Chapter ${unlockedNextChapter} Unlocked!</div>`
@@ -2014,7 +2039,16 @@ function renderModal() {
       saveProgress(progress);
       soundEngine.playPop();
       state.modal = null;
-      renderScreen();
+      if (state.screen === 'play') {
+        const pBtn = document.getElementById('play-profile-btn');
+        if (pBtn) {
+          pBtn.innerHTML = renderPlayProfileInner();
+          pBtn.title = `Account Profile (${progress.playerName})`;
+        }
+        renderModal();
+      } else {
+        renderScreen();
+      }
     };
 
     document.getElementById('profile-save-btn').onclick = saveAndClose;
