@@ -309,7 +309,7 @@ export function renderHintVaultModalHtml(progress) {
         </p>
 
         <div class="modal-actions">
-          <button id="hv-watch-ad" class="btn btn-gold">🎬 Watch Demo Ad (+3 Free Hints)</button>
+          <button id="hv-watch-ad" class="btn btn-gold">🎬 Sponsored Bonus (+3 Free Hints)</button>
           <button id="hv-buy-coins" class="btn btn-blue" ${progress.coins < 100 ? 'disabled' : ''}>
             🪙 Trade 100 Coins → +3 Hints
           </button>
@@ -349,21 +349,25 @@ export function renderLuckyWheelModalHtml(progress, spinState) {
         <div class="wheel-wrap">
           <div class="wheel-pointer">🔻</div>
           <div id="lucky-disc" class="wheel-disc" style="transform:rotate(${spinState.angle}deg);">
-            <div style="width:62px; height:62px; border-radius:999px; background:#ffffff; border:4px solid #1e293b; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:0.85rem;">
-              SPIN
-            </div>
+            ${WHEEL_PRIZES.map((p, idx) => {
+              const deg = idx * 60 + 30;
+              return `<div class="wheel-slice-label" style="transform:rotate(${deg}deg) translateY(-68px);">${p.label}</div>`;
+            }).join('')}
           </div>
+          <button id="wheel-center-spin" class="wheel-spin-hub" ${spinState.spinning ? 'disabled' : ''}>
+            SPIN
+          </button>
         </div>
 
         <div id="wheel-result" style="min-height:24px; font-weight:900; color:#0284c7; font-size:0.95rem;">
-          ${spinState.lastMsg || (freeAvailable ? '🎁 1 Free Daily Spin Ready!' : 'Watch an Ad for another spin!')}
+          ${spinState.lastMsg || (freeAvailable ? '🎁 1 Free Daily Spin Ready!' : 'Tap SPIN or Watch Bonus for another spin!')}
         </div>
 
         <div class="modal-actions">
           ${
             freeAvailable
               ? `<button id="btn-spin-free" class="btn btn-primary" ${spinState.spinning ? 'disabled' : ''}>🎡 Spin Free Now!</button>`
-              : `<button id="btn-spin-ad" class="btn btn-gold" ${spinState.spinning ? 'disabled' : ''}>🎬 Watch Ad &amp; Spin Again!</button>`
+              : `<button id="btn-spin-ad" class="btn btn-gold" ${spinState.spinning ? 'disabled' : ''}>🎬 Claim Bonus Spin!</button>`
           }
           <button id="close-modal" class="btn" ${spinState.spinning ? 'disabled' : ''}>Close</button>
         </div>
@@ -404,25 +408,30 @@ export function renderTrophiesModalHtml(progress) {
   `;
 }
 
-export function renderStoreModalHtml(progress) {
+export function renderStoreModalHtml(progress, feedbackMsg = '') {
   return `
     <div class="modal-backdrop">
       <div class="modal-card" style="max-width:470px; max-height:90dvh; overflow-y:auto;">
         <div class="badge">🛒 ClueGleam Store &amp; Themes</div>
         <h2 style="margin:8px 0 4px;">VIP, Packs &amp; Themes</h2>
-        <p style="color:var(--muted); font-weight:700; font-size:0.86rem; margin:0 0 12px;">
+        <p style="color:var(--muted); font-weight:700; font-size:0.86rem; margin:0 0 8px;">
           Balance: <b>🪙 ${progress.coins} Coins</b> &nbsp;|&nbsp; <b>🔑 ${progress.hintsBalance} Hints</b>
         </p>
+        ${
+          feedbackMsg
+            ? `<div style="background:#dbeafe; color:#1e3a8a; border:2px solid #1e293b; border-radius:12px; padding:6px 10px; font-size:0.8rem; font-weight:900; margin-bottom:8px;">${feedbackMsg}</div>`
+            : ''
+        }
 
         <div class="modal-actions" style="margin-top:8px;">
           <button id="buy-noads" class="btn btn-primary" ${progress.adsRemoved ? 'disabled' : ''}>
-            ${progress.adsRemoved ? '✓ VIP No-Ads Active' : '🚫 Remove Forced Ads ($2.99 Demo)'}
+            ${progress.adsRemoved ? '✓ VIP No-Ads Active' : '🚫 Activate VIP • Remove Forced Ads'}
           </button>
           <button id="buy-starter" class="btn btn-gold">
-            ⚡ Starter Bundle: +15🔑 +500🪙 ($1.99 Demo)
+            ⚡ Starter Boost: +15🔑 +500🪙 (Free Welcome Gift)
           </button>
-          <button id="buy-hints-coins" class="btn btn-blue" ${progress.coins < 100 ? 'disabled' : ''}>
-            🪙 Buy +3 Hints (100 Coins)
+          <button id="buy-hints-coins" class="btn btn-blue">
+            🪙 Trade 100 Coins → +3 Hints
           </button>
         </div>
 

@@ -1256,6 +1256,39 @@ function renderPlay() {
   };
 }
 
+function syncActiveUiAfterModal() {
+  if (state.screen === 'play') {
+    const coinEl = appEl.querySelector('.play-topbar .coin-pill');
+    if (coinEl) coinEl.textContent = `🪙 ${progress.coins}`;
+    const hintTextEl = document.getElementById('hint-btn-text');
+    if (hintTextEl) hintTextEl.textContent = `Hint (${progress.hintsBalance})`;
+    const pBtn = document.getElementById('play-profile-btn');
+    if (pBtn) {
+      pBtn.innerHTML = renderPlayProfileInner();
+      pBtn.title = `Account Profile (${progress.playerName || 'Player'})`;
+    }
+    const stageEl = document.getElementById('stage-frame');
+    if (stageEl) {
+      stageEl.classList.remove('theme-sketch', 'theme-cyber', 'theme-royal', 'theme-midnight');
+      stageEl.classList.add(`theme-${progress.activeTheme || 'sketch'}`);
+    }
+    renderModal();
+  } else {
+    renderScreen();
+  }
+}
+
+function shareResultText(text, btn, doneLabel) {
+  if (navigator.share) {
+    navigator.share({ title: 'ClueGleam', text }).catch(() => {
+      navigator.clipboard?.writeText(text).catch(() => {});
+    });
+  } else {
+    navigator.clipboard?.writeText(text).catch(() => {});
+  }
+  btn.textContent = doneLabel;
+}
+
 function proceedAfterVictory(nextAction) {
   const lvl = state.activeLevel;
   if (shouldShowInterstitial(progress, lvl?.levelInChapter)) {
@@ -1370,8 +1403,7 @@ function renderModal() {
         const text = `🔍 I just cracked "${lvl.title}" (${starStr}) on ClueGleam!\n🧠 My IQ: ${
           progress.iq
         } (${getBrainRank(progress.iq)}) — Can you beat this twist?`;
-        navigator.clipboard?.writeText(text).catch(() => {});
-        chalBtn.textContent = 'Challenge Copied! Share on WhatsApp ✓';
+        shareResultText(text, chalBtn, 'Challenge Shared / Copied ✓');
       };
     }
 
@@ -1381,8 +1413,7 @@ function renderModal() {
         const text = `🔍 ClueGleam Daily IQ (${lvl.dateKey})\n${starStr} • 🧠 IQ: ${
           progress.iq
         } (${getBrainRank(progress.iq)})\nStreak: ${progress.dailyStreak}🔥`;
-        navigator.clipboard?.writeText(text).catch(() => {});
-        shareBtn.textContent = 'Copied to Clipboard! ✓';
+        shareResultText(text, shareBtn, 'Shared / Copied ✓');
       };
     }
 
@@ -1423,10 +1454,10 @@ function renderModal() {
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
-          <div class="badge">AdMob Interstitial Hook</div>
-          <h2 style="margin:10px 0 6px;">Quick Sponsored Break</h2>
+          <div class="badge">✨ ClueGleam Sponsor Break</div>
+          <h2 style="margin:10px 0 6px;">Quick Sponsored Intermission</h2>
           <p style="color:var(--muted); font-weight:700; font-size:0.9rem;">
-            On Play Store, a brief ad plays here once every 3 levels (unless VIP No-Ads is active).
+            Grabbing your next puzzle! Activate <b>VIP No-Ads</b> in the Store anytime for nonstop uninterrupted play.
           </p>
           <div class="modal-actions">
             <button id="int-continue" class="btn btn-primary">Continue to Next Level →</button>
@@ -1450,8 +1481,25 @@ function renderModal() {
 
       state.spinState.spinning = true;
       state.spinState.angle += spins;
-      state.spinState.lastMsg = 'Spinning...';
-      renderModal();
+      state.spinState.lastMsg = 'Spinning... Good luck!';
+
+      const disc = document.getElementById('lucky-disc');
+      const resEl = document.getElementById('wheel-result');
+      const centerBtn = document.getElementById('wheel-center-spin');
+      const freeB = document.getElementById('btn-spin-free');
+      const adB = document.getElementById('btn-spin-ad');
+      const closeB = document.getElementById('close-modal');
+      if (resEl) resEl.textContent = state.spinState.lastMsg;
+      if (centerBtn) centerBtn.disabled = true;
+      if (freeB) freeB.disabled = true;
+      if (adB) adB.disabled = true;
+      if (closeB) closeB.disabled = true;
+
+      if (disc) {
+        requestAnimationFrame(() => {
+          disc.style.transform = `rotate(${state.spinState.angle}deg)`;
+        });
+      }
 
       setTimeout(() => {
         if (isFree) progress.lastSpinDate = getTodayDateKey();
@@ -1467,40 +1515,54 @@ function renderModal() {
         launchConfetti();
         state.spinState.spinning = false;
         state.spinState.lastMsg = `🎉 You won ${prize.label}!`;
-        renderModal();
+        if (state.modal?.type === 'luckyWheel') renderModal();
       }, 2650);
     };
+
+    const triggerAdSpin = () => {
+      requestRewardedAd(
+        () => {
+          state.modal = { type: 'luckyWheel' };
+          runSpin(false);
+        },
+        (onReward, label) => {
+          state.modal = { type: 'ad', onReward, label, returnTo: { type: 'luckyWheel' } };
+          renderModal();
+        },
+        'Bonus Lucky Spin'
+      );
+    };
+
+    const centerSpinBtn = document.getElementById('wheel-center-spin');
+    if (centerSpinBtn) {
+      centerSpinBtn.onclick = () => {
+        const freeAvailable = progress.lastSpinDate !== getTodayDateKey();
+        if (freeAvailable) runSpin(true);
+        else triggerAdSpin();
+      };
+    }
 
     const freeBtn = document.getElementById('btn-spin-free');
     if (freeBtn) freeBtn.onclick = () => runSpin(true);
 
     const adSpinBtn = document.getElementById('btn-spin-ad');
-    if (adSpinBtn) {
-      adSpinBtn.onclick = () => {
-        requestRewardedAd(
-          () => {
-            state.modal = { type: 'luckyWheel' };
-            runSpin(false);
-          },
-          (onReward, label) => {
-            state.modal = { type: 'ad', onReward, label };
-            renderModal();
-          },
-          'Extra Lucky Spin'
-        );
-      };
-    }
+    if (adSpinBtn) adSpinBtn.onclick = triggerAdSpin;
 
     document.getElementById('close-modal').onclick = () => {
       if (state.spinState.spinning) return;
       state.modal = null;
-      renderScreen();
+      syncActiveUiAfterModal();
     };
   } else if (m.type === 'trophies') {
+    const newlyUnlocked = checkNewAchievements(progress);
+    if (newlyUnlocked.length > 0) {
+      saveProgress(progress);
+      newlyUnlocked.forEach((a) => showAchievementBanner(a));
+    }
     root.innerHTML = renderTrophiesModalHtml(progress);
     document.getElementById('close-modal').onclick = () => {
       state.modal = null;
-      renderModal();
+      syncActiveUiAfterModal();
     };
   } else if (m.type === 'dailyRewards') {
     root.innerHTML = renderDailyRewardsModalHtml(progress);
@@ -1524,33 +1586,38 @@ function renderModal() {
     };
     document.getElementById('close-modal').onclick = () => {
       state.modal = null;
-      renderScreen();
+      syncActiveUiAfterModal();
     };
   } else if (m.type === 'hintVault') {
     root.innerHTML = renderHintVaultModalHtml(progress);
     document.getElementById('hv-watch-ad').onclick = () => {
-      state.modal = {
-        type: 'ad',
-        label: 'Unlock +3 Hints',
-        onReward: () => {
+      requestRewardedAd(
+        () => {
           progress.hintsBalance += 3;
           saveProgress(progress);
           soundEngine.playPop();
           state.modal = { type: 'hintVault' };
-          renderScreen();
-        }
-      };
-      renderModal();
+          syncActiveUiAfterModal();
+        },
+        (onReward, label) => {
+          state.modal = { type: 'ad', onReward, label, returnTo: { type: 'hintVault' } };
+          renderModal();
+        },
+        'Unlock +3 Free Hints'
+      );
     };
     const buyCoinBtn = document.getElementById('hv-buy-coins');
     if (buyCoinBtn) {
       buyCoinBtn.onclick = () => {
-        if (progress.coins < 100) return;
+        if (progress.coins < 100) {
+          soundEngine.playBuzz();
+          return;
+        }
         progress.coins -= 100;
         progress.hintsBalance += 3;
         saveProgress(progress);
         soundEngine.playPop();
-        renderModal();
+        syncActiveUiAfterModal();
       };
     }
     document.getElementById('hv-daily-reward').onclick = () => {
@@ -1558,12 +1625,12 @@ function renderModal() {
       renderModal();
     };
     document.getElementById('hv-open-store').onclick = () => {
-      state.modal = { type: 'shop' };
+      state.modal = { type: 'shop', feedbackMsg: '' };
       renderModal();
     };
     document.getElementById('close-modal').onclick = () => {
       state.modal = null;
-      renderScreen();
+      syncActiveUiAfterModal();
     };
   } else if (m.type === 'quickHelp') {
     root.innerHTML = `
@@ -1656,41 +1723,60 @@ function renderModal() {
       </div>
     `;
     document.getElementById('close-modal').onclick = () => {
-      state.modal = { type: m.returnTo || 'settings' };
+      state.modal = m.returnTo ? { type: m.returnTo } : null;
       renderModal();
     };
   } else if (m.type === 'ad') {
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
-          <div class="badge">Rewarded Ad Preview</div>
+          <div class="badge">🎁 Sponsored Bonus</div>
           <h2 style="margin:10px 0 6px;">${m.label || 'Unlock Reward'}</h2>
-          <p style="color:var(--muted); font-weight:700; font-size:0.9rem;">
-            On Play Store, watching a short Rewarded Ad grants this reward instantly.
+          <p id="ad-status-txt" style="color:var(--muted); font-weight:800; font-size:0.88rem; margin:4px 0 10px;">
+            Unlocking reward in 2s...
           </p>
+          <div class="progress-wrap" style="height:12px; margin-bottom:12px;">
+            <div id="ad-bar-fill" class="progress-fill" style="width:15%; transition:width 2s linear;"></div>
+          </div>
           <div class="modal-actions">
-            <button id="btn-sim-ad" class="btn btn-gold">▶ Watch Demo Ad &amp; Claim</button>
+            <button id="btn-sim-ad" class="btn btn-gold" disabled>⏳ Preparing Reward...</button>
             <button id="btn-cancel-ad" class="btn">Cancel</button>
           </div>
         </div>
       </div>
     `;
+    requestAnimationFrame(() => {
+      const bar = document.getElementById('ad-bar-fill');
+      if (bar) bar.style.width = '100%';
+    });
+    const timerId = setTimeout(() => {
+      const claimBtn = document.getElementById('btn-sim-ad');
+      const statusTxt = document.getElementById('ad-status-txt');
+      if (statusTxt) statusTxt.textContent = 'Bonus unlocked! Tap below to claim.';
+      if (claimBtn) {
+        claimBtn.disabled = false;
+        claimBtn.textContent = '🎁 Claim Reward Now!';
+      }
+    }, 2000);
     document.getElementById('btn-sim-ad').onclick = () => {
+      clearTimeout(timerId);
       state.modal = null;
       m.onReward();
     };
     document.getElementById('btn-cancel-ad').onclick = () => {
+      clearTimeout(timerId);
       state.modal = m.returnTo || null;
       renderModal();
     };
   } else if (m.type === 'shop') {
-    root.innerHTML = renderStoreModalHtml(progress);
+    root.innerHTML = renderStoreModalHtml(progress, m.feedbackMsg || '');
     document.getElementById('buy-noads').onclick = () => {
       progress.adsRemoved = true;
       saveProgress(progress);
       soundEngine.playVictory();
-      state.modal = null;
-      renderScreen();
+      launchConfetti();
+      m.feedbackMsg = '✓ VIP No-Ads Activated! Forced breaks removed.';
+      syncActiveUiAfterModal();
     };
     document.getElementById('buy-starter').onclick = () => {
       progress.hintsBalance += 15;
@@ -1698,15 +1784,22 @@ function renderModal() {
       saveProgress(progress);
       soundEngine.playVictory();
       launchConfetti();
-      renderModal();
+      m.feedbackMsg = '⚡ Added +15 🔑 Hints & +500 🪙 Coins!';
+      syncActiveUiAfterModal();
     };
     document.getElementById('buy-hints-coins').onclick = () => {
-      if (progress.coins < 100) return;
+      if (progress.coins < 100) {
+        soundEngine.playBuzz();
+        m.feedbackMsg = `Need ${100 - progress.coins} more 🪙 Coins for +3 Hints!`;
+        renderModal();
+        return;
+      }
       progress.coins -= 100;
       progress.hintsBalance += 3;
       saveProgress(progress);
       soundEngine.playPop();
-      renderModal();
+      m.feedbackMsg = '✓ Traded 100 🪙 Coins for +3 🔑 Hints!';
+      syncActiveUiAfterModal();
     };
     root.querySelectorAll('.theme-buy-btn').forEach((btn) => {
       btn.onclick = () => {
@@ -1716,22 +1809,26 @@ function renderModal() {
           progress.activeTheme = th.id;
           saveProgress(progress);
           soundEngine.playTap();
-          renderModal();
+          m.feedbackMsg = `🎨 Equipped "${th.name}" board theme!`;
+          syncActiveUiAfterModal();
         } else if (progress.coins >= th.cost) {
           progress.coins -= th.cost;
           progress.ownedThemes.push(th.id);
           progress.activeTheme = th.id;
           saveProgress(progress);
           soundEngine.playPop();
-          renderModal();
+          m.feedbackMsg = `🎨 Unlocked & Equipped "${th.name}"!`;
+          syncActiveUiAfterModal();
         } else {
           soundEngine.playBuzz();
+          m.feedbackMsg = `Need ${th.cost - progress.coins} more 🪙 Coins to unlock "${th.name}"!`;
+          renderModal();
         }
       };
     });
     document.getElementById('close-modal').onclick = () => {
       state.modal = null;
-      renderScreen();
+      syncActiveUiAfterModal();
     };
   } else if (m.type === 'demoVictory') {
     const { lvl, stars } = m;
@@ -2010,6 +2107,7 @@ function renderModal() {
     document.getElementById('profile-file-input').onchange = async (ev) => {
       const file = ev.target.files?.[0];
       if (!file) return;
+      m.draftName = nameInput.value;
       try {
         const compressedDataUrl = await resizeImageFileToAvatarDataUrl(file);
         soundEngine.playPop();
@@ -2040,12 +2138,7 @@ function renderModal() {
       soundEngine.playPop();
       state.modal = null;
       if (state.screen === 'play') {
-        const pBtn = document.getElementById('play-profile-btn');
-        if (pBtn) {
-          pBtn.innerHTML = renderPlayProfileInner();
-          pBtn.title = `Account Profile (${progress.playerName})`;
-        }
-        renderModal();
+        syncActiveUiAfterModal();
       } else {
         renderScreen();
       }
