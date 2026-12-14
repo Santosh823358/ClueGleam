@@ -385,97 +385,133 @@ function renderHome() {
   const versionLabel = state.manifest?.version || '1.0.0';
   const upcoming = state.manifest?.upcomingChapters?.[0];
 
+  const activeChSolved = getChapterSolvedCount(playTarget.chapterId);
+  const activeChPct = Math.round((activeChSolved / LEVELS_PER_CHAPTER) * 100);
+
   appEl.innerHTML = `
     <div class="container app-shell-pad">
       ${renderTopHudHtml()}
 
       <div class="home-hero-card">
-        <div class="badge">🎯 Welcome to ClueGleam Lobby</div>
+        <span class="hero-sparkle" style="left:16px; top:14px; animation-delay:0s;">✦</span>
+        <span class="hero-sparkle" style="right:18px; top:18px; animation-delay:0.7s;">✨</span>
+        <span class="hero-sparkle" style="left:22px; bottom:18px; animation-delay:1.3s;">💡</span>
+        <span class="hero-sparkle" style="right:20px; bottom:16px; animation-delay:0.4s;">🔍</span>
+
+        <div class="badge">🎯 ClueGleam Official Arena</div>
         <div style="margin-top:12px;">
-          <div class="splash-logo-halo" style="padding:8px;">
-            <img src="./cluegleam-logo.png" alt="ClueGleam Logo" style="width:92px; height:92px; border-radius:24px;" />
+          <div class="splash-logo-halo" style="padding:10px;">
+            <img src="./cluegleam-logo.png" alt="ClueGleam Logo" style="width:96px; height:96px; border-radius:24px;" />
           </div>
         </div>
-        <h1 class="splash-title" style="font-size:clamp(2.1rem, 5vw, 2.9rem); margin-top:8px;">ClueGleam</h1>
+        <h1 class="splash-title" style="font-size:clamp(2.2rem, 5vw, 3rem); margin-top:8px;">ClueGleam</h1>
         <p style="margin:0 auto; max-width:500px; color:var(--muted); font-weight:800; line-height:1.45;">
           <b>Chapter ${playTarget.chapterId} • Level ${playTarget.levelInChapter} Ready!</b>
-          Solve tricky logic traps step-by-step across 2,000 Campaign Levels.
+          Outsmart tricky traps &amp; unlock all 4 Chapters step-by-step.
         </p>
 
         <button id="btn-continue" class="btn btn-primary home-cta-play">
           ▶ PLAY NOW • Ch${playTarget.chapterId} Lvl ${playTarget.levelInChapter}
         </button>
 
-        <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <div class="hero-progress-pill">
+          <div style="display:flex; justify-content:space-between; font-size:0.76rem; font-weight:900;">
+            <span>📘 Chapter ${playTarget.chapterId} Progress</span>
+            <span style="color:#0284c7;">${activeChSolved} / 500 (${activeChPct}%)</span>
+          </div>
+          <div class="progress-wrap" style="margin-top:6px; height:10px;">
+            <div class="progress-fill" style="width:${Math.max(2, activeChPct)}%"></div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:12px;">
           <span class="float-chip">🏆 ${totalSolved} / ${TOTAL_CAMPAIGN_LEVELS.toLocaleString()} Solved</span>
-          <span class="float-chip">🗺️ Ch${playTarget.chapterId} Active</span>
           <span class="float-chip">🔒 Ch2–4 Step Unlock</span>
+          <span class="float-chip">⚡ Live OTA Sync</span>
         </div>
       </div>
 
       <div class="quick-features-grid">
         <button id="btn-daily" class="feature-tile">
-          <div class="feature-tile-icon" style="background:#dbeafe;">📅</div>
-          <div>
-            <div style="font-weight:900; font-size:0.98rem;">Daily IQ Challenge</div>
-            <div style="font-size:0.8rem; color:var(--muted); font-weight:800;">
-              ${dailyDone ? 'Completed Today ✓' : `Play Today • Streak 🔥${progress.dailyStreak}`}
+          <div class="feature-tile-left">
+            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#dbeafe,#7dd3fc);">📅</div>
+            <div>
+              <div style="font-weight:900; font-size:0.96rem;">Daily IQ Challenge</div>
+              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
+                ${dailyDone ? 'Solved Today ✓' : `Streak 🔥${progress.dailyStreak} • +25 IQ`}
+              </div>
             </div>
           </div>
+          <span class="feature-mini-tag" style="background:${dailyDone ? '#bbf7d0' : '#bae6fd'}; color:#082f49;">${dailyDone ? 'DONE' : 'PLAY'}</span>
         </button>
 
         <button id="btn-infinity" class="feature-tile">
-          <div class="feature-tile-icon" style="background:#fef08a;">♾️</div>
-          <div>
-            <div style="font-weight:900; font-size:0.98rem;">Infinity Run</div>
-            <div style="font-size:0.8rem; color:var(--muted); font-weight:800;">
-              Stage #${progress.infinityStage || 1} • Endless Puzzles
+          <div class="feature-tile-left">
+            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#fef08a,#fb923c);">♾️</div>
+            <div>
+              <div style="font-weight:900; font-size:0.96rem;">Infinity Run</div>
+              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
+                Stage #${progress.infinityStage || 1} • Endless Mode
+              </div>
             </div>
           </div>
+          <span class="feature-mini-tag" style="background:#fef08a; color:#422006;">RUN</span>
         </button>
 
         <button id="btn-daily-rewards" class="feature-tile">
-          <div class="feature-tile-icon" style="background:#dcfce7;">🎁</div>
-          <div>
-            <div style="font-weight:900; font-size:0.98rem;">
-              Daily Rewards ${rewardReady ? '<span class="notify-dot"></span>' : ''}
-            </div>
-            <div style="font-size:0.8rem; color:var(--muted); font-weight:800;">
-              ${rewardReady ? 'Claim Today Bonus!' : '7-Day Streak Vault'}
+          <div class="feature-tile-left">
+            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#dcfce7,#4ade80);">🎁</div>
+            <div>
+              <div style="font-weight:900; font-size:0.96rem;">
+                Daily Rewards ${rewardReady ? '<span class="notify-dot"></span>' : ''}
+              </div>
+              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
+                ${rewardReady ? 'Bonus Ready Today!' : '7-Day Reward Vault'}
+              </div>
             </div>
           </div>
+          <span class="feature-mini-tag" style="background:${rewardReady ? '#4ade80' : '#e2e8f0'}; color:#052e16;">${rewardReady ? 'CLAIM' : 'VIEW'}</span>
         </button>
 
         <button id="btn-lucky-wheel" class="feature-tile">
-          <div class="feature-tile-icon" style="background:#fce7f3;">🎡</div>
-          <div>
-            <div style="font-weight:900; font-size:0.98rem;">
-              Lucky Spin ${spinReady ? '<span class="notify-dot"></span>' : ''}
-            </div>
-            <div style="font-size:0.8rem; color:var(--muted); font-weight:800;">
-              ${spinReady ? '1 Free Spin Ready!' : 'Win Coins & Hints'}
+          <div class="feature-tile-left">
+            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#fce7f3,#f472b6);">🎡</div>
+            <div>
+              <div style="font-weight:900; font-size:0.96rem;">
+                Lucky Spin ${spinReady ? '<span class="notify-dot"></span>' : ''}
+              </div>
+              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
+                ${spinReady ? 'Free Daily Spin!' : 'Win Coins & Hints'}
+              </div>
             </div>
           </div>
+          <span class="feature-mini-tag" style="background:${spinReady ? '#fbcfe8' : '#e2e8f0'}; color:#500724;">SPIN</span>
         </button>
 
         <button id="btn-trophies" class="feature-tile">
-          <div class="feature-tile-icon" style="background:#ede9fe;">🏆</div>
-          <div>
-            <div style="font-weight:900; font-size:0.98rem;">Trophies &amp; Ranks</div>
-            <div style="font-size:0.8rem; color:var(--muted); font-weight:800;">
-              View Milestones &amp; Rewards
+          <div class="feature-tile-left">
+            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#ede9fe,#c4b5fd);">🏆</div>
+            <div>
+              <div style="font-weight:900; font-size:0.96rem;">Trophies &amp; Ranks</div>
+              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
+                Brain Milestones &amp; Coins
+              </div>
             </div>
           </div>
+          <span class="feature-mini-tag" style="background:#ddd6fe; color:#2e1065;">BADGES</span>
         </button>
 
         <button id="btn-demo-lab" class="feature-tile">
-          <div class="feature-tile-icon" style="background:#e0f2fe;">🧪</div>
-          <div>
-            <div style="font-weight:900; font-size:0.98rem;">Demo &amp; Video Guide</div>
-            <div style="font-size:0.8rem; color:var(--muted); font-weight:800;">
-              Try Sandbox &amp; Watch 19s Demo
+          <div class="feature-tile-left">
+            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#e0f2fe,#67e8f9);">🧪</div>
+            <div>
+              <div style="font-weight:900; font-size:0.96rem;">Demo &amp; Video Guide</div>
+              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
+                Interactive Pad &amp; 19s Demo
+              </div>
             </div>
           </div>
+          <span class="feature-mini-tag" style="background:#cffafe; color:#083344;">TRY</span>
         </button>
       </div>
 
@@ -591,10 +627,12 @@ function renderChaptersTab() {
           const pct = Math.round((solved / ch.totalLevels) * 100);
           const prevSolved = ch.id > 1 ? getChapterSolvedCount(ch.id - 1) : 0;
           const curLvl = Math.min(ch.totalLevels, Math.max(1, progress.chapterUnlocked[ch.id] || 1));
+          const chIcons = { 1: '🔍', 2: '🕵️', 3: '⚖️', 4: '👑' };
           return `
-            <div class="chapter-card ${!chOpen ? 'locked-chapter' : ''}" style="margin-top:0;">
+            <div class="chapter-card ch-card-pro ${!chOpen ? 'locked-chapter' : ''}" style="margin-top:0;">
+              <div class="ch-ribbon ch-ribbon-${ch.id}"></div>
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <span class="badge">Chapter ${ch.id} • 500 Levels</span>
+                <span class="badge">${chIcons[ch.id] || '📘'} Chapter ${ch.id} • 500</span>
                 ${
                   chDone
                     ? `<span class="badge" style="background:#bbf7d0;">✅ Completed</span>`
@@ -831,13 +869,13 @@ function renderPlay() {
   appEl.innerHTML = `
     <div class="play-shell">
       <div class="play-header">
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div class="play-header-group">
           <button id="btn-back" class="btn btn-sm">← Menu</button>
           <span class="badge">${badgeLabel}</span>
+          <span class="coin-pill">🪙 ${progress.coins}</span>
         </div>
 
-        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-          <span class="coin-pill">🪙 ${progress.coins}</span>
+        <div class="play-header-group">
           <button id="btn-help-play" class="btn btn-sm" title="How to Play">❓</button>
           <button id="btn-reset" class="btn btn-sm" title="Restart">↺</button>
           <button id="btn-mode-play" class="btn btn-sm" title="Switch Display Mode (Sky / White / Black)">
@@ -857,7 +895,9 @@ function renderPlay() {
       </div>
 
       <div class="stage-viewport" id="stage-viewport">
-        <div class="stage-frame theme-${progress.activeTheme || 'sketch'}" id="stage-frame"></div>
+        <div class="stage-scale-box" id="stage-scale-box">
+          <div class="stage-frame theme-${progress.activeTheme || 'sketch'}" id="stage-frame"></div>
+        </div>
       </div>
 
       <div id="toast-bar" class="toast-bar">
@@ -870,16 +910,18 @@ function renderPlay() {
   `;
 
   const viewport = document.getElementById('stage-viewport');
+  const scaleBox = document.getElementById('stage-scale-box');
   const stage = document.getElementById('stage-frame');
   const toastBar = document.getElementById('toast-bar');
   const headerKeyEl = document.getElementById('header-key-icon');
 
   const updateScale = () => {
-    const availW = Math.min(viewport.clientWidth, 560);
+    const availW = Math.max(240, viewport.clientWidth - 2);
     const scale = Math.min(1, availW / 540);
     state.stageScale = scale;
+    scaleBox.style.width = `${Math.round(540 * scale)}px`;
+    scaleBox.style.height = `${Math.round(400 * scale) + 10}px`;
     stage.style.transform = `scale(${scale})`;
-    viewport.style.height = `${Math.round(400 * scale) + 10}px`;
   };
   updateScale();
   window.onresize = updateScale;
@@ -1156,7 +1198,10 @@ function renderModal() {
               : ''
           }
           <h2 style="margin:4px 0;">${lvl.title}</h2>
-          <div class="star-row">${starStr}</div>
+          <div class="victory-star-halo">
+            <div class="victory-sunburst"></div>
+            <div class="star-row" style="position:relative; z-index:2;">${starStr}</div>
+          </div>
           <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:6px 0;">
             <span class="coin-pill">+${coinsGain} 🪙</span>
             ${iqGain > 0 ? `<span class="iq-pill">+${iqGain} IQ • ${progress.iq}</span>` : ''}
@@ -1587,7 +1632,10 @@ function renderModal() {
         <div class="modal-card">
           <div class="badge" style="margin-bottom:6px;">🧪 DEMO SHOWCASE SOLVED!</div>
           <h2 style="margin:4px 0;">${lvl.title}</h2>
-          <div class="star-row">${starStr}</div>
+          <div class="victory-star-halo">
+            <div class="victory-sunburst"></div>
+            <div class="star-row" style="position:relative; z-index:2;">${starStr}</div>
+          </div>
           <p style="color:var(--muted); font-weight:700; line-height:1.45; margin:8px 0;">
             ${lvl.winLine}<br/><br/>
             <b>Note:</b> Demo Showcase is practice mode. Play Campaign step-by-step to earn IQ, Coins &amp; unlock Chapters!

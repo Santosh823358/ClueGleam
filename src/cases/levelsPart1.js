@@ -67,6 +67,18 @@ export const LEVELS_PART_1 = [
       caption.innerHTML = 'This room is way too <span class="ghost-gap">[ _____ ]</span> right now!';
       stage.appendChild(caption);
 
+      // Align DARK chip cleanly over the gap regardless of font metrics or device DPI
+      const gap = caption.querySelector('.ghost-gap');
+      if (gap) {
+        gap.style.display = 'inline-block';
+        gap.style.width = `${Math.max(86, wordChip.offsetWidth + 8)}px`;
+        gap.style.textAlign = 'center';
+        const gx = caption.offsetLeft + gap.offsetLeft + Math.round((gap.offsetWidth - wordChip.offsetWidth) / 2);
+        const gy = caption.offsetTop + gap.offsetTop - 6;
+        wordChip.style.left = `${gx}px`;
+        wordChip.style.top = `${gy}px`;
+      }
+
       const sw = stage.querySelector('#broken-switch');
       sw.onclick = () => {
         sound.playSpark();
