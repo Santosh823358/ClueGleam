@@ -5,12 +5,13 @@ import {
   getInfinityLevel,
   getLevel,
   getLevelKey,
-  getNextLevelRef
+  getNextLevelRef,
+  getPrevLevelRef
 } from './cases/registry.js';
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 import { soundEngine } from './audio/soundEngine.js';
 import { launchConfetti } from './utils/confetti.js';
 import {
@@ -1029,6 +1030,16 @@ function renderPlay() {
         ? `Demo • No.${lvl.levelInChapter}`
         : `Ch${lvl.chapterId} • No.${lvl.levelInChapter}`;
 
+  const showNavControls = !lvl.isDaily && !lvl.isDemo;
+  const isCampaignLevel = showNavControls && !lvl.isInfinity;
+  const prevRef = isCampaignLevel ? getPrevLevelRef(lvl.chapterId, lvl.levelInChapter) : null;
+  const nextRef = isCampaignLevel ? getNextLevelRef(lvl.chapterId, lvl.levelInChapter) : null;
+  const hasPrevInf = Boolean(lvl.isInfinity && lvl.stageNum > 1);
+  const canGoPrev = Boolean(prevRef) || hasPrevInf;
+  const canGoNextUnlocked = lvl.isInfinity
+    ? lvl.stageNum < (progress.infinityStage || 1)
+    : Boolean(nextRef && isLevelUnlocked(progress, nextRef.chapterId, nextRef.levelInChapter));
+
   appEl.innerHTML = `
     <div class="play-shell">
       <div>
@@ -1043,7 +1054,11 @@ function renderPlay() {
             </button>
           </div>
 
-          <div class="play-level-heading">${levelHeadline}</div>
+          ${
+            isCampaignLevel
+              ? `<button id="btn-play-jump" class="play-level-heading play-level-heading-btn" title="Jump to any unlocked level in Chapter ${lvl.chapterId}">${levelHeadline}</button>`
+              : `<div class="play-level-heading">${levelHeadline}</div>`
+          }
 
           <div style="display:flex; align-items:center; gap:5px;">
             <span class="coin-pill">🪙 ${progress.coins}</span>
@@ -1078,15 +1093,24 @@ function renderPlay() {
       </div>
 
       <div class="play-bottom-dock">
+        ${
+          showNavControls
+            ? `<button id="btn-prev-lvl" class="play-dock-btn nav-step-btn" title="${
+                canGoPrev ? 'Previous Level' : 'First Level'
+              }" ${canGoPrev ? '' : 'disabled'}>◀</button>`
+            : ''
+        }
         <button id="btn-reset" class="play-dock-btn" title="Restart Level">↺</button>
         <button id="btn-hint" class="play-dock-btn hint-glow" title="Get Hint">
           <span id="header-key-icon">💡</span>
           <span id="hint-btn-text">Hint (${progress.hintsBalance})</span>
         </button>
         ${
-          !lvl.isDaily && !lvl.isDemo && (lvl.isInfinity || lvl.levelInChapter < LEVELS_PER_CHAPTER)
-            ? `<button id="btn-skip" class="play-dock-btn skip-btn" title="Unlocks after 10s or Hint">⏭ 10s</button>`
-            : ''
+          canGoNextUnlocked
+            ? `<button id="btn-next-lvl" class="play-dock-btn nav-next-btn" title="Next Unlocked Level">Next ▶</button>`
+            : showNavControls && (lvl.isInfinity || lvl.levelInChapter < LEVELS_PER_CHAPTER)
+              ? `<button id="btn-skip" class="play-dock-btn skip-btn" title="Unlocks after 10s or Hint">⏭ 10s</button>`
+              : ''
         }
       </div>
     </div>
@@ -1325,6 +1349,42 @@ function renderPlay() {
     soundEngine.playTap();
     renderPlay();
   };
+  const prevLvlBtn = document.getElementById('btn-prev-lvl');
+  if (prevLvlBtn) {
+    prevLvlBtn.onclick = () => {
+      if (!canGoPrev) return;
+      soundEngine.playTap();
+      if (hasPrevInf) {
+        state.activeLevel = getInfinityLevel(lvl.stageNum - 1);
+        renderScreen();
+      } else if (prevRef) {
+        startCampaignLevel(prevRef.chapterId, prevRef.levelInChapter);
+      }
+    };
+  }
+  const nextLvlBtn = document.getElementById('btn-next-lvl');
+  if (nextLvlBtn) {
+    nextLvlBtn.onclick = () => {
+      if (!canGoNextUnlocked) return;
+      soundEngine.playTap();
+      if (lvl.isInfinity) {
+        state.activeLevel = getInfinityLevel(lvl.stageNum + 1);
+        renderScreen();
+      } else if (nextRef) {
+        startCampaignLevel(nextRef.chapterId, nextRef.levelInChapter);
+      }
+    };
+  }
+  const jumpBtn = document.getElementById('btn-play-jump');
+  if (jumpBtn) {
+    jumpBtn.onclick = () => {
+      soundEngine.playTap();
+      state.browseChapterId = lvl.chapterId || 1;
+      state.browsePage = Math.floor(((lvl.levelInChapter || 1) - 1) / 20);
+      state.screen = 'chapter';
+      renderScreen();
+    };
+  }
   document.getElementById('btn-mode-play').onclick = () => {
     const idx = UI_MODES.findIndex((m) => m.id === progress.uiMode);
     const next = UI_MODES[(idx + 1) % UI_MODES.length];

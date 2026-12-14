@@ -729,6 +729,19 @@ h3 {
   white-space: nowrap;
 }
 
+.play-level-heading-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 3px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.play-level-heading-btn:active {
+  transform: translateY(1px);
+  background: rgba(148, 163, 184, 0.16);
+}
+
 .play-prompt-open {
   text-align: center;
   padding: 4px 8px 2px;
@@ -819,6 +832,25 @@ h3 {
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #075985;
 }
 
+.play-dock-btn.nav-step-btn {
+  width: 50px;
+  min-width: 50px;
+  padding: 0;
+}
+
+.play-dock-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  box-shadow: 0 2px 0 var(--border-ink);
+  transform: none;
+}
+
+.play-dock-btn.nav-next-btn {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  color: #ffffff;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 4px 0 #14532d;
+}
+
 .stage-viewport {
   width: 100%;
   display: flex;
@@ -886,13 +918,18 @@ h3 {
     font-size: 1.02rem;
   }
   .play-bottom-dock {
-    gap: 10px;
+    gap: 8px;
   }
   .play-dock-btn {
     height: 46px;
-    min-width: 48px;
-    padding: 0 13px;
-    font-size: 0.88rem;
+    min-width: 44px;
+    padding: 0 11px;
+    font-size: 0.85rem;
+  }
+  .play-dock-btn.nav-step-btn {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
   }
 }
 
@@ -2147,8 +2184,9 @@ h3 {
     font-size: 0.76rem;
   }
   .play-topbar .play-level-heading {
-    font-size: 0.85rem;
+    font-size: 0.78rem;
     letter-spacing: 0;
+    padding: 2px 2px;
   }
   .play-topbar {
     gap: 4px;

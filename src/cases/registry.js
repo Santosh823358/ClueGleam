@@ -73,6 +73,17 @@ export function getLevel(chapterId, levelInChapter) {
   };
 }
 
+/** Return previous chapter/level reference, or null at Chapter 1 Level 1. */
+export function getPrevLevelRef(chapterId, levelInChapter) {
+  if (levelInChapter > 1) {
+    return { chapterId, levelInChapter: levelInChapter - 1 };
+  }
+  if (chapterId > 1) {
+    return { chapterId: chapterId - 1, levelInChapter: LEVELS_PER_CHAPTER };
+  }
+  return null;
+}
+
 export function getNextLevelRef(chapterId, levelInChapter) {
   if (levelInChapter < LEVELS_PER_CHAPTER) {
     return { chapterId, levelInChapter: levelInChapter + 1 };
