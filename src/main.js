@@ -10,7 +10,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 import { soundEngine } from './audio/soundEngine.js';
 import { launchConfetti } from './utils/confetti.js';
 import {
@@ -472,6 +472,10 @@ function renderHome() {
             ♾️ Infinity #${progress.infinityStage || 1}
           </button>
         </div>
+
+        <button id="home-ota-badge" class="home-ota-chip" title="Tap for Live Updates">
+          ✨ v${APP_VERSION} • ${escapeHtml(state.manifest?.liveNotice || 'Smart 10s Skip & Live OTA')}
+        </button>
       </div>
 
       <div class="home-credit-line">
@@ -533,6 +537,11 @@ function renderHome() {
   document.getElementById('btn-about-footer').onclick = () => {
     soundEngine.playTap();
     state.modal = { type: 'about' };
+    renderModal();
+  };
+  document.getElementById('home-ota-badge').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'updates' };
     renderModal();
   };
 }
@@ -1048,7 +1057,9 @@ function renderPlay() {
         </div>
 
         <div class="play-prompt-open">
-          <div class="play-prompt-tag">${lvl.tag} • ${lvl.title}</div>
+          <div class="play-prompt-tag">
+            ${lvl.tag} • ${lvl.title}${progress.winStreak >= 1 ? ` • 🔥 ${progress.winStreak}x Streak` : ''}
+          </div>
           <div class="play-prompt-question">${lvl.prompt}</div>
         </div>
       </div>

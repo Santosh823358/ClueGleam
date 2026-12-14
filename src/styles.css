@@ -2245,3 +2245,40 @@ h3 {
   resize: vertical;
   box-sizing: border-box;
 }
+
+/* v1.0.2 Glossy Play CTA Sweep & Live OTA Chip */
+.home-play-cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  transform: skewX(-20deg);
+  animation: ctaShine 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ctaShine {
+  0%, 55% { left: -75%; }
+  100% { left: 135%; }
+}
+
+.home-ota-chip {
+  display: inline-block;
+  max-width: min(324px, 88vw);
+  background: var(--card-solid);
+  border: 2px solid var(--border-ink);
+  border-radius: 999px;
+  padding: 3px 11px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--text);
+  box-shadow: 0 2px 0 var(--border-ink);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
