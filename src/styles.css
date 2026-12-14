@@ -1655,3 +1655,249 @@ h3 {
   font-size: 1.15rem;
   line-height: 1;
 }
+
+/* Single-Screen Native Home Lobby */
+.home-lobby-shell {
+  min-height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 14px 86px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-top-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-currency-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.home-mini-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-mini-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 2.5px solid var(--border-ink);
+  background: var(--card-solid);
+  color: var(--text);
+  font-size: 1.05rem;
+  font-family: inherit;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--border-ink);
+  transition: transform 0.12s ease;
+}
+
+.home-mini-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border-ink);
+}
+
+.notify-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #ef4444;
+  border: 2px solid var(--card-solid);
+}
+
+.home-stage-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 6px;
+  gap: 10px;
+}
+
+.home-logo-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 32px;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.45) 0%, rgba(56, 189, 248, 0.16) 58%, transparent 76%);
+}
+
+.home-logo-badge img {
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
+  border: 3.5px solid var(--border-ink);
+  box-shadow: 0 6px 0 var(--border-ink), 0 14px 28px rgba(0, 0, 0, 0.22);
+  display: block;
+}
+
+.home-brand-title {
+  margin: 0;
+  font-size: clamp(2.15rem, 8vw, 2.75rem);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  color: var(--text);
+  text-shadow: 3px 3px 0 var(--hero-title-shadow);
+}
+
+.home-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card-solid);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: var(--text);
+  box-shadow: 0 3px 0 var(--border-ink);
+}
+
+.home-play-cta {
+  width: min(300px, 86vw);
+  font-size: 1.18rem;
+  padding: 14px 22px;
+  border-radius: 999px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.home-sub-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(310px, 90vw);
+  margin-top: 2px;
+}
+
+.home-sub-pill {
+  flex: 1;
+  justify-content: center;
+  padding: 9px 10px;
+  font-size: 0.84rem;
+  border-radius: 999px;
+}
+
+.home-credit-line {
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.home-credit-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 900;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Chapter Pill Selector Strip above Level Grid */
+.chapter-pill-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.chapter-pill-btn {
+  border: 2.5px solid var(--border-ink);
+  background: var(--card-solid);
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 0.76rem;
+  padding: 7px 4px;
+  border-radius: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-shadow: 0 3px 0 var(--border-ink);
+}
+
+.chapter-pill-btn.active {
+  background: linear-gradient(180deg, #fef08a 0%, #facc15 100%);
+  color: #1e293b;
+}
+
+.chapter-pill-btn.locked {
+  opacity: 0.68;
+}
+
+/* Single-line crisp top bar on 360px screens */
+.home-top-strip {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.home-currency-row {
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+
+.home-mini-actions {
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.home-mini-btn {
+  width: 33px;
+  height: 33px;
+  font-size: 0.92rem;
+}
+
+.home-top-strip .coin-pill,
+.home-top-strip #btn-hint-vault {
+  padding: 5px 9px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.play-topbar .badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.play-topbar .play-level-heading {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

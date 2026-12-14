@@ -386,170 +386,66 @@ function renderHome() {
   const rewardReady = canClaimDailyReward(progress, todayKey);
   const spinReady = progress.lastSpinDate !== todayKey;
   const playTarget = getCurrentPlayTarget(progress);
-  const versionLabel = state.manifest?.version || '1.0.0';
-  const upcoming = state.manifest?.upcomingChapters?.[0];
-
-  const activeChSolved = getChapterSolvedCount(playTarget.chapterId);
-  const activeChPct = Math.round((activeChSolved / LEVELS_PER_CHAPTER) * 100);
+  const modeIdx = Math.max(
+    0,
+    UI_MODES.findIndex((m) => m.id === progress.uiMode)
+  );
+  const modeObj = UI_MODES[modeIdx] || UI_MODES[0];
+  const nextMode = UI_MODES[(modeIdx + 1) % UI_MODES.length];
 
   appEl.innerHTML = `
-    <div class="container app-shell-pad">
-      ${renderTopHudHtml()}
-
-      <div class="home-hero-card">
-        <span class="hero-sparkle" style="left:16px; top:14px; animation-delay:0s;">✦</span>
-        <span class="hero-sparkle" style="right:18px; top:18px; animation-delay:0.7s;">✨</span>
-        <span class="hero-sparkle" style="left:22px; bottom:18px; animation-delay:1.3s;">💡</span>
-        <span class="hero-sparkle" style="right:20px; bottom:16px; animation-delay:0.4s;">🔍</span>
-
-        <div class="badge">🎯 ClueGleam Official Arena</div>
-        <div style="margin-top:12px;">
-          <div class="splash-logo-halo" style="padding:10px;">
-            <img src="./cluegleam-logo.png" alt="ClueGleam Logo" style="width:96px; height:96px; border-radius:24px;" />
-          </div>
-        </div>
-        <h1 class="splash-title" style="font-size:clamp(2.2rem, 5vw, 3rem); margin-top:8px;">ClueGleam</h1>
-        <p style="margin:0 auto; max-width:500px; color:var(--muted); font-weight:800; line-height:1.45;">
-          <b>Chapter ${playTarget.chapterId} • Level ${playTarget.levelInChapter} Ready!</b>
-          Outsmart tricky traps &amp; unlock all 4 Chapters step-by-step.
-        </p>
-
-        <button id="btn-continue" class="btn btn-primary home-cta-play">
-          ▶ PLAY NOW • Ch${playTarget.chapterId} Lvl ${playTarget.levelInChapter}
-        </button>
-
-        <div class="hero-progress-pill">
-          <div style="display:flex; justify-content:space-between; font-size:0.76rem; font-weight:900;">
-            <span>📘 Chapter ${playTarget.chapterId} Progress</span>
-            <span style="color:#0284c7;">${activeChSolved} / 500 (${activeChPct}%)</span>
-          </div>
-          <div class="progress-wrap" style="margin-top:6px; height:10px;">
-            <div class="progress-fill" style="width:${Math.max(2, activeChPct)}%"></div>
-          </div>
+    <div class="home-lobby-shell">
+      <div class="home-top-strip">
+        <div class="home-currency-row">
+          <span class="coin-pill">🪙 ${progress.coins}</span>
+          <button id="btn-hint-vault" class="btn btn-gold btn-sm">🔑 ${progress.hintsBalance}</button>
+          <button id="btn-shop" class="home-mini-btn" title="Store">🛒</button>
         </div>
 
-        <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:12px;">
-          <span class="float-chip">🏆 ${totalSolved} / ${TOTAL_CAMPAIGN_LEVELS.toLocaleString()} Solved</span>
-          <span class="float-chip">🔒 Ch2–4 Step Unlock</span>
-          <span class="float-chip">⚡ Live OTA Sync</span>
+        <div class="home-mini-actions">
+          <button id="btn-daily-rewards" class="home-mini-btn" title="Daily Rewards">
+            🎁${rewardReady ? '<span class="notify-dot"></span>' : ''}
+          </button>
+          <button id="btn-lucky-wheel" class="home-mini-btn" title="Lucky Spin">
+            🎡${spinReady ? '<span class="notify-dot"></span>' : ''}
+          </button>
+          <button id="btn-trophies" class="home-mini-btn" title="Trophies & Ranks">🏆</button>
+          <button id="home-mode-btn" class="home-mini-btn" title="Switch Theme (${modeObj.label} → ${nextMode.label})">
+            ${modeObj.icon}
+          </button>
         </div>
       </div>
 
-      <div class="quick-features-grid">
-        <button id="btn-daily" class="feature-tile">
-          <div class="feature-tile-left">
-            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#dbeafe,#7dd3fc);">📅</div>
-            <div>
-              <div style="font-weight:900; font-size:0.96rem;">Daily IQ Challenge</div>
-              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
-                ${dailyDone ? 'Solved Today ✓' : `Streak 🔥${progress.dailyStreak} • +25 IQ`}
-              </div>
-            </div>
-          </div>
-          <span class="feature-mini-tag" style="background:${dailyDone ? '#bbf7d0' : '#bae6fd'}; color:#082f49;">${dailyDone ? 'DONE' : 'PLAY'}</span>
+      <div class="home-stage-center">
+        <div class="home-logo-badge">
+          <img src="./cluegleam-logo.png" alt="ClueGleam Logo" />
+        </div>
+        <h1 class="home-brand-title">ClueGleam</h1>
+
+        <div class="home-stage-pill">
+          <span>🧠 IQ ${progress.iq}</span>
+          <span>•</span>
+          <span>🏆 ${totalSolved} / ${TOTAL_CAMPAIGN_LEVELS.toLocaleString()}</span>
+        </div>
+
+        <button id="btn-continue" class="btn btn-primary home-play-cta">
+          ▶ PLAY • Ch${playTarget.chapterId} No.${playTarget.levelInChapter}
         </button>
 
-        <button id="btn-infinity" class="feature-tile">
-          <div class="feature-tile-left">
-            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#fef08a,#fb923c);">♾️</div>
-            <div>
-              <div style="font-weight:900; font-size:0.96rem;">Infinity Run</div>
-              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
-                Stage #${progress.infinityStage || 1} • Endless Mode
-              </div>
-            </div>
-          </div>
-          <span class="feature-mini-tag" style="background:#fef08a; color:#422006;">RUN</span>
-        </button>
-
-        <button id="btn-daily-rewards" class="feature-tile">
-          <div class="feature-tile-left">
-            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#dcfce7,#4ade80);">🎁</div>
-            <div>
-              <div style="font-weight:900; font-size:0.96rem;">
-                Daily Rewards ${rewardReady ? '<span class="notify-dot"></span>' : ''}
-              </div>
-              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
-                ${rewardReady ? 'Bonus Ready Today!' : '7-Day Reward Vault'}
-              </div>
-            </div>
-          </div>
-          <span class="feature-mini-tag" style="background:${rewardReady ? '#4ade80' : '#e2e8f0'}; color:#052e16;">${rewardReady ? 'CLAIM' : 'VIEW'}</span>
-        </button>
-
-        <button id="btn-lucky-wheel" class="feature-tile">
-          <div class="feature-tile-left">
-            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#fce7f3,#f472b6);">🎡</div>
-            <div>
-              <div style="font-weight:900; font-size:0.96rem;">
-                Lucky Spin ${spinReady ? '<span class="notify-dot"></span>' : ''}
-              </div>
-              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
-                ${spinReady ? 'Free Daily Spin!' : 'Win Coins & Hints'}
-              </div>
-            </div>
-          </div>
-          <span class="feature-mini-tag" style="background:${spinReady ? '#fbcfe8' : '#e2e8f0'}; color:#500724;">SPIN</span>
-        </button>
-
-        <button id="btn-trophies" class="feature-tile">
-          <div class="feature-tile-left">
-            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#ede9fe,#c4b5fd);">🏆</div>
-            <div>
-              <div style="font-weight:900; font-size:0.96rem;">Trophies &amp; Ranks</div>
-              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
-                Brain Milestones &amp; Coins
-              </div>
-            </div>
-          </div>
-          <span class="feature-mini-tag" style="background:#ddd6fe; color:#2e1065;">BADGES</span>
-        </button>
-
-        <button id="btn-demo-lab" class="feature-tile">
-          <div class="feature-tile-left">
-            <div class="feature-tile-icon" style="background:linear-gradient(135deg,#e0f2fe,#67e8f9);">🧪</div>
-            <div>
-              <div style="font-weight:900; font-size:0.96rem;">Demo &amp; Video Guide</div>
-              <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
-                Interactive Pad &amp; 19s Demo
-              </div>
-            </div>
-          </div>
-          <span class="feature-mini-tag" style="background:#cffafe; color:#083344;">TRY</span>
-        </button>
+        <div class="home-sub-cta-row">
+          <button id="btn-daily" class="btn btn-blue home-sub-pill">
+            📅 Daily IQ ${dailyDone ? '✓' : ''}
+          </button>
+          <button id="btn-infinity" class="btn btn-gold home-sub-pill">
+            ♾️ Infinity #${progress.infinityStage || 1}
+          </button>
+        </div>
       </div>
 
-      <div class="chapter-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-        <div>
-          <span class="badge">🗺️ Campaign Chapters (1–4)</span>
-          <div style="font-weight:900; font-size:1rem; margin-top:6px;">
-            Chapter ${playTarget.chapterId} • Level ${playTarget.levelInChapter} of 500
-          </div>
-          <div style="font-size:0.82rem; color:var(--muted); font-weight:700;">
-            Solve each chapter step-by-step to unlock the next chapter.
-          </div>
-        </div>
-        <button id="home-go-chapters" class="btn btn-blue btn-sm">Open Chapters Map →</button>
-      </div>
-
-      <div class="updates-footer">
-        <div>
-          <span class="badge">Version v${versionLabel}</span>
-          <div style="margin-top:6px; font-weight:800; font-size:0.9rem;">
-            ${
-              upcoming
-                ? `🚀 Next Update Ready: <b>${upcoming.title}</b> (${upcoming.plannedLevels} Levels)`
-                : '🚀 Modular Update Engine Active — New chapters deploy cleanly!'
-            }
-          </div>
-          <div style="margin-top:4px; font-size:0.78rem; font-weight:800; color:var(--muted);">
-            Created &amp; Published by <b>Santosh Kumar Gupta</b>
-          </div>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="btn-about-footer" class="btn btn-sm">ℹ️ About</button>
-          <button id="btn-updates-info" class="btn btn-sm">What’s New</button>
-        </div>
+      <div class="home-credit-line">
+        <span>by <b>Santosh Kumar Gupta</b></span>
+        <span>•</span>
+        <button id="btn-about-footer" class="home-credit-link">About &amp; Updates</button>
       </div>
     </div>
     ${renderGameDockHtml('home')}
@@ -558,6 +454,11 @@ function renderHome() {
   bindTopHudHandlers();
   bindGameDockHandlers();
 
+  document.getElementById('home-mode-btn').onclick = () => {
+    soundEngine.playTap();
+    setUiMode(nextMode.id);
+    renderHome();
+  };
   document.getElementById('btn-continue').onclick = () => {
     soundEngine.playPop();
     startCampaignLevel(playTarget.chapterId, playTarget.levelInChapter);
@@ -587,129 +488,21 @@ function renderHome() {
     state.modal = { type: 'trophies' };
     renderModal();
   };
-  document.getElementById('btn-demo-lab').onclick = () => {
-    soundEngine.playTap();
-    state.screen = 'demo';
-    renderScreen();
-  };
-  document.getElementById('home-go-chapters').onclick = () => {
-    soundEngine.playTap();
-    state.screen = 'chapters';
-    renderScreen();
-  };
   document.getElementById('btn-about-footer').onclick = () => {
     soundEngine.playTap();
     state.modal = { type: 'about' };
     renderModal();
   };
-  document.getElementById('btn-updates-info').onclick = () => {
-    soundEngine.playTap();
-    state.modal = { type: 'updates' };
-    renderModal();
-  };
 }
 
 function renderChaptersTab() {
-  const totalSolved = getTotalSolved();
-  appEl.innerHTML = `
-    <div class="container app-shell-pad">
-      ${renderTopHudHtml()}
-
-      <div class="hero" style="padding:16px 14px;">
-        <span class="badge">🗺️ Campaign Roadmap</span>
-        <h2 style="margin:8px 0 4px;">4 Chapters • 2,000 Progressive Levels</h2>
-        <div style="font-size:0.86rem; color:var(--muted); font-weight:800;">
-          Solved: ${totalSolved} / ${TOTAL_CAMPAIGN_LEVELS.toLocaleString()} • Finish all 500 levels in a chapter to unlock the next!
-        </div>
-      </div>
-
-      <div class="level-grid" style="grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));">
-        ${CHAPTERS.map((ch) => {
-          const chOpen = isChapterUnlocked(progress, ch.id);
-          const chDone = isChapterCompleted(progress, ch.id);
-          const solved = getChapterSolvedCount(ch.id);
-          const pct = Math.round((solved / ch.totalLevels) * 100);
-          const prevSolved = ch.id > 1 ? getChapterSolvedCount(ch.id - 1) : 0;
-          const curLvl = Math.min(ch.totalLevels, Math.max(1, progress.chapterUnlocked[ch.id] || 1));
-          const chIcons = { 1: '🔍', 2: '🕵️', 3: '⚖️', 4: '👑' };
-          return `
-            <div class="chapter-card ch-card-pro ${!chOpen ? 'locked-chapter' : ''}" style="margin-top:0;">
-              <div class="ch-ribbon ch-ribbon-${ch.id}"></div>
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <span class="badge">${chIcons[ch.id] || '📘'} Chapter ${ch.id} • 500</span>
-                ${
-                  chDone
-                    ? `<span class="badge" style="background:#bbf7d0;">✅ Completed</span>`
-                    : chOpen
-                      ? `<span style="font-weight:900; font-size:0.86rem; color:#0284c7;">${solved} / 500</span>`
-                      : `<span class="badge" style="background:#e2e8f0; color:#475569;">🔒 Locked</span>`
-                }
-              </div>
-              <h3 style="margin:10px 0 4px;">${ch.title.replace(/^Chapter \d+:\s*/, '')}</h3>
-              <div style="font-size:0.85rem; color:var(--muted); font-weight:700;">
-                ${
-                  chOpen
-                    ? ch.subtitle
-                    : `🔒 Complete Chapter ${ch.id - 1} (${prevSolved}/500) to unlock`
-                }
-              </div>
-              <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
-
-              <div style="display:flex; gap:10px; margin-top:14px;">
-                ${
-                  chOpen
-                    ? `<button class="btn btn-primary btn-sm ch-play" data-ch="${ch.id}" data-lvl="${curLvl}" style="flex:1;">
-                        ▶ Play Lvl ${curLvl}
-                      </button>
-                      <button class="btn btn-sm ch-browse" data-ch="${ch.id}">Browse 1–500</button>`
-                    : `<button class="btn btn-sm ch-locked" data-ch="${ch.id}" style="flex:1; background:#e2e8f0; color:#475569;">
-                        🔒 Complete Chapter ${ch.id - 1} to Unlock
-                      </button>`
-                }
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    </div>
-    ${renderGameDockHtml('chapters')}
-  `;
-
-  bindTopHudHandlers();
-  bindGameDockHandlers();
-
-  appEl.querySelectorAll('.ch-play').forEach((btn) => {
-    btn.onclick = () => {
-      soundEngine.playTap();
-      startCampaignLevel(Number(btn.dataset.ch), Number(btn.dataset.lvl));
-    };
-  });
-
-  appEl.querySelectorAll('.ch-browse').forEach((btn) => {
-    btn.onclick = () => {
-      const chId = Number(btn.dataset.ch);
-      if (!isChapterUnlocked(progress, chId)) {
-        soundEngine.playBuzz();
-        state.modal = { type: 'lockedChapter', chapterId: chId };
-        renderModal();
-        return;
-      }
-      soundEngine.playTap();
-      state.browseChapterId = chId;
-      const unlocked = progress.chapterUnlocked[state.browseChapterId] || 1;
-      state.browsePage = Math.floor((unlocked - 1) / 20);
-      state.screen = 'chapter';
-      renderScreen();
-    };
-  });
-
-  appEl.querySelectorAll('.ch-locked').forEach((btn) => {
-    btn.onclick = () => {
-      soundEngine.playBuzz();
-      state.modal = { type: 'lockedChapter', chapterId: Number(btn.dataset.ch) };
-      renderModal();
-    };
-  });
+  const playTarget = getCurrentPlayTarget(progress);
+  if (!state.browseChapterId || !isChapterUnlocked(progress, state.browseChapterId)) {
+    state.browseChapterId = playTarget.chapterId;
+    const unlocked = progress.chapterUnlocked[state.browseChapterId] || 1;
+    state.browsePage = Math.floor((unlocked - 1) / 20);
+  }
+  renderChapterBrowser();
 }
 
 function renderSettingsTab() {
@@ -962,12 +755,28 @@ function renderChapterBrowser() {
   const dailyDone = Boolean(progress.dailyCompleted[todayKey]);
   const currentOpenLvl = Math.max(1, progress.chapterUnlocked[ch.id] || 1);
 
+  const chIcons = { 1: '🔍', 2: '🕵️', 3: '⚖️', 4: '👑' };
+
   appEl.innerHTML = `
     <div class="container app-shell-pad">
-      <div class="top-controls">
-        <button id="btn-back-home" class="btn btn-sm">← Chapters</button>
-        <span class="iq-pill">${ch.title}</span>
+      <div class="play-topbar">
+        <button id="btn-back-home" class="play-icon-btn" title="Home">←</button>
+        <div class="play-level-heading" style="font-size:1.15rem;">${ch.title}</div>
         <span class="badge">${solved} / 500</span>
+      </div>
+
+      <div class="chapter-pill-bar">
+        ${CHAPTERS.map((c) => {
+          const openCh = isChapterUnlocked(progress, c.id);
+          const doneCh = isChapterCompleted(progress, c.id);
+          const isAct = c.id === ch.id;
+          return `
+            <button class="chapter-pill-btn ${isAct ? 'active' : ''} ${!openCh ? 'locked' : ''}" data-ch="${c.id}">
+              <span>${openCh ? (doneCh ? '✅' : chIcons[c.id] || '📘') : '🔒'} Ch${c.id}</span>
+              <span style="font-size:0.65rem; opacity:0.85;">${openCh ? `${getChapterSolvedCount(c.id)}/500` : 'Locked'}</span>
+            </button>
+          `;
+        }).join('')}
       </div>
 
       <div class="daily-banner-pill">
@@ -1027,9 +836,26 @@ function renderChapterBrowser() {
 
   document.getElementById('btn-back-home').onclick = () => {
     soundEngine.playTap();
-    state.screen = 'chapters';
+    state.screen = 'home';
     renderScreen();
   };
+
+  appEl.querySelectorAll('.chapter-pill-btn').forEach((btn) => {
+    btn.onclick = () => {
+      const chId = Number(btn.dataset.ch);
+      if (!isChapterUnlocked(progress, chId)) {
+        soundEngine.playBuzz();
+        state.modal = { type: 'lockedChapter', chapterId: chId };
+        renderModal();
+        return;
+      }
+      soundEngine.playTap();
+      state.browseChapterId = chId;
+      const unlocked = progress.chapterUnlocked[chId] || 1;
+      state.browsePage = Math.floor((unlocked - 1) / 20);
+      renderChapterBrowser();
+    };
+  });
 
   appEl.querySelectorAll('.page-btn').forEach((b) => {
     b.onclick = () => {
