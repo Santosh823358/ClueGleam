@@ -808,7 +808,7 @@ function renderChapterBrowser() {
     <div class="container app-shell-pad">
       <div class="play-topbar">
         <button id="btn-back-home" class="play-icon-btn" title="Home">←</button>
-        <div class="play-level-heading" style="font-size:1.15rem;">${ch.title}</div>
+        <div class="play-level-heading">Ch${ch.id} • ${ch.title.replace(/^Chapter \d+:\s*/, '')}</div>
         <span class="badge">${solved} / 500</span>
       </div>
 
