@@ -1,0 +1,39 @@
+=== GOOGLE PLAY STORE LISTING PACK — CLUEGLEAM ===
+
+App Name (30 chars max):
+ClueGleam: Brain & Clue Lab
+
+Short Description (80 chars max — 76 chars):
+Outsmart 2,000+ tricky puzzles, detective clues & mind traps! Can you win?
+
+Full Description (4000 chars max):
+Think fast, look closer, and question every rule in ClueGleam: Brain & Clue Lab — the original tricky brain-teaser, detective deduction, and out-of-the-box logic game!
+
+Can you light up a pitch-black room by throwing away the word DARK? Can you inspect suspects, wipe dusty chalkboards, spot the heavy fake gold coin in 2 weighings, and outsmart liar guards? Every level is built to surprise your instincts and train real lateral thinking.
+
+KEY FEATURES:
+- 2,000+ Progressive Campaign Levels across 4 Unlockable Chapters (500 Levels each)
+- Endless Infinity Mode: Keep climbing harder procedural challenges
+- Daily IQ Challenge & 7-Day Daily Rewards: Earn free Hints, Coins & IQ boosts
+- Lucky Spin Wheel & Trophies: Unlock achievements and Brain Ranks from Rookie Sleuth to Cosmic Brain
+- Player Profile & Custom Avatars: Pick from 8 built-in avatars or upload your own photo
+- 3 Eye-Comfort Display Modes: Sky, White & Black Dark Mode + 4 Puzzle Board Themes
+- Helpful Hints, Ambient Music & Tactile Haptics — works smoothly offline & online!
+
+Privacy Policy URL:
+https://santosh823358.github.io/OUTSMART/privacy.html
+
+Developer / Publisher:
+Santosh Kumar Gupta
+Package ID: com.cluegleam.brainlab
+Category: Game > Puzzle
+Contains Ads: Yes (Google AdMob)
+Target Audience: Everyone / Teens (13+ recommended if AdMob personalizes ads)
+
+=== WHAT'S NEW (Release Notes v1.0) ===
+Welcome to ClueGleam v1.0!
+• 2,000 handcrafted & procedural brain levels across 4 unlockable Chapters
+• Endless Infinity Mode, Daily IQ Challenge & 7-Day Rewards
+• Lucky Spin Wheel, Trophies & Rank Progress
+• Custom Player Profile, Avatar Picker & Photo Upload
+• Sky, White & Black Themes + Ambient Music & Haptics
