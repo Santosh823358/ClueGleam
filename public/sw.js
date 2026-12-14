@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cluegleam-cache-v7';
+const CACHE_NAME = 'cluegleam-cache-v8';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -18,12 +18,28 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+function fetchWithTimeout(request, ms = 2500) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
+    fetch(request)
+      .then((res) => {
+        clearTimeout(t);
+        resolve(res);
+      })
+      .catch((err) => {
+        clearTimeout(t);
+        reject(err);
+      });
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   if (event.request.url.endsWith('.apk') || event.request.url.endsWith('.mp4')) return;
+
   if (event.request.url.includes('content-manifest.json')) {
     event.respondWith(
-      fetch(event.request)
+      fetchWithTimeout(event.request, 2500)
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
@@ -35,9 +51,10 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
+      fetchWithTimeout(event.request, 2500)
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
@@ -49,6 +66,7 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return (
