@@ -48,8 +48,36 @@ export const ACHIEVEMENTS = [
   { id: 'wheel_spinner', title: 'Lucky Spinner', desc: 'Spin the Lucky Wheel', rewardCoins: 50, check: (s) => s.totalSpins >= 1 }
 ];
 
+const VALID_PRESET_AVATARS = new Set([
+  'preset:sleuth',
+  'preset:spark',
+  'preset:fox',
+  'preset:owl',
+  'preset:bot',
+  'preset:crown',
+  'preset:ninja',
+  'preset:star'
+]);
+
+export function sanitizePlayerName(raw) {
+  if (typeof raw !== 'string') return 'Player';
+  const cleaned = raw.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 22);
+  return cleaned || 'Player';
+}
+
+export function sanitizePlayerAvatar(raw) {
+  if (typeof raw !== 'string') return 'preset:sleuth';
+  if (VALID_PRESET_AVATARS.has(raw)) return raw;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(raw) && raw.length <= 160000) {
+    return raw;
+  }
+  return 'preset:sleuth';
+}
+
 const DEFAULT_STATE = {
   saveVersion: 3,
+  playerName: 'Player',
+  playerAvatar: 'preset:sleuth',
   completed: {},
   chapterUnlocked: { 1: 1, 2: 0, 3: 0, 4: 0 },
   chaptersCompleted: { 1: false, 2: false, 3: false, 4: false },
@@ -164,6 +192,8 @@ export function sanitizeState(rawObj) {
   return {
     ...base,
     saveVersion: 3,
+    playerName: sanitizePlayerName(rawObj.playerName),
+    playerAvatar: sanitizePlayerAvatar(rawObj.playerAvatar),
     completed,
     chapterUnlocked,
     chaptersCompleted,

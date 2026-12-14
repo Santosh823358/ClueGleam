@@ -1901,3 +1901,123 @@ h3 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Player Profile & Avatar Picker */
+.cg-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 2.5px solid var(--border-ink);
+  background: var(--card-solid);
+  flex-shrink: 0;
+  box-shadow: 0 2px 0 var(--border-ink);
+}
+
+.cg-avatar img,
+.cg-avatar svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-profile-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card-solid);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 999px;
+  padding: 5px 14px 5px 6px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--border-ink);
+  transition: transform 0.12s ease;
+  max-width: 92vw;
+}
+
+.home-profile-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border-ink);
+}
+
+.home-profile-name {
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-profile-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  border: 3px solid var(--border-ink);
+  background: var(--card-solid);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 0 var(--border-ink);
+  text-align: left;
+}
+
+.profile-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+}
+
+.profile-name-input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 3px solid var(--border-ink);
+  background: var(--card-solid);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 900;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.avatar-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.avatar-pick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  border: 2.5px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.avatar-pick-btn.selected {
+  border-color: var(--border-ink);
+  background: linear-gradient(180deg, #fef08a 0%, #facc15 100%);
+  color: #1e293b;
+  box-shadow: 0 3px 0 var(--border-ink);
+}

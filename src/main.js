@@ -23,6 +23,12 @@ import {
   renderTrophiesModalHtml
 } from './ui/studioViews.js';
 import {
+  PRESET_AVATARS,
+  escapeHtml,
+  renderAvatarHtml,
+  resizeImageFileToAvatarDataUrl
+} from './ui/profileAvatars.js';
+import {
   BOARD_THEMES,
   UI_MODES,
   advanceCampaignClear,
@@ -40,6 +46,8 @@ import {
   resetAllProgress,
   restorePersistentBackupIfNeeded,
   runNativeInterstitialIfReady,
+  sanitizePlayerAvatar,
+  sanitizePlayerName,
   saveProgress,
   shouldShowInterstitial
 } from './services/platform.js';
@@ -422,11 +430,15 @@ function renderHome() {
         </div>
         <h1 class="home-brand-title">ClueGleam</h1>
 
-        <div class="home-stage-pill">
-          <span>🧠 IQ ${progress.iq}</span>
-          <span>•</span>
-          <span>🏆 ${totalSolved} / ${TOTAL_CAMPAIGN_LEVELS.toLocaleString()}</span>
-        </div>
+        <button id="home-profile-btn" class="home-profile-pill" title="Edit Name & Avatar">
+          ${renderAvatarHtml(progress.playerAvatar, 28)}
+          <span class="home-profile-name">${escapeHtml(progress.playerName || 'Player')}</span>
+          <span>✏️</span>
+          <span style="opacity:0.45;">•</span>
+          <span>🧠 ${progress.iq}</span>
+          <span style="opacity:0.45;">•</span>
+          <span>🏆 ${totalSolved}</span>
+        </button>
 
         <button id="btn-continue" class="btn btn-primary home-play-cta">
           ▶ PLAY • Ch${playTarget.chapterId} No.${playTarget.levelInChapter}
@@ -454,6 +466,16 @@ function renderHome() {
   bindTopHudHandlers();
   bindGameDockHandlers();
 
+  document.getElementById('home-profile-btn').onclick = () => {
+    soundEngine.playTap();
+    state.modal = {
+      type: 'profile',
+      draftName: progress.playerName || 'Player',
+      draftAvatar: progress.playerAvatar || 'preset:sleuth',
+      uploadError: ''
+    };
+    renderModal();
+  };
   document.getElementById('home-mode-btn').onclick = () => {
     soundEngine.playTap();
     setUiMode(nextMode.id);
@@ -517,6 +539,21 @@ function renderSettingsTab() {
         <div class="play-level-heading" style="font-size:1.35rem;">Settings</div>
         <span class="badge">v${versionLabel}</span>
       </div>
+
+      <button id="set-tab-profile" class="settings-profile-card">
+        <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+          ${renderAvatarHtml(progress.playerAvatar, 46)}
+          <div style="min-width:0;">
+            <div style="font-weight:900; font-size:1.05rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${escapeHtml(progress.playerName || 'Player')}
+            </div>
+            <div style="font-size:0.78rem; color:var(--muted); font-weight:800;">
+              IQ ${progress.iq} • Tap to change name &amp; photo
+            </div>
+          </div>
+        </div>
+        <span style="font-weight:900; font-size:1.1rem;">›</span>
+      </button>
 
       <div class="settings-top-toggles">
         <button id="set-tab-sound" class="settings-quick-btn">
@@ -593,6 +630,16 @@ function renderSettingsTab() {
     soundEngine.playTap();
     state.screen = 'home';
     renderScreen();
+  };
+  document.getElementById('set-tab-profile').onclick = () => {
+    soundEngine.playTap();
+    state.modal = {
+      type: 'profile',
+      draftName: progress.playerName || 'Player',
+      draftAvatar: progress.playerAvatar || 'preset:sleuth',
+      uploadError: ''
+    };
+    renderModal();
   };
   document.getElementById('set-tab-sound').onclick = () => {
     progress.muted = !progress.muted;
@@ -1861,6 +1908,121 @@ function renderModal() {
       startCampaignLevel(target.chapterId, target.levelInChapter);
     };
     document.getElementById('close-modal').onclick = () => {
+      state.modal = null;
+      renderModal();
+    };
+  } else if (m.type === 'profile') {
+    const draftName = m.draftName ?? progress.playerName ?? 'Player';
+    const draftAvatar = sanitizePlayerAvatar(m.draftAvatar ?? progress.playerAvatar);
+    const isCustomUpload = !draftAvatar.startsWith('preset:');
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-card">
+          <div class="badge">👤 Player Profile</div>
+          <h2 style="margin:8px 0 4px;">Customize Your Profile</h2>
+
+          <div class="profile-preview-row">
+            ${renderAvatarHtml(draftAvatar, 68)}
+            <div style="display:flex; flex-direction:column; gap:6px; flex:1; align-items:flex-start;">
+              <label for="profile-file-input" class="btn btn-blue btn-sm" style="cursor:pointer;">
+                📷 Upload Your Photo
+              </label>
+              <input id="profile-file-input" type="file" accept="image/*" hidden />
+              <span style="font-size:0.74rem; color:var(--muted); font-weight:800;">
+                ${isCustomUpload ? 'Custom photo selected ✓' : 'Pick a photo from device or choose an avatar below'}
+              </span>
+            </div>
+          </div>
+
+          ${
+            m.uploadError
+              ? `<div style="font-size:0.78rem; color:#dc2626; font-weight:800; margin-bottom:6px;">${escapeHtml(m.uploadError)}</div>`
+              : ''
+          }
+
+          <label for="profile-name-field" style="display:block; text-align:left; font-size:0.8rem; font-weight:900; margin:6px 0 4px;">
+            Your Name
+          </label>
+          <input
+            id="profile-name-field"
+            class="profile-name-input"
+            type="text"
+            maxlength="22"
+            placeholder="Enter your name"
+            value="${escapeHtml(draftName)}"
+          />
+
+          <div style="text-align:left; font-size:0.8rem; font-weight:900; margin:12px 0 2px;">
+            Ready-Made ClueGleam Avatars
+          </div>
+          <div class="avatar-picker-grid">
+            ${PRESET_AVATARS.map(
+              (av) => `
+              <button
+                type="button"
+                class="avatar-pick-btn ${draftAvatar === av.id ? 'selected' : ''}"
+                data-av="${av.id}"
+              >
+                ${renderAvatarHtml(av.id, 46)}
+                <span>${av.label}</span>
+              </button>`
+            ).join('')}
+          </div>
+
+          <div class="modal-actions" style="margin-top:14px;">
+            <button id="profile-save-btn" class="btn btn-primary">✓ Save Profile</button>
+            <button id="close-modal" class="btn">Cancel</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const nameInput = document.getElementById('profile-name-field');
+    nameInput.oninput = () => {
+      m.draftName = nameInput.value;
+    };
+
+    document.getElementById('profile-file-input').onchange = async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      try {
+        const compressedDataUrl = await resizeImageFileToAvatarDataUrl(file);
+        soundEngine.playPop();
+        m.draftAvatar = compressedDataUrl;
+        m.uploadError = '';
+        renderModal();
+      } catch (err) {
+        soundEngine.playBuzz();
+        m.uploadError = err?.message || 'Could not load image.';
+        renderModal();
+      }
+    };
+
+    root.querySelectorAll('.avatar-pick-btn').forEach((btn) => {
+      btn.onclick = () => {
+        soundEngine.playTap();
+        m.draftName = nameInput.value;
+        m.draftAvatar = btn.dataset.av;
+        m.uploadError = '';
+        renderModal();
+      };
+    });
+
+    const saveAndClose = () => {
+      progress.playerName = sanitizePlayerName(nameInput.value);
+      progress.playerAvatar = sanitizePlayerAvatar(m.draftAvatar);
+      saveProgress(progress);
+      soundEngine.playPop();
+      state.modal = null;
+      renderScreen();
+    };
+
+    document.getElementById('profile-save-btn').onclick = saveAndClose;
+    nameInput.onkeydown = (e) => {
+      if (e.key === 'Enter') saveAndClose();
+    };
+    document.getElementById('close-modal').onclick = () => {
+      soundEngine.playTap();
       state.modal = null;
       renderModal();
     };
