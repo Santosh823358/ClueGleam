@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.8';
+const APP_VERSION = '1.0.9';
 import {
   DUEL_MISTAKE_PENALTY_MS,
   DUEL_SKIP_PENALTY_MS,
@@ -76,13 +76,19 @@ soundEngine.setMuted(progress.muted);
 soundEngine.setMusicEnabled(progress.musicEnabled);
 soundEngine.setHapticsEnabled(progress.hapticsEnabled);
 
-const unlockAudioOnce = () => {
-  soundEngine.unlockFromGesture();
-  window.removeEventListener('pointerdown', unlockAudioOnce);
-  window.removeEventListener('keydown', unlockAudioOnce);
+const unlockAudioUntilRunning = () => {
+  const running = soundEngine.unlockFromGesture();
+  if (running) {
+    window.removeEventListener('pointerdown', unlockAudioUntilRunning);
+    window.removeEventListener('touchstart', unlockAudioUntilRunning);
+    window.removeEventListener('click', unlockAudioUntilRunning);
+    window.removeEventListener('keydown', unlockAudioUntilRunning);
+  }
 };
-window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
-window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+window.addEventListener('pointerdown', unlockAudioUntilRunning, { passive: true });
+window.addEventListener('touchstart', unlockAudioUntilRunning, { passive: true });
+window.addEventListener('click', unlockAudioUntilRunning, { passive: true });
+window.addEventListener('keydown', unlockAudioUntilRunning, { passive: true });
 
 function applyUiMode(modeId) {
   const modeObj = UI_MODES.find((m) => m.id === modeId) || UI_MODES[0];
@@ -361,6 +367,8 @@ function renderScreen() {
     state.cleanupLevel();
     state.cleanupLevel = null;
   }
+  const mood = state.screen === 'play' ? (state.activeLevel?.isDuel ? 'duel' : 'play') : 'lobby';
+  soundEngine.setMusicMood(mood);
   if (state.screen === 'splash') renderSplash();
   else if (state.screen === 'home') renderHome();
   else if (state.screen === 'chapters') renderChaptersTab();
@@ -1145,6 +1153,7 @@ function getLevelDiffMeta(lvl) {
 function renderPlay() {
   const lvl = state.activeLevel;
   const diffMeta = getLevelDiffMeta(lvl);
+  const levelStartedAt = Date.now();
   state.solvedShown = false;
   state.hintShown = false;
   state.levelMistakes = 0;
@@ -1474,6 +1483,8 @@ function renderPlay() {
       setTimeout(() => showAchievementBanner(a), 600 + idx * 900);
     });
 
+    const solveSeconds = Number(Math.max(0.4, (Date.now() - levelStartedAt) / 1000).toFixed(1));
+
     setTimeout(() => {
       state.modal = {
         type: 'victory',
@@ -1483,6 +1494,7 @@ function renderPlay() {
         streakBonus,
         winStreak: progress.winStreak || 0,
         stars,
+        solveSeconds,
         doubled: false,
         unlockedNextChapter
       };
@@ -1782,8 +1794,9 @@ function renderModal() {
   const m = state.modal;
 
   if (m.type === 'victory') {
-    const { lvl, iqGain, coinsGain, streakBonus = 0, winStreak = 0, stars, doubled, unlockedNextChapter } = m;
+    const { lvl, iqGain, coinsGain, streakBonus = 0, winStreak = 0, stars, solveSeconds = null, doubled, unlockedNextChapter } = m;
     const diffMeta = getLevelDiffMeta(lvl);
+    const isSpeedClear = typeof solveSeconds === 'number' && solveSeconds <= 8 && stars === 3;
     const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     const starsHtml = [1, 2, 3]
       .map(
@@ -1823,6 +1836,8 @@ function renderModal() {
           <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:6px 0;">
             <span class="coin-pill">+${coinsGain} 🪙</span>
             ${iqGain > 0 ? `<span class="iq-pill">+${iqGain} IQ • ${progress.iq}</span>` : ''}
+            ${typeof solveSeconds === 'number' ? `<span class="badge" style="background:#e0f2fe; color:#075985;">⏱ ${solveSeconds}s</span>` : ''}
+            ${isSpeedClear ? `<span class="badge" style="background:#dcfce7; color:#166534;">⚡ SPEED CLEAR!</span>` : ''}
             ${
               streakBonus > 0
                 ? `<span class="streak-pill">🔥 ${winStreak}x Streak +${streakBonus} 🪙</span>`
@@ -1871,7 +1886,7 @@ function renderModal() {
           () => {
             progress.coins += coinsGain;
             saveProgress(progress);
-            soundEngine.playVictory();
+            soundEngine.playCoin();
             m.coinsGain *= 2;
             m.doubled = true;
             state.modal = m;
