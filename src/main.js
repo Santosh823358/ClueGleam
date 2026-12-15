@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.7';
+const APP_VERSION = '1.0.8';
 import {
   DUEL_MISTAKE_PENALTY_MS,
   DUEL_SKIP_PENALTY_MS,
@@ -491,72 +491,92 @@ function renderHome() {
 
   appEl.innerHTML = `
     <div class="home-lobby-shell">
-      <div class="home-top-strip">
-        <div class="home-currency-row">
-          <span class="coin-pill">🪙 ${progress.coins}</span>
-          <button id="btn-hint-vault" class="btn btn-gold btn-sm">🔑 ${progress.hintsBalance}</button>
-          <button id="btn-shop" class="home-mini-btn" title="Store">🛒</button>
+      <div class="home-header-cluster">
+        <div class="home-top-strip">
+          <button id="home-profile-btn" class="home-hud-profile" title="Edit Name & Avatar">
+            ${renderAvatarHtml(progress.playerAvatar, 32)}
+            <div class="home-hud-profile-txt">
+              <span class="home-profile-name">${escapeHtml(progress.playerName || 'Player')}</span>
+              <span class="home-hud-sub">🧠 ${progress.iq} • 🏆 ${totalSolved}</span>
+            </div>
+          </button>
+
+          <div class="home-currency-row">
+            <span class="coin-pill">🪙 ${progress.coins}</span>
+            <button id="btn-hint-vault" class="btn btn-gold btn-sm">🔑 ${progress.hintsBalance}</button>
+            <button id="btn-shop" class="home-mini-btn" title="Store">🛒</button>
+            <button id="home-mode-btn" class="home-mini-btn" title="Switch Theme (${modeObj.label} → ${nextMode.label})">
+              ${modeObj.icon}
+            </button>
+          </div>
         </div>
 
-        <div class="home-mini-actions">
-          <button id="btn-daily-rewards" class="home-mini-btn" title="Daily Rewards">
-            🎁${rewardReady ? '<span class="notify-dot"></span>' : ''}
+        <div class="home-quick-rail">
+          <button id="btn-daily-rewards" class="home-rail-btn" title="Daily Rewards">
+            <span class="home-rail-ico">🎁</span>
+            <span>Daily</span>
+            ${rewardReady ? '<span class="notify-dot"></span>' : ''}
           </button>
-          <button id="btn-lucky-wheel" class="home-mini-btn" title="Lucky Spin">
-            🎡${spinReady ? '<span class="notify-dot"></span>' : ''}
+          <button id="btn-lucky-wheel" class="home-rail-btn" title="Lucky Spin">
+            <span class="home-rail-ico">🎡</span>
+            <span>Spin</span>
+            ${spinReady ? '<span class="notify-dot"></span>' : ''}
           </button>
-          <button id="btn-trophies" class="home-mini-btn" title="Trophies & Ranks">🏆</button>
-          <button id="home-mode-btn" class="home-mini-btn" title="Switch Theme (${modeObj.label} → ${nextMode.label})">
-            ${modeObj.icon}
+          <button id="btn-trophies" class="home-rail-btn" title="Trophies & Ranks">
+            <span class="home-rail-ico">🏆</span>
+            <span>Ranks</span>
+          </button>
+          <button id="home-ota-badge" class="home-rail-btn" title="Live OTA & Updates">
+            <span class="home-rail-ico">⚡</span>
+            <span>v${APP_VERSION}</span>
           </button>
         </div>
       </div>
 
       <div class="home-stage-center">
-        <div class="home-logo-badge">
-          <img src="./cluegleam-logo.png" alt="ClueGleam Logo" />
-        </div>
-        <h1 class="home-brand-title">ClueGleam</h1>
-
-        <button id="home-profile-btn" class="home-profile-pill" title="Edit Name & Avatar">
-          ${renderAvatarHtml(progress.playerAvatar, 28)}
-          <span class="home-profile-name">${escapeHtml(progress.playerName || 'Player')}</span>
-          <span>✏️</span>
-          <span style="opacity:0.45;">•</span>
-          <span>🧠 ${progress.iq}</span>
-          <span style="opacity:0.45;">•</span>
-          <span>🏆 ${totalSolved}</span>
-        </button>
-
-        <button id="btn-continue" class="btn btn-primary home-play-cta">
-          ▶ PLAY • Ch${playTarget.chapterId} No.${playTarget.levelInChapter}
-        </button>
-
-        <div class="home-mastery-chip">
-          <div class="home-mastery-meta">
-            <span>Ch${playTarget.chapterId} Mastery</span>
-            <span>${chSolved} / ${LEVELS_PER_CHAPTER} (${chPct}%)</span>
+        <div class="home-hero-emblem">
+          <div class="home-logo-badge">
+            <img src="./cluegleam-logo.png" alt="ClueGleam Logo" />
           </div>
-          <div class="progress-wrap" style="height:6px; margin-top:4px;">
-            <div class="progress-fill" style="width:${chPct}%"></div>
+          <div class="home-title-lockup">
+            <h1 class="home-brand-title">ClueGleam</h1>
+            <div class="home-tagline">Brain &amp; Clue Lab • 2,000+ Mind Traps</div>
+          </div>
+        </div>
+
+        <div class="home-play-deck">
+          <button id="btn-continue" class="btn btn-primary home-play-cta">
+            <span class="play-cta-main">▶ PLAY</span>
+            <span class="play-cta-level">Ch${playTarget.chapterId} • No.${playTarget.levelInChapter}</span>
+          </button>
+          <div class="home-deck-progress">
+            <div class="home-mastery-meta">
+              <span>Chapter ${playTarget.chapterId} Progress</span>
+              <span>${chSolved} / ${LEVELS_PER_CHAPTER} (${chPct}%)</span>
+            </div>
+            <div class="progress-wrap" style="height:6px; margin-top:4px;">
+              <div class="progress-fill" style="width:${chPct}%"></div>
+            </div>
           </div>
         </div>
 
         <div class="home-sub-cta-row">
-          <button id="btn-daily" class="btn btn-blue home-sub-pill">
-            📅 Daily IQ ${dailyDone ? '✓' : ''}
+          <button id="btn-daily" class="btn btn-blue home-mode-card">
+            <span class="mode-card-ico">📅</span>
+            <span class="mode-card-title">Daily IQ</span>
+            <span class="mode-card-sub">${dailyDone ? 'Solved ✓' : '+25 IQ'}</span>
           </button>
-          <button id="btn-duel" class="btn btn-duel home-sub-pill">
-            ⚔️ 1v1 Duel
+          <button id="btn-duel" class="btn btn-duel home-mode-card">
+            <span class="mode-card-ico">⚔️</span>
+            <span class="mode-card-title">1v1 Duel</span>
+            <span class="mode-card-sub">VS Friend</span>
           </button>
-          <button id="btn-infinity" class="btn btn-gold home-sub-pill">
-            ♾️ Infinity #${progress.infinityStage || 1}
+          <button id="btn-infinity" class="btn btn-gold home-mode-card">
+            <span class="mode-card-ico">♾️</span>
+            <span class="mode-card-title">Infinity #${progress.infinityStage || 1}</span>
+            <span class="mode-card-sub">Endless Run</span>
           </button>
         </div>
-
-        <button id="home-ota-badge" class="home-ota-chip" title="Tap for Live Updates">
-          ✨ v${APP_VERSION} • ${escapeHtml(state.manifest?.liveNotice || 'Easy → Master Brain Engine')}
-        </button>
       </div>
 
       <div class="home-credit-line">

@@ -99,7 +99,7 @@ body::before {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.08;
+  opacity: 0.04;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='38' cy='38' r='16'/%3E%3Cpath d='M50 50l14 14'/%3E%3Cpath d='M160 28c10 0 16 7 16 15 0 7-4 11-9 14v8h-14v-8c-5-3-9-7-9-14 0-8 6-15 16-15z'/%3E%3Cpath d='M155 72h10'/%3E%3Ctext x='24' y='158' font-family='sans-serif' font-weight='900' font-size='18' fill='%2364748b' stroke='none'%3E1+1=2%3C/text%3E%3Ctext x='158' y='168' font-family='sans-serif' font-weight='900' font-size='22' fill='%2364748b' stroke='none'%3E?!%3C/text%3E%3Cpath stroke-dasharray='5 5' d='M92 42c18-16 32 14 48-2M42 188c24-12 44 12 68-4M130 112c16 14-8 34 14 44'/%3E%3Cpolygon points='108,108 118,92 128,108'/%3E%3C/g%3E%3C/svg%3E");
 }
 
@@ -1789,10 +1789,11 @@ h3 {
   line-height: 1;
 }
 
-/* Single-Screen Native Home Lobby */
+/* Single-Screen Flagship Game Studio Lobby */
 .home-lobby-shell {
   min-height: 100dvh;
-  max-width: 560px;
+  width: 100%;
+  max-width: 680px;
   margin: 0 auto;
   padding: 12px 14px 86px;
   display: flex;
@@ -1801,12 +1802,89 @@ h3 {
   gap: 8px;
 }
 
+.home-header-cluster {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .home-top-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.home-hud-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 11px 4px 4px;
+  border-radius: 999px;
+  border: 2.5px solid var(--border-ink);
+  background: var(--card-solid);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--border-ink);
+  min-width: 0;
+  transition: transform 0.12s ease;
+}
+
+.home-hud-profile:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border-ink);
+}
+
+.home-hud-profile-txt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+  min-width: 0;
+}
+
+.home-hud-sub {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.home-quick-rail {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.home-rail-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 6px;
+  border-radius: 14px;
+  border: 2.5px solid var(--border-ink);
+  background: var(--card-solid);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--border-ink);
+  transition: transform 0.1s ease;
+}
+
+.home-rail-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border-ink);
+}
+
+.home-rail-ico {
+  font-size: 0.96rem;
+  line-height: 1;
 }
 
 .home-currency-row {
@@ -1864,8 +1942,29 @@ h3 {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 8px 6px;
-  gap: 10px;
+  padding: 4px 2px;
+  gap: 14px;
+}
+
+.home-hero-emblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-title-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.home-tagline {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: 0.02em;
 }
 
 .home-logo-badge {
@@ -1873,25 +1972,25 @@ h3 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px;
-  border-radius: 32px;
-  background: radial-gradient(circle, rgba(250, 204, 21, 0.45) 0%, rgba(56, 189, 248, 0.16) 58%, transparent 76%);
+  padding: 8px;
+  border-radius: 30px;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.36) 0%, rgba(56, 189, 248, 0.14) 60%, transparent 78%);
 }
 
 .home-logo-badge img {
-  width: 96px;
-  height: 96px;
+  width: 92px;
+  height: 92px;
   border-radius: 24px;
   border: 3.5px solid var(--border-ink);
-  box-shadow: 0 6px 0 var(--border-ink), 0 14px 28px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 6px 0 var(--border-ink), 0 14px 26px rgba(15, 23, 42, 0.22);
   display: block;
 }
 
 .home-brand-title {
   margin: 0;
-  font-size: clamp(2.15rem, 8vw, 2.75rem);
+  font-size: clamp(2.1rem, 7vw, 2.75rem);
   font-weight: 900;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   line-height: 1.05;
   color: var(--text);
   text-shadow: 3px 3px 0 var(--hero-title-shadow);
@@ -1911,30 +2010,78 @@ h3 {
   box-shadow: 0 3px 0 var(--border-ink);
 }
 
+.home-play-deck {
+  width: min(440px, 96vw);
+  background: var(--card-solid);
+  border: 3.5px solid var(--border-ink);
+  border-radius: 24px;
+  padding: 10px 10px 10px;
+  box-shadow: 0 7px 0 var(--border-ink), 0 16px 30px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .home-play-cta {
-  width: min(300px, 86vw);
-  font-size: 1.18rem;
-  padding: 14px 22px;
+  width: 100%;
+  padding: 13px 18px;
+  border-radius: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.24rem;
+}
+
+.play-cta-main {
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.play-cta-level {
+  background: rgba(5, 46, 22, 0.2);
+  border: 2px solid rgba(5, 46, 22, 0.28);
+  padding: 4px 12px;
   border-radius: 999px;
-  justify-content: center;
-  margin-top: 4px;
+  font-size: 0.86rem;
+  font-weight: 900;
+}
+
+.home-deck-progress {
+  padding: 0 4px 2px;
 }
 
 .home-sub-cta-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: min(344px, 94vw);
-  margin-top: 2px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  width: min(440px, 96vw);
 }
 
-.home-sub-pill {
-  flex: 1;
+.home-mode-card {
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  padding: 9px 6px;
-  font-size: 0.77rem;
-  border-radius: 999px;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 18px;
+  min-width: 0;
+}
+
+.mode-card-ico {
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.mode-card-title {
+  font-size: 0.82rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.mode-card-sub {
+  font-size: 0.66rem;
+  font-weight: 800;
+  opacity: 0.84;
   white-space: nowrap;
 }
 
@@ -2404,18 +2551,9 @@ h3 {
   box-sizing: border-box;
 }
 
-/* v1.0.2 Glossy Play CTA Sweep & Live OTA Chip */
+/* Clean glossy bevel without washing out label text */
 .home-play-cta::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -75%;
-  width: 50%;
-  height: 100%;
-  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.42), transparent);
-  transform: skewX(-20deg);
-  animation: ctaShine 3.4s ease-in-out infinite;
-  pointer-events: none;
+  display: none;
 }
 
 @keyframes ctaShine {
