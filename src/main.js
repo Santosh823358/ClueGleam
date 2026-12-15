@@ -11,7 +11,8 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.11';
+const APP_VERSION = '1.0.12';
+import { SVG_YOUTUBE_LOGO } from './art/svgArt.js';
 import {
   DUEL_MISTAKE_PENALTY_MS,
   DUEL_SKIP_PENALTY_MS,
@@ -735,7 +736,7 @@ function renderSettingsTab() {
           class="settings-row-btn"
           style="text-decoration:none; background:#fef2f2; color:#991b1b; border-color:#dc2626;"
         >
-          <span class="settings-row-left"><span class="settings-row-ico">📺</span> For more visit YouTube (@cluegleam)</span>
+          <span class="settings-row-left"><span class="settings-row-ico" style="display:inline-flex; align-items:center;">${SVG_YOUTUBE_LOGO}</span> For more visit YouTube (@cluegleam)</span>
           <span>↗</span>
         </a>
         <button id="set-tab-backup" class="settings-row-btn">

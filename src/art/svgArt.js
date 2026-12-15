@@ -365,4 +365,11 @@ export const SVG_DOG = `
   <path d="M35 49q5 5 10 0" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
 </svg>`;
 
+export const SVG_YOUTUBE_LOGO = `
+<svg viewBox="0 0 28 20" width="26" height="19" style="display:block; flex-shrink:0;" aria-hidden="true">
+  <rect x="0.5" y="0.5" width="27" height="19" rx="5.5" fill="#FF0000"/>
+  <polygon points="11,5.5 11,14.5 19,10" fill="#FFFFFF"/>
+</svg>`;
+
+
 

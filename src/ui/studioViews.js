@@ -6,6 +6,7 @@ import {
   getRankProgressInfo
 } from '../services/platform.js';
 import { getTodayDateKey } from '../cases/dailyChallenge.js';
+import { SVG_YOUTUBE_LOGO } from '../art/svgArt.js';
 
 export const DEMO_SHOWCASE = [
   {
@@ -526,9 +527,10 @@ export function renderAboutModalHtml(versionLabel = '1.0.0') {
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn-sm"
-            style="text-decoration:none; background:#fee2e2; color:#991b1b;"
+            style="text-decoration:none; background:#fee2e2; color:#991b1b; display:inline-flex; align-items:center; justify-content:center; gap:8px;"
           >
-            📺 For more visit YouTube (@cluegleam)
+            ${SVG_YOUTUBE_LOGO}
+            <span>For more visit YouTube (@cluegleam)</span>
           </a>
           <button id="about-privacy" class="btn btn-sm">📄 Privacy &amp; Security Policy</button>
           <button id="close-modal" class="btn btn-primary">Close</button>
