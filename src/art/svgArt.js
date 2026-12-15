@@ -321,3 +321,48 @@ export const SVG_GOLDFISH = `
   <path d="M56 35q4 3 8 0" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
 </svg>`;
 
+export function svgLedNode(on = false) {
+  const fill = on ? '#22c55e' : '#ef4444';
+  const hi = on ? '#bbf7d0' : '#fecaca';
+  return `
+  <svg viewBox="0 0 56 56" width="44" height="44">
+    <circle cx="28" cy="28" r="22" fill="#0f172a" stroke="#1e293b" stroke-width="3"/>
+    <circle cx="28" cy="28" r="16" fill="${fill}" stroke="#1e293b" stroke-width="2.5"/>
+    <path d="M19 22a11 11 0 0 1 13-6" fill="none" stroke="${hi}" stroke-width="3.2" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export const SVG_BOULDER = `
+<svg viewBox="0 0 120 100" width="110" height="92">
+  <polygon points="22,82 14,50 32,20 74,14 104,42 98,82" fill="#94a3b8" stroke="#1e293b" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="22,82 48,74 74,82 98,82 104,42 82,58" fill="#64748b" opacity="0.55"/>
+  <path d="M46 24l8 18-10 14 10 16" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M76 34l-10 14" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+</svg>`;
+
+export const SVG_EMERALD = `
+<svg viewBox="0 0 80 80" width="72" height="72" class="anim-pop-bob">
+  <polygon points="26,10 54,10 68,28 54,68 26,68 12,28" fill="#10b981" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="28,22 52,22 58,34 40,56 22,34" fill="#6ee7b7" stroke="#1e293b" stroke-width="2.5"/>
+</svg>`;
+
+export const SVG_ANT = `
+<svg viewBox="0 0 70 60" width="54" height="46">
+  <ellipse cx="18" cy="34" rx="9" ry="7" fill="#dc2626" stroke="#1e293b" stroke-width="2.8"/>
+  <circle cx="34" cy="30" r="7" fill="#b91c1c" stroke="#1e293b" stroke-width="2.8"/>
+  <circle cx="48" cy="27" r="7" fill="#dc2626" stroke="#1e293b" stroke-width="2.8"/>
+  <circle cx="51" cy="25" r="1.8" fill="#ffffff"/>
+  <path d="M52 21l7-8M47 21l4-9M28 36l-6 11M35 37v11M42 36l6 11" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+</svg>`;
+
+export const SVG_DOG = `
+<svg viewBox="0 0 80 70" width="66" height="58">
+  <ellipse cx="40" cy="40" rx="22" ry="18" fill="#fbbf24" stroke="#1e293b" stroke-width="3.5"/>
+  <ellipse cx="18" cy="34" rx="7" ry="13" fill="#b45309" stroke="#1e293b" stroke-width="3" transform="rotate(12 18 34)"/>
+  <ellipse cx="62" cy="34" rx="7" ry="13" fill="#b45309" stroke="#1e293b" stroke-width="3" transform="rotate(-12 62 34)"/>
+  <circle cx="33" cy="35" r="3" fill="#1e293b"/><circle cx="47" cy="35" r="3" fill="#1e293b"/>
+  <ellipse cx="40" cy="44" rx="5" ry="3.5" fill="#1e293b"/>
+  <path d="M35 49q5 5 10 0" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+</svg>`;
+
+

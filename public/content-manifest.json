@@ -1,6 +1,6 @@
 {
-  "version": "1.0.6",
-  "apkVersion": "1.0.6",
+  "version": "1.0.7",
+  "apkVersion": "1.0.7",
   "apkDownloadUrl": "https://santosh823358.github.io/OUTSMART/download.html",
   "directApkUrl": "https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json",
@@ -9,12 +9,12 @@
     "skipWaitAdSeconds": 4,
     "hintAdSeconds": 2
   },
-  "liveNotice": "Animated Cartoon Scenes & Search Labs!",
+  "liveNotice": "Easy → Master Brain Engine!",
   "releaseNotes": [
-    "Animated Cartoon Art across Ch1 Levels 1-20 (Rain, Ducks, Hammer, Owl, Robots!)",
-    "4 New Visual Search Engines: Flashlight Hunt, Scrub Reveal, Layer Peel & Potion Mix",
-    "1v1 Brain Duel Multiplayer (Pass & Play + WhatsApp Challenge Links)",
-    "28 Distinct Game Mechanics with Zero Repeats Nearby"
+    "True Easy → Medium → Hard → Mastermind Difficulty Scaling across all 2,000 Levels",
+    "3 New Logic Engines: Master Codebreaker (Bulls & Cows), 3x3 Sum Matrix & Rule Deduction",
+    "In-Game Difficulty Badges (Easy / Medium / Hard / Master) + Color Status Feedback",
+    "Upgraded Cartoon Vector Art across Node Matrix, Balance Scale, Boulder & Potion Lab"
   ],
   "bonusDailyBank": [
     {

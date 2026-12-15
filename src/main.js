@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
 import {
   DUEL_MISTAKE_PENALTY_MS,
   DUEL_SKIP_PENALTY_MS,
@@ -480,6 +480,8 @@ function renderHome() {
   const rewardReady = canClaimDailyReward(progress, todayKey);
   const spinReady = progress.lastSpinDate !== todayKey;
   const playTarget = getCurrentPlayTarget(progress);
+  const chSolved = getChapterSolvedCount(playTarget.chapterId);
+  const chPct = Math.round((chSolved / LEVELS_PER_CHAPTER) * 100);
   const modeIdx = Math.max(
     0,
     UI_MODES.findIndex((m) => m.id === progress.uiMode)
@@ -530,6 +532,16 @@ function renderHome() {
           ▶ PLAY • Ch${playTarget.chapterId} No.${playTarget.levelInChapter}
         </button>
 
+        <div class="home-mastery-chip">
+          <div class="home-mastery-meta">
+            <span>Ch${playTarget.chapterId} Mastery</span>
+            <span>${chSolved} / ${LEVELS_PER_CHAPTER} (${chPct}%)</span>
+          </div>
+          <div class="progress-wrap" style="height:6px; margin-top:4px;">
+            <div class="progress-fill" style="width:${chPct}%"></div>
+          </div>
+        </div>
+
         <div class="home-sub-cta-row">
           <button id="btn-daily" class="btn btn-blue home-sub-pill">
             📅 Daily IQ ${dailyDone ? '✓' : ''}
@@ -543,7 +555,7 @@ function renderHome() {
         </div>
 
         <button id="home-ota-badge" class="home-ota-chip" title="Tap for Live Updates">
-          ✨ v${APP_VERSION} • ${escapeHtml(state.manifest?.liveNotice || 'Smart 10s Skip & Live OTA')}
+          ✨ v${APP_VERSION} • ${escapeHtml(state.manifest?.liveNotice || 'Easy → Master Brain Engine')}
         </button>
       </div>
 
@@ -1098,8 +1110,21 @@ function renderPlayProfileInner() {
   )}</span><span class="play-online-dot"></span>`;
 }
 
+function getLevelDiffMeta(lvl) {
+  const raw = String(
+    lvl.difficultyLabel ||
+      lvl.difficulty ||
+      (lvl.isInfinity ? 'Master' : lvl.chapterId === 1 ? 'Easy' : lvl.chapterId === 2 ? 'Medium' : lvl.chapterId === 3 ? 'Hard' : 'Master')
+  ).toLowerCase();
+  if (raw.includes('master')) return { label: 'MASTER', cls: 'diff-master', ico: '🟣' };
+  if (raw.includes('hard')) return { label: 'HARD', cls: 'diff-hard', ico: '🟠' };
+  if (raw.includes('med')) return { label: 'MEDIUM', cls: 'diff-medium', ico: '🟡' };
+  return { label: 'EASY', cls: 'diff-easy', ico: '🟢' };
+}
+
 function renderPlay() {
   const lvl = state.activeLevel;
+  const diffMeta = getLevelDiffMeta(lvl);
   state.solvedShown = false;
   state.hintShown = false;
   state.levelMistakes = 0;
@@ -1176,7 +1201,8 @@ function renderPlay() {
               : ''
           }
           <div class="play-prompt-tag">
-            ${lvl.tag} • ${lvl.title}${!activeDuel && progress.winStreak >= 1 ? ` • 🔥 ${progress.winStreak}x Streak` : ''}
+            <span class="diff-pill ${diffMeta.cls}">${diffMeta.ico} ${diffMeta.label}</span>
+            <span>${lvl.tag} • ${lvl.title}${!activeDuel && progress.winStreak >= 1 ? ` • 🔥 ${progress.winStreak}x` : ''}</span>
           </div>
           <div class="play-prompt-question">${lvl.prompt}</div>
         </div>
@@ -1241,6 +1267,10 @@ function renderPlay() {
 
   const toast = (msg) => {
     toastBar.textContent = msg;
+    const isWarn = /^[❌🔐🧪🎨⚖️🐾😜🪨⚡🔥🚫]/u.test(msg) || /trap|wrong|oops|fail|reset/i.test(msg);
+    const isOk = /^[✓✔✨🎉🌟]/u.test(msg);
+    toastBar.classList.toggle('toast-warn', isWarn && !isOk);
+    toastBar.classList.toggle('toast-ok', isOk);
   };
 
   // Track mistakes cleanly when buzz plays
@@ -1733,6 +1763,7 @@ function renderModal() {
 
   if (m.type === 'victory') {
     const { lvl, iqGain, coinsGain, streakBonus = 0, winStreak = 0, stars, doubled, unlockedNextChapter } = m;
+    const diffMeta = getLevelDiffMeta(lvl);
     const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     const starsHtml = [1, 2, 3]
       .map(
@@ -1751,7 +1782,10 @@ function renderModal() {
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
-          <div class="badge" style="margin-bottom:6px;">🎉 CLUE SOLVED!</div>
+          <div style="display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <span class="badge">🎉 CLUE SOLVED!</span>
+            <span class="diff-pill ${diffMeta.cls}">${diffMeta.ico} ${diffMeta.label}</span>
+          </div>
           <div class="home-stage-pill" style="padding:3px 12px 3px 4px; margin-bottom:6px; font-size:0.78rem;">
             ${renderAvatarHtml(progress.playerAvatar, 22)}
             <span>Great job, ${escapeHtml(progress.playerName || 'Player')}!</span>

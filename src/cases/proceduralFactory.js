@@ -1,6 +1,20 @@
 import { makeDraggable } from '../utils/drag.js';
 import {
+  SVG_ANT,
+  SVG_BOULDER,
+  SVG_DOG,
+  SVG_ELEPHANT,
+  SVG_EMERALD,
+  SVG_MOUSE,
+  svgLedNode
+} from '../art/svgArt.js';
+import {
   EXTRA_ARCHETYPES,
+  makeDustScrub,
+  makeMagicSumGrid,
+  makeMasterCodebreaker,
+  makeNumberBridgeLogic,
+  makeReactionCatch,
   mulberry32,
   pick,
   randInt,
@@ -9,23 +23,36 @@ import {
 
 /**
  * Deterministic Procedural Puzzle Factory for ClueGleam.
- * Combines 24 completely distinct interactive puzzle engines with an
- * anti-repeat block-permuted scheduler so consecutive or nearby levels
- * never repeat the same game mechanic.
+ * Combines 31 completely distinct interactive puzzle engines scheduled progressively
+ * from Easy Foundations -> Investigation -> Advanced -> Mastermind Trials.
  */
 
 function getTier(chapterId, levelNum) {
-  // Returns difficulty 1 (easiest) .. 5 (hardest)
-  const base = chapterId; // 1..4
-  const progress = Math.floor((levelNum - 1) / 167); // 0, 1, 2
-  return Math.min(5, base + (progress > 0 ? 1 : 0));
+  // Progressive 1 (Easy) .. 5 (Mastermind) difficulty curve
+  if (chapterId === 1) {
+    return levelNum <= 180 ? 1 : 2;
+  }
+  if (chapterId === 2) {
+    return levelNum <= 250 ? 2 : 3;
+  }
+  if (chapterId === 3) {
+    return levelNum <= 250 ? 3 : 4;
+  }
+  return levelNum <= 200 ? 4 : 5;
+}
+
+export function getDifficultyLabel(tier) {
+  if (tier <= 1) return 'Easy';
+  if (tier === 2) return 'Medium';
+  if (tier === 3) return 'Hard';
+  return 'Master';
 }
 
 /**
  * 1. Lights-Out Matrix (Guaranteed solvable by reversing K random clicks)
  */
 export function makeLightsOut(rng, chapterId, levelNum, tier) {
-  const size = tier <= 1 ? 2 : 3;
+  const size = tier <= 1 ? 2 : tier >= 4 ? 4 : 3;
   const moves = tier <= 1 ? 2 : tier === 2 ? 3 : tier === 3 ? 4 : 5;
   const grid = Array.from({ length: size }, () => Array(size).fill(1));
   const solutionClicks = [];
@@ -61,18 +88,18 @@ export function makeLightsOut(rng, chapterId, levelNum, tier) {
   return {
     tag: 'Security Grid',
     title: `Node Matrix #${levelNum}`,
-    prompt: `Tapping a tile flips it and its neighbors. Turn all ${size * size} nodes Green!`,
+    prompt: `Tapping a node flips it and its neighbors. Turn all ${size * size} LEDs Green!`,
     hint: `Tap these coordinates (row,col) in any order: ${solutionClicks.join(', ')}`,
     winLine: `Matrix synced! Cleared in ${moves}-step logic.`,
     mount(ctx) {
       const { stage, sound, win } = ctx;
       const stateGrid = grid.map((r) => [...r]);
+      const cellPx = size === 2 ? 105 : size === 4 ? 66 : 82;
+      const btnH = size === 2 ? '96px' : size === 4 ? '62px' : '78px';
 
       stage.innerHTML = `
         <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;">
-          <div id="lo-grid" style="display:grid; grid-template-columns:repeat(${size}, ${
-        size === 2 ? 105 : 82
-      }px); gap:10px;"></div>
+          <div id="lo-grid" style="display:grid; grid-template-columns:repeat(${size}, ${cellPx}px); gap:8px;"></div>
         </div>
       `;
 
@@ -92,10 +119,10 @@ export function makeLightsOut(rng, chapterId, levelNum, tier) {
             if (!on) ok = false;
             const b = document.createElement('button');
             b.className = 'btn';
-            b.style.height = size === 2 ? '96px' : '78px';
-            b.style.fontSize = '1.45rem';
-            b.style.background = on ? '#4ade80' : '#fb7185';
-            b.textContent = on ? '🟢' : '🔴';
+            b.style.height = btnH;
+            b.style.padding = '4px';
+            b.style.background = on ? '#dcfce7' : '#ffe4e6';
+            b.innerHTML = svgLedNode(on);
             b.onclick = () => {
               sound.playTap();
               flipLocal(r, c);
@@ -119,7 +146,7 @@ export function makeLightsOut(rng, chapterId, levelNum, tier) {
  * 2. Balance Scale Deduction (Scales from 4 coins -> 12 coins)
  */
 export function makeBalanceScale(rng, chapterId, levelNum, tier) {
-  const count = tier <= 1 ? 4 : tier === 2 ? 6 : tier === 3 ? 8 : 10;
+  const count = tier <= 1 ? 4 : tier === 2 ? 6 : tier === 3 ? 8 : tier === 4 ? 10 : 12;
   const maxWeigh = count <= 4 ? 2 : count <= 9 ? 2 : 3;
   const fakeId = randInt(rng, 1, count);
 
@@ -809,10 +836,13 @@ function makeTreasureHunt(rng, chapterId, levelNum, tier) {
 }
 
 /**
- * 10. Lateral-Thinking Visual Tricks (7 distinct Brain-Out style mind traps)
+ * 10. Lateral-Thinking Visual Tricks (Scaled: simple visual traps in Tier 1-2, analytical traps in Tier 3-5)
  */
-function makeTrickTrap(rng, chapterId, levelNum) {
-  const variant = Math.floor((levelNum + chapterId * 3) % 7);
+function makeTrickTrap(rng, chapterId, levelNum, tier = 1) {
+  const variant =
+    tier >= 3
+      ? [0, 2, 4, 6][(levelNum + chapterId) % 4]
+      : Math.floor((levelNum + chapterId * 3) % 7);
 
   if (variant === 0) {
     // Stroop Ink Trap
@@ -867,20 +897,20 @@ function makeTrickTrap(rng, chapterId, levelNum) {
   }
 
   if (variant === 1) {
-    // Real-life size vs icon size trap
+    // Real-life size vs icon size trap with custom Cartoon Vector SVGs
     const animals = shuffle(rng, [
-      { name: 'Ant', icon: '🐜', sizePx: '3.6rem', realRank: 1 },
-      { name: 'Mouse', icon: '🐭', sizePx: '3.2rem', realRank: 2 },
-      { name: 'Dog', icon: '🐶', sizePx: '2.2rem', realRank: 3 },
-      { name: 'Elephant', icon: '🐘', sizePx: '1.35rem', realRank: 4 }
+      { name: 'Ant', svg: SVG_ANT, scale: 1.35, realRank: 1 },
+      { name: 'Mouse', svg: SVG_MOUSE, scale: 1.22, realRank: 2 },
+      { name: 'Dog', svg: SVG_DOG, scale: 0.92, realRank: 3 },
+      { name: 'Elephant', svg: SVG_ELEPHANT, scale: 0.56, realRank: 4 }
     ]);
 
     return {
       tag: 'Trick Question',
       title: `Biggest One? #${levelNum}`,
       prompt: 'Tap the animal that is BIGGEST in real life — look closely!',
-      hint: 'Ignore how huge the icons look! An Elephant is still the biggest in real life.',
-      winLine: 'Classic trick! Tiny icon, giant Elephant.',
+      hint: 'Ignore how huge the drawings look! An Elephant is still the biggest in real life.',
+      winLine: 'Classic trick! Tiny drawing, giant Elephant.',
       mount(ctx) {
         const { stage, sound, toast, win } = ctx;
         stage.innerHTML = `
@@ -893,7 +923,7 @@ function makeTrickTrap(rng, chapterId, levelNum) {
           const b = document.createElement('button');
           b.className = 'btn';
           b.style.height = '112px';
-          b.innerHTML = `<span style="font-size:${a.sizePx};">${a.icon}</span>`;
+          b.innerHTML = `<div style="transform:scale(${a.scale}); display:flex; align-items:center; justify-content:center;">${a.svg}</div>`;
           b.onclick = () => {
             if (a.realRank === 4) win();
             else {
@@ -1038,7 +1068,7 @@ function makeTrickTrap(rng, chapterId, levelNum) {
   }
 
   if (variant === 5) {
-    // Crack the Boulder (Multi-tap stamina puzzle)
+    // Crack the Boulder (Cartoon SVG Boulder -> Emerald)
     const need = 5 + (levelNum % 3);
     return {
       tag: 'Action Smash',
@@ -1052,7 +1082,7 @@ function makeTrickTrap(rng, chapterId, levelNum) {
         stage.innerHTML = `
           <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;">
             <div id="rock-hp" class="badge" style="font-size:0.95rem;">Cracks: 0 / ${need}</div>
-            <button id="rock-btn" class="btn" style="width:170px; height:150px; font-size:4.6rem; border-radius:28px; background:#e2e8f0;">🪨</button>
+            <button id="rock-btn" class="btn" style="width:176px; height:152px; border-radius:28px; background:#e2e8f0;">${SVG_BOULDER}</button>
           </div>
         `;
         const rock = stage.querySelector('#rock-btn');
@@ -1065,7 +1095,7 @@ function makeTrickTrap(rng, chapterId, levelNum) {
           rock.classList.add('shake');
           hp.textContent = `Cracks: ${Math.min(hits, need)} / ${need}`;
           if (hits >= need) {
-            rock.textContent = '💚';
+            rock.innerHTML = SVG_EMERALD;
             win();
           }
         };
@@ -1127,23 +1157,38 @@ const ARCHETYPES = [
   ...EXTRA_ARCHETYPES
 ];
 
+// Curated Easy -> Intermediate -> Advanced/Master pools (no trivial filler in Hard/Master)
+const EXCLUDED_FROM_EASY = new Set([makeMasterCodebreaker, makeMagicSumGrid, makeNumberBridgeLogic]);
+const EXCLUDED_FROM_ADVANCED = new Set([makeTreasureHunt, makeReactionCatch, makeDustScrub]);
+
+function getAllowedIndicesForTier(tier) {
+  return ARCHETYPES.map((fn, idx) => ({ fn, idx }))
+    .filter(({ fn }) => {
+      if (tier <= 1 && EXCLUDED_FROM_EASY.has(fn)) return false;
+      if (tier >= 3 && EXCLUDED_FROM_ADVANCED.has(fn)) return false;
+      return true;
+    })
+    .map(({ idx }) => idx);
+}
+
 const CHAPTER_SCHEDULES = new Map();
 
 function getScheduleFor(chapterId, neededLen) {
   const cached = CHAPTER_SCHEDULES.get(chapterId) || [];
   if (cached.length >= neededLen) return cached;
 
-  const total = ARCHETYPES.length; // 28 completely different mini-game mechanics
-  const minGap = 15; // Guarantees same mechanic NEVER repeats within 15 consecutive levels
   const arr = [...cached];
-  let blockIdx = Math.floor(arr.length / total);
+  const minGap = 15; // Guarantees same mechanic NEVER repeats within 15 consecutive levels
+  const targetLen = Math.max(500, neededLen);
+  let blockIdx = cached._blockIdx || 0;
 
-  while (arr.length < neededLen) {
-    const rng = mulberry32(chapterId * 99991 + blockIdx * 7919 + 17);
-    const block = shuffle(
-      rng,
-      Array.from({ length: total }, (_, i) => i)
-    );
+  while (arr.length < targetLen) {
+    const nextPos = arr.length + 1;
+    const tier = getTier(chapterId, nextPos);
+    const pool = getAllowedIndicesForTier(tier);
+    const rng = mulberry32(chapterId * 99991 + blockIdx * 7919 + tier * 313 + 17);
+    const block = shuffle(rng, pool);
+
     for (let pos = 0; pos < block.length; pos++) {
       const recent = new Set(arr.slice(-minGap));
       if (recent.has(block[pos])) {
@@ -1157,6 +1202,7 @@ function getScheduleFor(chapterId, neededLen) {
     blockIdx++;
   }
 
+  arr._blockIdx = blockIdx;
   CHAPTER_SCHEDULES.set(chapterId, arr);
   return arr;
 }
@@ -1178,6 +1224,8 @@ export function generateProceduralLevel(chapterId, levelInChapter, globalId) {
     chapterId,
     levelInChapter,
     archetypeIndex: archIndex,
+    difficultyTier: tier,
+    difficultyLabel: getDifficultyLabel(tier),
     ...puzzle
   };
 }

@@ -748,13 +748,36 @@ h3 {
 }
 
 .play-prompt-tag {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
   font-size: 0.72rem;
   font-weight: 900;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--muted);
 }
+
+.diff-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--border-ink);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #0f172a;
+  box-shadow: 0 1.5px 0 var(--border-ink);
+}
+
+.diff-pill.diff-easy { background: #bbf7d0; }
+.diff-pill.diff-medium { background: #fef08a; }
+.diff-pill.diff-hard { background: #fed7aa; }
+.diff-pill.diff-master { background: #e9d5ff; }
 
 .play-prompt-question {
   margin-top: 2px;
@@ -786,6 +809,19 @@ h3 {
   text-align: center;
   box-shadow: 0 2px 0 var(--border-ink);
   max-width: 540px;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.toast-whisper.toast-warn {
+  background: #fee2e2;
+  border-color: #b91c1c;
+  color: #991b1b;
+}
+
+.toast-whisper.toast-ok {
+  background: #dcfce7;
+  border-color: #15803d;
+  color: #166534;
 }
 
 .play-bottom-dock {
@@ -2388,19 +2424,38 @@ h3 {
 }
 
 .home-ota-chip {
-  display: inline-block;
-  max-width: min(324px, 88vw);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 94vw;
   background: var(--card-solid);
   border: 2px solid var(--border-ink);
   border-radius: 999px;
-  padding: 3px 11px;
+  padding: 4px 12px;
   font-family: inherit;
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 900;
   color: var(--text);
   box-shadow: 0 2px 0 var(--border-ink);
   cursor: pointer;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.home-mastery-chip {
+  width: min(300px, 86vw);
+  background: var(--card-solid);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
+  padding: 6px 12px;
+  box-shadow: 0 2.5px 0 var(--border-ink);
+}
+
+.home-mastery-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--text);
 }

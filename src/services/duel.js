@@ -13,7 +13,10 @@ import {
   makeFlashlightSearch,
   makeDustScrub,
   makeLayerPeel,
-  makeColorMixLab
+  makeColorMixLab,
+  makeMasterCodebreaker,
+  makeMagicSumGrid,
+  makeNumberBridgeLogic
 } from '../cases/extraMechanics.js';
 import {
   makeLightsOut,
@@ -29,6 +32,9 @@ export const DUEL_SKIP_PENALTY_MS = 15000;
 const DUEL_SALT = 'CLUEGLEAM-DUEL-2026';
 
 const DUEL_ENGINES = [
+  makeMasterCodebreaker,
+  makeMagicSumGrid,
+  makeNumberBridgeLogic,
   makeFlashlightSearch,
   makeDustScrub,
   makeLayerPeel,
@@ -83,8 +89,8 @@ export function generateDuelDeck(seed, difficulty = 'mixed') {
         : difficulty === 'medium'
           ? 2
           : difficulty === 'hard'
-            ? 3
-            : idx + 1;
+            ? 4
+            : Math.min(4, idx + 2);
     const roundSeed = mulberry32(cleanSeed * 7919 + (idx + 1) * 3571);
     const chapterNum = Math.min(4, tier);
     const puzzle = factory(roundSeed, chapterNum, idx + 1, tier);

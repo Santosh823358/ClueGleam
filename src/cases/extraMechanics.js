@@ -1417,19 +1417,103 @@ export function makeLayerPeel(rng, chapterId, levelNum) {
   };
 }
 
-/** 28. Animated Potion Color Mixing Lab (Pour 2 primary flasks to brew target potion!) */
-export function makeColorMixLab(rng, chapterId, levelNum) {
+/** 28. Animated Potion Color Mixing Lab (2-pour in Easy, 3-drop ratio alchemy in Hard/Master) */
+export function makeColorMixLab(rng, chapterId, levelNum, tier = 1) {
+  const isAdvanced = tier >= 3;
+  const flasks = [
+    { id: 'RED', hex: '#ef4444' },
+    { id: 'BLUE', hex: '#2563eb' },
+    { id: 'YELLOW', hex: '#facc15' }
+  ];
+
+  if (isAdvanced) {
+    const advRecipes = [
+      { name: 'TEAL', targetHex: '#0d9488', counts: { BLUE: 2, YELLOW: 1, RED: 0 }, formula: '2x BLUE + 1x YELLOW' },
+      { name: 'AMBER', targetHex: '#d97706', counts: { RED: 2, YELLOW: 1, BLUE: 0 }, formula: '2x RED + 1x YELLOW' },
+      { name: 'VIOLET', targetHex: '#7e22ce', counts: { BLUE: 2, RED: 1, YELLOW: 0 }, formula: '2x BLUE + 1x RED' },
+      { name: 'CRIMSON', targetHex: '#be123c', counts: { RED: 2, BLUE: 1, YELLOW: 0 }, formula: '2x RED + 1x BLUE' }
+    ];
+    const rec = advRecipes[(levelNum + chapterId) % advRecipes.length];
+    return {
+      tag: 'Master Alchemy',
+      title: `Ratio Brew ${rec.name} #${levelNum}`,
+      prompt: `Exact 3-drop formula for ${rec.name}: "${rec.formula}". Tap flasks in exact measure!`,
+      hint: `Count carefully: add ${rec.formula} (3 pours total).`,
+      winLine: `Precision brew! ${rec.formula} formed pure ${rec.name}.`,
+      mount(ctx) {
+        const { stage, sound, toast, win } = ctx;
+        let drops = [];
+
+        stage.innerHTML = `
+          <div style="position:absolute; inset:0; padding:14px 16px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center;">
+              <span class="badge">TARGET (${rec.formula})</span>
+              <span class="badge" style="background:${rec.targetHex}; color:#ffffff; padding:6px 14px;">${rec.name}</span>
+            </div>
+
+            <div style="width:136px; height:138px; border:5px solid #1e293b; border-top:none; border-radius:0 0 30px 30px; background:#f8fafc; position:relative; overflow:hidden; box-shadow:0 6px 0 #1e293b;">
+              <div id="mix-liq" style="position:absolute; left:0; right:0; bottom:0; height:0%; background:#cbd5e1; transition:height 0.3s ease, background 0.3s ease;"></div>
+              <div id="mix-lbl" style="position:relative; z-index:2; height:100%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:0.86rem;">0 / 3 Drops</div>
+            </div>
+
+            <div style="display:flex; gap:16px; align-items:center;">
+              ${flasks
+                .map(
+                  (f) => `<button class="btn flask-pick" data-c="${f.id}" style="background:transparent; border:none; box-shadow:none; padding:4px;">${svgPotion(f.hex, f.id)}</button>`
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+
+        const liq = stage.querySelector('#mix-liq');
+        const lbl = stage.querySelector('#mix-lbl');
+
+        stage.querySelectorAll('.flask-pick').forEach((b) => {
+          b.onclick = () => {
+            if (drops.length >= 3) return;
+            const col = b.dataset.c;
+            sound.playPop();
+            drops.push(col);
+            liq.style.height = `${drops.length * 30}%`;
+            liq.style.background = flasks.find((x) => x.id === col).hex;
+            lbl.textContent = `${drops.length} / 3 Drops`;
+
+            if (drops.length === 3) {
+              const tallies = { RED: 0, BLUE: 0, YELLOW: 0 };
+              drops.forEach((d) => tallies[d]++);
+              const match = ['RED', 'BLUE', 'YELLOW'].every((k) => tallies[k] === rec.counts[k]);
+              if (match) {
+                liq.style.background = rec.targetHex;
+                lbl.style.color = '#ffffff';
+                lbl.textContent = `${rec.name}!`;
+                sound.playSpark();
+                setTimeout(() => win(), 420);
+              } else {
+                liq.style.background = '#64748b';
+                lbl.textContent = 'Wrong Ratio';
+                sound.playBuzz();
+                toast(`🧪 Need exact ${rec.formula}! Beaker reset.`);
+                setTimeout(() => {
+                  drops = [];
+                  liq.style.height = '0%';
+                  lbl.style.color = '#1e293b';
+                  lbl.textContent = '0 / 3 Drops';
+                }, 520);
+              }
+            }
+          };
+        });
+      }
+    };
+  }
+
   const recipes = [
     { name: 'PURPLE', targetHex: '#9333ea', need: ['RED', 'BLUE'] },
     { name: 'GREEN', targetHex: '#16a34a', need: ['BLUE', 'YELLOW'] },
     { name: 'ORANGE', targetHex: '#f97316', need: ['RED', 'YELLOW'] }
   ];
   const rec = recipes[(levelNum + chapterId) % recipes.length];
-  const flasks = [
-    { id: 'RED', hex: '#ef4444' },
-    { id: 'BLUE', hex: '#2563eb' },
-    { id: 'YELLOW', hex: '#facc15' }
-  ];
 
   return {
     tag: 'Alchemy Mix',
@@ -1508,6 +1592,317 @@ export function makeColorMixLab(rng, chapterId, levelNum) {
   };
 }
 
+/** 29. Mastermind Codebreaker (Bulls & Cows deductive vault lock with verified unique answer!) */
+export function makeMasterCodebreaker(rng, chapterId, levelNum, tier = 3) {
+  const len = tier >= 4 ? 4 : 3;
+  const digitPool = shuffle(rng, ['1', '2', '3', '4', '5', '6', '7', '8', '9']).slice(0, len + 3);
+  const secret = digitPool.slice(0, len);
+
+  const scoreGuess = (guess, ans) => {
+    let bulls = 0;
+    let cows = 0;
+    for (let i = 0; i < ans.length; i++) {
+      if (guess[i] === ans[i]) bulls++;
+      else if (ans.includes(guess[i])) cows++;
+    }
+    return { bulls, cows };
+  };
+
+  // Build clue probes that expose position/membership unambiguously without contradictions
+  const clues = [];
+  if (len === 3) {
+    const decoyA = digitPool[3];
+    const decoyB = digitPool[4];
+    const g1 = [secret[0], decoyA, decoyB];
+    const g2 = [decoyA, secret[2], decoyB];
+    const g3 = [secret[2], secret[1], decoyB];
+    const g4 = [decoyB, secret[0], secret[1]];
+    [g1, g2, g3, g4].forEach((g) => clues.push({ guess: g, ...scoreGuess(g, secret) }));
+  } else {
+    const decoyA = digitPool[4];
+    const decoyB = digitPool[5];
+    const g1 = [secret[0], decoyA, decoyB, secret[3]];
+    const g2 = [decoyA, secret[1], secret[2], decoyB];
+    const g3 = [secret[2], secret[0], decoyB, secret[1]];
+    const g4 = [decoyB, decoyA, secret[3], secret[2]];
+    const g5 = [secret[3], secret[2], secret[1], secret[0]];
+    [g1, g2, g3, g4, g5].forEach((g) => clues.push({ guess: g, ...scoreGuess(g, secret) }));
+  }
+  const secretStr = secret.join('');
+
+  return {
+    tag: 'Master Codebreaker',
+    title: `Crack ${len}-Digit PIN #${levelNum}`,
+    prompt: `Use the test-probe clues below to deduce the unique ${len}-digit Vault Code!`,
+    hint: `Match the 🟢 Exact Spot and 🟡 Wrong Spot clues digit by digit → Code is ${secretStr}.`,
+    winLine: `Master deduction! Cracked ${secretStr} from pure clue logic.`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      let code = '';
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:12px 14px; display:flex; gap:12px; align-items:stretch;">
+          <div style="flex:1.15; display:flex; flex-direction:column; gap:6px; justify-content:center;">
+            <div style="font-size:0.74rem; font-weight:900; color:#475569; text-align:center;">PROBE LOG (NO REPEATS)</div>
+            ${clues
+              .map(
+                (cl) => `
+              <div style="display:flex; align-items:center; justify-content:space-between; background:#ffffff; border:2.5px solid #1e293b; border-radius:12px; padding:6px 10px; box-shadow:0 2px 0 #1e293b;">
+                <span style="font-weight:900; font-size:1rem; letter-spacing:4px; color:#0f172a;">${cl.guess.join('')}</span>
+                <span style="font-size:0.74rem; font-weight:900; display:flex; gap:6px;">
+                  <span style="background:#dcfce7; color:#166534; padding:2px 6px; border-radius:8px;">🟢 ${cl.bulls}</span>
+                  <span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:8px;">🟡 ${cl.cows}</span>
+                </span>
+              </div>`
+              )
+              .join('')}
+            <div style="font-size:0.68rem; font-weight:800; color:#64748b; text-align:center;">🟢 Right Spot • 🟡 Wrong Spot</div>
+          </div>
+
+          <div style="flex:0.95; background:#e2e8f0; border:3.5px solid #1e293b; border-radius:18px; padding:10px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 4px 0 #1e293b;">
+            <div id="cb-disp" style="background:#0f172a; color:#38bdf8; border:2.5px solid #1e293b; border-radius:10px; padding:7px; text-align:center; font-weight:900; font-size:1.3rem; letter-spacing:5px;">${'-'.repeat(len)}</div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-top:6px;">
+              ${[...digitPool.slice(0, 6)]
+                .sort()
+                .concat(['C', '✓'])
+                .map(
+                  (d) => `<button class="safe-key cb-key" data-k="${d}" style="padding:7px 2px; font-size:0.92rem; ${
+                    d === '✓' ? 'grid-column:span 2; background:#4ade80;' : d === 'C' ? 'background:#fecaca;' : ''
+                  }">${d}</button>`
+                )
+                .join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const disp = stage.querySelector('#cb-disp');
+      stage.querySelectorAll('.cb-key').forEach((btn) => {
+        btn.onclick = () => {
+          const k = btn.dataset.k;
+          sound.playTap();
+          if (k === 'C') code = '';
+          else if (k === '✓') {
+            if (code === secretStr) {
+              win();
+              return;
+            }
+            sound.playBuzz();
+            toast('🔐 Check 🟢 Exact vs 🟡 Misplaced digits across every probe row!');
+            code = '';
+          } else if (code.length < len && !code.includes(k)) {
+            code += k;
+          }
+          disp.textContent = code.padEnd(len, '-');
+        };
+      });
+    }
+  };
+}
+
+/** 30. 3x3 Magic Sum Matrix Deduction (Every row AND column must sum to Target!) */
+export function makeMagicSumGrid(rng, chapterId, levelNum, tier = 3) {
+  const offset = randInt(rng, 0, 5);
+  const baseMagic = [
+    [8, 1, 6],
+    [3, 5, 7],
+    [4, 9, 2]
+  ];
+  // Rotate/transpose randomly so layouts feel fresh
+  const mirror = (levelNum + chapterId) % 2 === 1;
+  const fullGrid = baseMagic.map((r) => (mirror ? [...r].reverse() : [...r]).map((v) => v + offset));
+  const targetSum = 15 + offset * 3;
+  const blankCount = tier <= 2 ? 3 : tier === 3 ? 4 : 5;
+  const coords = shuffle(
+    rng,
+    [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => [r, c]))
+  ).slice(0, blankCount);
+  const blankSet = new Set(coords.map(([r, c]) => `${r}-${c}`));
+  const bankTiles = shuffle(
+    rng,
+    coords.map(([r, c]) => fullGrid[r][c])
+  );
+
+  return {
+    tag: 'Sum Matrix',
+    title: `Target Sum ${targetSum} #${levelNum}`,
+    prompt: `Place missing numbers so EVERY row and column adds up to exact ${targetSum}!`,
+    hint: `Check incomplete rows/cols first: solve one line that has 2 numbers filled! (Missing tiles fit one exact arrangement.)`,
+    winLine: `Balanced to perfection! Every row & column equals ${targetSum}.`,
+    mount(ctx) {
+      const { stage, sound, win } = ctx;
+      const board = fullGrid.map((r, ri) => r.map((v, ci) => (blankSet.has(`${ri}-${ci}`) ? null : v)));
+      let pool = [...bankTiles];
+      let pickedTileIdx = null;
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:12px 16px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="badge">TARGET ROW &amp; COL SUM:</span>
+            <span class="badge" style="background:#bae6fd;">${targetSum}</span>
+          </div>
+          <div id="ms-grid" style="display:grid; grid-template-columns:repeat(3,64px); gap:8px;"></div>
+          <div id="ms-bank" style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;"></div>
+        </div>
+      `;
+
+      const gridEl = stage.querySelector('#ms-grid');
+      const bankEl = stage.querySelector('#ms-bank');
+
+      const checkSolved = () => {
+        for (let i = 0; i < 3; i++) {
+          const rSum = board[i][0] + board[i][1] + board[i][2];
+          const cSum = board[0][i] + board[1][i] + board[2][i];
+          if (board[i].some((v) => v === null) || rSum !== targetSum || cSum !== targetSum) return false;
+        }
+        return true;
+      };
+
+      const render = () => {
+        gridEl.innerHTML = '';
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const locked = !blankSet.has(`${r}-${c}`);
+            const val = board[r][c];
+            const rowReady = board[r].every((v) => v !== null) && board[r][0] + board[r][1] + board[r][2] === targetSum;
+            const colReady =
+              [0, 1, 2].every((rr) => board[rr][c] !== null) && board[0][c] + board[1][c] + board[2][c] === targetSum;
+            const cell = document.createElement('button');
+            cell.className = 'btn';
+            cell.style.cssText = `height:58px; padding:0; font-size:1.25rem; font-weight:900; ${
+              locked
+                ? 'background:#e2e8f0; color:#0f172a; cursor:default;'
+                : val !== null
+                  ? `background:${rowReady || colReady ? '#bbf7d0' : '#fef08a'};`
+                  : 'background:#ffffff; border-style:dashed;'
+            }`;
+            cell.textContent = val !== null ? String(val) : '?';
+            if (!locked) {
+              cell.onclick = () => {
+                sound.playTap();
+                if (val !== null) {
+                  pool.push(val);
+                  board[r][c] = null;
+                  pickedTileIdx = null;
+                } else if (pickedTileIdx !== null && pool[pickedTileIdx] !== undefined) {
+                  board[r][c] = pool[pickedTileIdx];
+                  pool.splice(pickedTileIdx, 1);
+                  pickedTileIdx = null;
+                } else if (pool.length === 1) {
+                  board[r][c] = pool.pop();
+                }
+                render();
+                if (checkSolved()) win();
+              };
+            }
+            gridEl.appendChild(cell);
+          }
+        }
+
+        bankEl.innerHTML = '';
+        pool.forEach((v, idx) => {
+          const b = document.createElement('button');
+          b.className = `btn btn-sm ${pickedTileIdx === idx ? 'btn-blue' : 'btn-gold'}`;
+          b.style.minWidth = '48px';
+          b.textContent = String(v);
+          b.onclick = () => {
+            sound.playTap();
+            pickedTileIdx = pickedTileIdx === idx ? null : idx;
+            render();
+          };
+          bankEl.appendChild(b);
+        });
+      };
+
+      render();
+    }
+  };
+}
+
+/** 31. Dual-Step Operator & Growth Rule Deduction (Find hidden rule from 3 examples!) */
+export function makeNumberBridgeLogic(rng, chapterId, levelNum, tier = 2) {
+  const rules = [
+    {
+      fn: (a, b) => a * b + a,
+      explain: (a, b) => `(${a} × ${b}) + ${a}`,
+      pairs: [
+        [2, 3],
+        [4, 5],
+        [3, 7],
+        [5, 6 + (levelNum % 3)]
+      ]
+    },
+    {
+      fn: (a, b) => (a + b) * 2 - a,
+      explain: (a, b) => `(${a} + ${b}) × 2 − ${a}`,
+      pairs: [
+        [3, 4],
+        [5, 2],
+        [4, 6],
+        [6, 3 + (levelNum % 4)]
+      ]
+    },
+    {
+      fn: (a, b) => a * a + b,
+      explain: (a, b) => `${a}² + ${b}`,
+      pairs: [
+        [2, 5],
+        [3, 4],
+        [4, 2],
+        [5, 3 + (tier % 3)]
+      ]
+    }
+  ];
+  const rule = rules[(levelNum + chapterId + tier) % rules.length];
+  const examples = rule.pairs.slice(0, 3).map(([a, b]) => `${a} ★ ${b} = ${rule.fn(a, b)}`);
+  const [qa, qb] = rule.pairs[3];
+  const ans = rule.fn(qa, qb);
+  const decoys = new Set([ans + 3, ans - 2, qa * qb, (qa + qb) * 2]);
+  decoys.delete(ans);
+  const opts = shuffle(rng, [ans, ...[...decoys].slice(0, 3)]);
+
+  return {
+    tag: 'Rule Deduction',
+    title: `Crack the ★ Law #${levelNum}`,
+    prompt: `Every line obeys one hidden mathematical rule for ★. Solve: ${qa} ★ ${qb} = ?`,
+    hint: `Test two-step arithmetic: rule is ${rule.explain('A', 'B')} → ${qa} ★ ${qb} = ${ans}.`,
+    winLine: `Genius pattern crack! ${rule.explain(qa, qb)} = ${ans}.`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:14px 20px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;">
+          <div style="width:100%; max-width:340px; display:flex; flex-direction:column; gap:7px;">
+            ${examples
+              .map(
+                (ex) => `<div style="background:#ffffff; border:3px solid #1e293b; border-radius:14px; padding:7px 14px; text-align:center; font-weight:900; font-size:1.05rem; box-shadow:0 3px 0 #1e293b;">${ex}</div>`
+              )
+              .join('')}
+            <div style="background:#fef08a; border:3.5px solid #1e293b; border-radius:14px; padding:9px 14px; text-align:center; font-weight:900; font-size:1.18rem; box-shadow:0 4px 0 #1e293b;">
+              ${qa} ★ ${qb} = ?
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:100%; max-width:360px;">
+            ${opts
+              .map((o) => `<button class="btn btn-blue rb-opt" data-v="${o}" style="height:54px; font-size:1.15rem;">${o}</button>`)
+              .join('')}
+          </div>
+        </div>
+      `;
+
+      stage.querySelectorAll('.rb-opt').forEach((b) => {
+        b.onclick = () => {
+          if (Number(b.dataset.v) === ans) win();
+          else {
+            sound.playBuzz();
+            toast('🧮 Check if all 3 examples above obey the formula you tested!');
+          }
+        };
+      });
+    }
+  };
+}
+
 export const EXTRA_ARCHETYPES = [
   makeWordCipher,
   makeSlidePuzzle,
@@ -1526,5 +1921,8 @@ export const EXTRA_ARCHETYPES = [
   makeFlashlightSearch,
   makeDustScrub,
   makeLayerPeel,
-  makeColorMixLab
+  makeColorMixLab,
+  makeMasterCodebreaker,
+  makeMagicSumGrid,
+  makeNumberBridgeLogic
 ];
