@@ -11,8 +11,8 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.12';
-import { SVG_YOUTUBE_LOGO } from './art/svgArt.js';
+const APP_VERSION = '1.0.13';
+import { SVG_YOUTUBE_LOGO, svgBossCrown } from './art/svgArt.js';
 import {
   DUEL_MISTAKE_PENALTY_MS,
   DUEL_SKIP_PENALTY_MS,
@@ -1058,20 +1058,35 @@ function renderChapterBrowser() {
           const key = getLevelKey(ch.id, num);
           const val = progress.completed[key];
           const done = Boolean(val);
-          const stars = typeof val === 'number' ? '★'.repeat(val) : done ? '★★★' : '';
+          const starCount = typeof val === 'number' ? val : done ? 3 : 0;
+          const isBoss = num % 50 === 0;
           const open = isLevelUnlocked(progress, ch.id, num);
           const isCurrent = open && !done && num === currentOpenLvl;
+          const tileStarsHtml = done
+            ? `<span class="tile-stars-row" aria-label="${starCount} of 3 stars">${[1, 2, 3]
+                .map((n) => `<span class="${n <= starCount ? 'tile-star-on' : 'tile-star-dim'}">★</span>`)
+                .join('')}</span>`
+            : isBoss
+              ? `<span class="tile-boss-crown" title="Boss Stage (+35 Coins Bonus)">${svgBossCrown(20)}</span>`
+              : '';
+          const statusTag = done
+            ? '<span class="tile-status-chip solved">✓ CLEAR</span>'
+            : isCurrent
+              ? `<span class="tile-status-chip play">${isBoss ? '👑 BOSS' : '▶ PLAY'}</span>`
+              : open
+                ? `<span class="tile-status-chip open">${isBoss ? '👑 BOSS' : 'OPEN'}</span>`
+                : `<span class="tile-status-chip locked">${isBoss ? '👑 🔒' : '🔒'}</span>`;
           return `
             <button class="chunky-tile ${done ? 'done' : ''} ${!open ? 'locked' : ''} ${
-              isCurrent ? 'current-tile-pulse' : ''
-            }" data-n="${num}">
-              <div style="width:100%; display:flex; justify-content:space-between; align-items:flex-start;">
+              isBoss ? 'boss-tile' : ''
+            } ${isCurrent ? 'current-tile-pulse' : ''}" data-n="${num}">
+              <div style="width:100%; display:flex; justify-content:space-between; align-items:flex-start; gap:4px;">
                 <span class="chunky-tile-num">${labelNum}</span>
-                ${stars ? `<span style="font-size:0.72rem; color:#ca8a04;">${stars}</span>` : ''}
+                ${tileStarsHtml}
               </div>
-              <span class="chunky-tile-status">
-                ${done ? '✅' : isCurrent ? '❓' : open ? '▶' : '🔒'}
-              </span>
+              <div style="width:100%; display:flex; justify-content:flex-end; align-items:flex-end;">
+                ${statusTag}
+              </div>
             </button>
           `;
         }).join('')}
@@ -1185,6 +1200,15 @@ function renderPlay() {
 
   const showNavControls = !lvl.isDaily && !lvl.isDemo && !lvl.isDuel;
   const isCampaignLevel = showNavControls && !lvl.isInfinity;
+  const isBossStage = isCampaignLevel && lvl.levelInChapter % 50 === 0;
+  const getProjectedStars = () =>
+    state.levelMistakes === 0 && !state.hintShown ? 3 : state.levelMistakes <= 2 ? 2 : 1;
+  const renderPaceStarsMarkup = (s) =>
+    [1, 2, 3].map((n) => `<span class="pace-star ${n <= s ? 'on' : 'dim'}">★</span>`).join('');
+  const syncPaceHud = () => {
+    const el = document.getElementById('live-pace-stars');
+    if (el) el.innerHTML = renderPaceStarsMarkup(getProjectedStars());
+  };
   const prevRef = isCampaignLevel ? getPrevLevelRef(lvl.chapterId, lvl.levelInChapter) : null;
   const nextRef = isCampaignLevel ? getNextLevelRef(lvl.chapterId, lvl.levelInChapter) : null;
   const hasPrevInf = Boolean(lvl.isInfinity && lvl.stageNum > 1);
@@ -1243,6 +1267,16 @@ function renderPlay() {
           }
           <div class="play-prompt-tag">
             <span class="diff-pill ${diffMeta.cls}">${diffMeta.ico} ${diffMeta.label}</span>
+            ${
+              isBossStage
+                ? `<span class="boss-stage-pill">${svgBossCrown(15)} BOSS STAGE</span>`
+                : ''
+            }
+            ${
+              !lvl.isDuel && !lvl.isDemo
+                ? `<span id="live-pace-stars" class="pace-stars-pill" title="0 mistakes & no hint = 3 Stars">${renderPaceStarsMarkup(3)}</span>`
+                : ''
+            }
             <span>${lvl.tag} • ${lvl.title}${!activeDuel && progress.winStreak >= 1 ? ` • 🔥 ${progress.winStreak}x` : ''}</span>
           </div>
           <div class="play-prompt-question">${lvl.prompt}</div>
@@ -1325,6 +1359,7 @@ function renderPlay() {
     playVictory: () => soundEngine.playVictory(),
     playBuzz: () => {
       state.levelMistakes++;
+      syncPaceHud();
       if (duelPlayer) {
         duelPlayer.mistakes++;
         const missEl = document.getElementById('duel-miss');
@@ -1436,6 +1471,7 @@ function renderPlay() {
 
     let iqGain = 0;
     let coinsGain = 15;
+    let bossBonus = 0;
     let unlockedNextChapter = null;
 
     if (lvl.isDemo) {
@@ -1471,6 +1507,9 @@ function renderPlay() {
       const res = advanceCampaignClear(progress, lvl.chapterId, lvl.levelInChapter, stars, false);
       iqGain = res.iqGain;
       coinsGain = res.coinsGain;
+      if (isBossStage) {
+        bossBonus = 35;
+      }
       unlockedNextChapter = res.unlockedNextChapter;
     }
 
@@ -1487,8 +1526,18 @@ function renderPlay() {
       }
     }
 
-    progress.coins += coinsGain + streakBonus;
+    const totalCoinsWon = coinsGain + streakBonus + bossBonus;
+    progress.coins += totalCoinsWon;
     saveProgress(progress);
+
+    const sf = document.getElementById('stage-frame');
+    if (sf) {
+      sf.classList.add('stage-win-flash');
+      const pop = document.createElement('div');
+      pop.className = 'float-reward-pop';
+      pop.innerHTML = `${isBossStage ? '👑 BOSS CLEAR! ' : ''}+${totalCoinsWon} 🪙${iqGain > 0 ? ` • +${iqGain} IQ` : ''}`;
+      sf.appendChild(pop);
+    }
 
     const unlockedAchs = checkNewAchievements(progress);
     unlockedAchs.forEach((a, idx) => {
@@ -1502,8 +1551,10 @@ function renderPlay() {
         type: 'victory',
         lvl,
         iqGain,
-        coinsGain: coinsGain + streakBonus,
+        coinsGain: totalCoinsWon,
         streakBonus,
+        bossBonus,
+        isBossStage,
         winStreak: progress.winStreak || 0,
         stars,
         solveSeconds,
@@ -1713,6 +1764,7 @@ function renderPlay() {
     if (state.hintShown) return;
     const showHint = () => {
       state.hintShown = true;
+      syncPaceHud();
       unlockSkipNow();
       soundEngine.playHint();
       document.getElementById('hint-slot').innerHTML = `<div class="hint-banner">💡 ${lvl.hint}</div>`;
@@ -1806,7 +1858,19 @@ function renderModal() {
   const m = state.modal;
 
   if (m.type === 'victory') {
-    const { lvl, iqGain, coinsGain, streakBonus = 0, winStreak = 0, stars, solveSeconds = null, doubled, unlockedNextChapter } = m;
+    const {
+      lvl,
+      iqGain,
+      coinsGain,
+      streakBonus = 0,
+      bossBonus = 0,
+      isBossStage = false,
+      winStreak = 0,
+      stars,
+      solveSeconds = null,
+      doubled,
+      unlockedNextChapter
+    } = m;
     const diffMeta = getLevelDiffMeta(lvl);
     const isSpeedClear = typeof solveSeconds === 'number' && solveSeconds <= 8 && stars === 3;
     const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
@@ -1828,9 +1892,14 @@ function renderModal() {
       <div class="modal-backdrop">
         <div class="modal-card">
           <div style="display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-            <span class="badge">🎉 CLUE SOLVED!</span>
+            <span class="badge">${isBossStage ? '👑 BOSS DEFEATED!' : '🎉 CLUE SOLVED!'}</span>
             <span class="diff-pill ${diffMeta.cls}">${diffMeta.ico} ${diffMeta.label}</span>
           </div>
+          ${
+            bossBonus > 0
+              ? `<div class="boss-stage-pill" style="margin:0 auto 6px;">${svgBossCrown(15)} BOSS CLEAR BONUS +${bossBonus} 🪙</div>`
+              : ''
+          }
           <div class="home-stage-pill" style="padding:3px 12px 3px 4px; margin-bottom:6px; font-size:0.78rem;">
             ${renderAvatarHtml(progress.playerAvatar, 22)}
             <span>Great job, ${escapeHtml(progress.playerName || 'Player')}!</span>

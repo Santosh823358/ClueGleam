@@ -371,5 +371,88 @@ export const SVG_YOUTUBE_LOGO = `
   <polygon points="11,5.5 11,14.5 19,10" fill="#FFFFFF"/>
 </svg>`;
 
+export function svgGoldCoin(label, variant = 'default', size = 44) {
+  const palette = {
+    L: { outer: '#0ea5e9', inner: '#7dd3fc', rim: '#0369a1', ink: '#0f172a' },
+    R: { outer: '#8b5cf6', inner: '#c4b5fd', rim: '#5b21b6', ink: '#0f172a' },
+    pick: { outer: '#f43f5e', inner: '#fda4af', rim: '#be123c', ink: '#ffffff' },
+    default: { outer: '#f59e0b', inner: '#fde047', rim: '#b45309', ink: '#78350f' }
+  }[variant] || { outer: '#f59e0b', inner: '#fde047', rim: '#b45309', ink: '#78350f' };
+
+  return `
+  <svg viewBox="0 0 56 56" width="${size}" height="${size}" style="display:block; pointer-events:none;">
+    <circle cx="28" cy="28" r="24" fill="${palette.outer}" stroke="#1e293b" stroke-width="3.5"/>
+    <circle cx="28" cy="28" r="18.5" fill="${palette.inner}" stroke="${palette.rim}" stroke-width="2.2" stroke-dasharray="4 2"/>
+    <path d="M16 20a14 14 0 0 1 18-6" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="28" y="33.5" text-anchor="middle" font-size="14" font-weight="900" font-family="Nunito, Segoe UI, sans-serif" fill="${palette.ink}">${label}</text>
+  </svg>`;
+}
+
+export function svgBossCrown(size = 24) {
+  return `
+  <svg viewBox="0 0 36 30" width="${size}" height="${Math.round(size * 0.83)}" style="display:inline-block; vertical-align:middle; flex-shrink:0;" aria-hidden="true">
+    <path d="M4 23L2 9l9 6 7-11 7 11 9-6-2 14z" fill="#fbbf24" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>
+    <rect x="4" y="22" width="28" height="5" rx="2.2" fill="#f59e0b" stroke="#1e293b" stroke-width="2.4"/>
+    <circle cx="18" cy="5" r="2.2" fill="#ef4444" stroke="#1e293b" stroke-width="1.4"/>
+    <circle cx="9" cy="17" r="1.8" fill="#38bdf8"/>
+    <circle cx="18" cy="16" r="2.1" fill="#ef4444"/>
+    <circle cx="27" cy="17" r="1.8" fill="#10b981"/>
+  </svg>`;
+}
+
+export const SVG_CRATE = `
+<svg viewBox="0 0 80 80" width="66" height="66" style="pointer-events:none;">
+  <rect x="10" y="10" width="60" height="60" rx="10" fill="#d97706" stroke="#1e293b" stroke-width="3.5"/>
+  <rect x="18" y="18" width="44" height="44" rx="5" fill="#f59e0b" stroke="#1e293b" stroke-width="2.5"/>
+  <line x1="18" y1="18" x2="62" y2="62" stroke="#92400e" stroke-width="4"/>
+  <line x1="62" y1="18" x2="18" y2="62" stroke="#92400e" stroke-width="4"/>
+</svg>`;
+
+export const SVG_TV_PROP = `
+<svg viewBox="0 0 80 76" width="68" height="64" style="pointer-events:none;">
+  <line x1="30" y1="16" x2="20" y2="6" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+  <line x1="50" y1="16" x2="60" y2="6" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+  <rect x="10" y="16" width="60" height="46" rx="10" fill="#475569" stroke="#1e293b" stroke-width="3.5"/>
+  <rect x="17" y="23" width="36" height="32" rx="6" fill="#bae6fd" stroke="#1e293b" stroke-width="2.5"/>
+  <circle cx="61" cy="31" r="3.5" fill="#fbbf24" stroke="#1e293b" stroke-width="1.8"/>
+  <circle cx="61" cy="43" r="3.5" fill="#94a3b8" stroke="#1e293b" stroke-width="1.8"/>
+</svg>`;
+
+export const SVG_SUITCASE = `
+<svg viewBox="0 0 80 72" width="66" height="60" style="pointer-events:none;">
+  <path d="M29 20v-6c0-4 5-7 11-7s11 3 11 7v6" fill="none" stroke="#1e293b" stroke-width="4"/>
+  <rect x="12" y="20" width="56" height="42" rx="10" fill="#0ea5e9" stroke="#1e293b" stroke-width="3.5"/>
+  <line x1="25" y1="20" x2="25" y2="62" stroke="#1e293b" stroke-width="3"/>
+  <line x1="55" y1="20" x2="55" y2="62" stroke="#1e293b" stroke-width="3"/>
+  <rect x="22" y="34" width="6" height="10" rx="2" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+  <rect x="52" y="34" width="6" height="10" rx="2" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+</svg>`;
+
+export const SVG_KEY_GOLD = `
+<svg viewBox="0 0 70 46" width="52" height="36" style="pointer-events:none;">
+  <circle cx="20" cy="23" r="13" fill="#fbbf24" stroke="#1e293b" stroke-width="3.5"/>
+  <circle cx="20" cy="23" r="5" fill="#fef9c3" stroke="#1e293b" stroke-width="2.2"/>
+  <path d="M32 23h28v8h-6v-4h-6v4h-6v-8z" fill="#fbbf24" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+</svg>`;
+
+export function svgVoltageGlyph(on = false) {
+  return on
+    ? `<svg viewBox="0 0 32 32" width="26" height="26" style="pointer-events:none;"><polygon points="18,2 7,18 16,18 13,30 25,14 16,14" fill="#fde047" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/></svg>`
+    : `<svg viewBox="0 0 32 32" width="24" height="24" style="pointer-events:none;"><circle cx="16" cy="16" r="10" fill="none" stroke="#64748b" stroke-width="3"/><circle cx="16" cy="16" r="3" fill="#64748b"/></svg>`;
+}
+
+export function svgMemPadIcon(kind) {
+  if (kind === 0) {
+    return `<svg viewBox="0 0 40 40" width="34" height="34" style="pointer-events:none;"><polygon points="20,4 36,20 20,36 4,20" fill="#e0f2fe" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  }
+  if (kind === 1) {
+    return `<svg viewBox="0 0 40 40" width="34" height="34" style="pointer-events:none;"><polygon points="20,4 25,14 36,15 28,23 30,35 20,29 10,35 12,23 4,15 15,14" fill="#fef9c3" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/></svg>`;
+  }
+  if (kind === 2) {
+    return `<svg viewBox="0 0 40 40" width="34" height="34" style="pointer-events:none;"><polygon points="20,6 35,33 5,33" fill="#ffe4e6" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  }
+  return `<svg viewBox="0 0 40 40" width="34" height="34" style="pointer-events:none;"><circle cx="20" cy="20" r="13" fill="#dcfce7" stroke="#1e293b" stroke-width="3"/></svg>`;
+}
+
 
 

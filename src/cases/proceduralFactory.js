@@ -1,12 +1,26 @@
 import { makeDraggable } from '../utils/drag.js';
 import {
   SVG_ANT,
+  SVG_BOOK,
   SVG_BOULDER,
+  SVG_BUSH,
+  SVG_CAP,
+  SVG_COMB,
+  SVG_CRATE,
   SVG_DOG,
   SVG_ELEPHANT,
   SVG_EMERALD,
+  SVG_GYM_BAG,
+  SVG_HEADPHONES,
+  SVG_KEY_GOLD,
   SVG_MOUSE,
-  svgLedNode
+  SVG_SUITCASE,
+  SVG_TV_PROP,
+  svgBossCrown,
+  svgGoldCoin,
+  svgLedNode,
+  svgMemPadIcon,
+  svgVoltageGlyph
 } from '../art/svgArt.js';
 import {
   EXTRA_ARCHETYPES,
@@ -175,7 +189,8 @@ export function makeBalanceScale(rng, chapterId, levelNum, tier) {
           <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:440px;">
             ${Array.from({ length: count }, (_, i) => i + 1)
               .map(
-                (n) => `<button class="coin-chip" data-c="${n}" style="width:48px; height:48px; border-radius:999px; background:#fbbf24; border:3px solid #1e293b; font-weight:900; cursor:pointer; box-shadow:0 3px 0 #1e293b;">#${n}</button>`
+                (n) =>
+                  `<button class="coin-chip" data-c="${n}" title="Coin #${n}" style="width:50px; height:50px; padding:0; border:none; background:transparent; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; filter:drop-shadow(0 3px 0 #1e293b); transition:transform 0.12s ease;">${svgGoldCoin(`#${n}`, 'default', 46)}</button>`
               )
               .join('')}
           </div>
@@ -198,14 +213,20 @@ export function makeBalanceScale(rng, chapterId, levelNum, tier) {
       const render = () => {
         const ls = Object.keys(side).filter((k) => side[k] === 'L');
         const rs = Object.keys(side).filter((k) => side[k] === 'R');
-        panL.innerHTML = ls.length ? ls.map((n) => `<span class="badge">#${n}</span>`).join('') : '<span style="font-size:0.72rem;font-weight:900;color:#92400e;">LEFT</span>';
-        panR.innerHTML = rs.length ? rs.map((n) => `<span class="badge">#${n}</span>`).join('') : '<span style="font-size:0.72rem;font-weight:900;color:#92400e;">RIGHT</span>';
+        panL.innerHTML = ls.length
+          ? ls.map((n) => `<span style="display:inline-flex;">${svgGoldCoin(`#${n}`, 'L', 30)}</span>`).join('')
+          : '<span style="font-size:0.72rem;font-weight:900;color:#92400e;">LEFT</span>';
+        panR.innerHTML = rs.length
+          ? rs.map((n) => `<span style="display:inline-flex;">${svgGoldCoin(`#${n}`, 'R', 30)}</span>`).join('')
+          : '<span style="font-size:0.72rem;font-weight:900;color:#92400e;">RIGHT</span>';
 
         stage.querySelectorAll('.coin-chip').forEach((b) => {
           const id = b.dataset.c;
           const s = side[id];
-          b.style.background = accuse ? '#fb7185' : s === 'L' ? '#7dd3fc' : s === 'R' ? '#c4b5fd' : '#fbbf24';
-          b.textContent = s && !accuse ? `#${id}(${s})` : `#${id}`;
+          const variant = accuse ? 'pick' : s === 'L' ? 'L' : s === 'R' ? 'R' : 'default';
+          const label = s && !accuse ? `#${id}${s}` : `#${id}`;
+          b.innerHTML = svgGoldCoin(label, variant, 46);
+          b.style.transform = s ? 'translateY(-3px) scale(1.04)' : '';
         });
       };
 
@@ -645,7 +666,7 @@ function makeMemoryLock(rng, chapterId, levelNum, tier) {
           <div style="display:grid; grid-template-columns:repeat(2,120px); gap:14px;">
             ${pads
               .map(
-                (p, i) => `<button class="btn mem-pad" data-i="${i}" style="height:94px; background:${p.color}; font-size:2rem;">${p.icon}</button>`
+                (p, i) => `<button class="btn mem-pad" data-i="${i}" style="height:94px; background:${p.color}; display:flex; align-items:center; justify-content:center;">${svgMemPadIcon(i)}</button>`
               )
               .join('')}
           </div>
@@ -759,7 +780,7 @@ export function makeSwitchVoltage(rng, chapterId, levelNum, tier) {
           b.style.width = '82px';
           b.style.height = '86px';
           b.style.flexDirection = 'column';
-          b.innerHTML = `<span style="font-size:1.2rem;">${on[i] ? '⚡' : '⭘'}</span><span>${w}V</span>`;
+          b.innerHTML = `${svgVoltageGlyph(on[i])}<span>${w}V</span>`;
           b.onclick = () => {
             on[i] = !on[i];
             sound.playTap();
@@ -781,16 +802,30 @@ export function makeSwitchVoltage(rng, chapterId, levelNum, tier) {
  */
 function makeTreasureHunt(rng, chapterId, levelNum, tier) {
   const coverCount = tier <= 1 ? 6 : 8;
-  const props = shuffle(rng, ['📦', '🪴', '🎩', '🛋️', '🪣', '🧺', '🧳', '📺', '🪑']).slice(0, coverCount);
-  const treasureIcon = pick(rng, ['💎', '👑', '🗝️']);
+  const props = shuffle(rng, [
+    { name: 'Wooden Crate', svg: SVG_CRATE },
+    { name: 'Green Bush', svg: SVG_BUSH },
+    { name: 'Red Cap', svg: SVG_CAP },
+    { name: 'Gym Bag', svg: SVG_GYM_BAG },
+    { name: 'Blue Book', svg: SVG_BOOK },
+    { name: 'Pink Comb', svg: SVG_COMB },
+    { name: 'Suitcase', svg: SVG_SUITCASE },
+    { name: 'Retro TV', svg: SVG_TV_PROP },
+    { name: 'Headphones', svg: SVG_HEADPHONES }
+  ]).slice(0, coverCount);
+  const treasure = pick(rng, [
+    { label: 'Emerald Gem', svg: SVG_EMERALD },
+    { label: 'Royal Crown', svg: svgBossCrown(46) },
+    { label: 'Golden Key', svg: SVG_KEY_GOLD }
+  ]);
   const hiddenIdx = Math.floor(rng() * coverCount);
 
   return {
     tag: 'Hidden Clue',
     title: `Find the Hidden Loot #${levelNum}`,
-    prompt: `A ${treasureIcon} is hiding behind one of these objects. Drag things aside to find and tap it!`,
-    hint: `Check behind item #${hiddenIdx + 1} (${props[hiddenIdx]}) by dragging it away!`,
-    winLine: `Found ${treasureIcon} hiding behind ${props[hiddenIdx]}!`,
+    prompt: `A hidden ${treasure.label} is behind one of these props. Drag them aside to find and tap it!`,
+    hint: `Check behind item #${hiddenIdx + 1} (${props[hiddenIdx].name}) by dragging it away!`,
+    winLine: `Found the ${treasure.label} hiding behind the ${props[hiddenIdx].name}!`,
     mount(ctx) {
       const { stage, getScale, sound, win } = ctx;
       const positions = [
@@ -806,23 +841,24 @@ function makeTreasureHunt(rng, chapterId, levelNum, tier) {
 
       stage.innerHTML = '';
 
-      const hx = positions[hiddenIdx][0] + 18;
-      const hy = positions[hiddenIdx][1] + 18;
+      const hx = positions[hiddenIdx][0] + 14;
+      const hy = positions[hiddenIdx][1] + 14;
       const gemBtn = document.createElement('button');
-      gemBtn.style.cssText = `position:absolute; left:${hx}px; top:${hy}px; background:#fef08a; border:3px solid #1e293b; border-radius:14px; font-size:2.4rem; padding:6px 12px; cursor:pointer; z-index:2;`;
-      gemBtn.textContent = treasureIcon;
+      gemBtn.style.cssText = `position:absolute; left:${hx}px; top:${hy}px; width:68px; height:68px; background:#fef08a; border:3px solid #1e293b; border-radius:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:2; box-shadow:0 3px 0 #1e293b;`;
+      gemBtn.innerHTML = treasure.svg;
       gemBtn.onclick = () => {
         sound.playPop();
         win();
       };
       stage.appendChild(gemBtn);
 
-      props.forEach((emoji, idx) => {
+      props.forEach((item, idx) => {
         const [x, y] = positions[idx];
         const card = document.createElement('div');
         card.className = 'prop-item';
-        card.style.cssText = `left:${x}px; top:${y}px; width:96px; height:96px; background:#ffffff; border:3px solid #1e293b; border-radius:18px; box-shadow:0 4px 0 #1e293b; font-size:2.8rem; z-index:8;`;
-        card.textContent = emoji;
+        card.title = item.name;
+        card.style.cssText = `left:${x}px; top:${y}px; width:96px; height:96px; background:#ffffff; border:3px solid #1e293b; border-radius:18px; box-shadow:0 4px 0 #1e293b; display:flex; align-items:center; justify-content:center; z-index:8;`;
+        card.innerHTML = item.svg;
         stage.appendChild(card);
 
         makeDraggable(card, {

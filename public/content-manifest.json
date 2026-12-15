@@ -1,6 +1,6 @@
 {
-  "version": "1.0.12",
-  "apkVersion": "1.0.12",
+  "version": "1.0.13",
+  "apkVersion": "1.0.13",
   "apkDownloadUrl": "https://santosh823358.github.io/OUTSMART/download.html",
   "directApkUrl": "https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json",
@@ -9,12 +9,12 @@
     "skipWaitAdSeconds": 4,
     "hintAdSeconds": 2
   },
-  "liveNotice": "Official YouTube Channel Added in Settings!",
+  "liveNotice": "Pro Polish Update: Boss Stages, Live 3-Star Pace HUD & Custom Vector Art!",
   "releaseNotes": [
-    "True Easy → Medium → Hard → Mastermind Difficulty Scaling across all 2,000 Levels",
-    "3 New Logic Engines: Master Codebreaker (Bulls & Cows), 3x3 Sum Matrix & Rule Deduction",
-    "In-Game Difficulty Badges (Easy / Medium / Hard / Master) + Color Status Feedback",
-    "Upgraded Cartoon Vector Art across Node Matrix, Balance Scale, Boulder & Potion Lab"
+    "👑 Boss Milestone Stages every 50th level with +35 Coins Boss Clear Bonus",
+    "★ Live 3-Star Pace HUD, floating +Coins/+IQ win popups & stage clear flash",
+    "🗺️ Pro Chapters Map Tiles with crisp gold star mastery & crown indicators",
+    "🪙 Handcrafted metallic Vector SVGs for Balance Scale Coins, Treasure Hunt & Logic Pads"
   ],
   "bonusDailyBank": [
     {
