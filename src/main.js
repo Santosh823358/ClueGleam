@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 import { soundEngine } from './audio/soundEngine.js';
 import { launchConfetti } from './utils/confetti.js';
 import {

@@ -1,38 +1,18 @@
 import { makeDraggable } from '../utils/drag.js';
+import {
+  EXTRA_ARCHETYPES,
+  mulberry32,
+  pick,
+  randInt,
+  shuffle
+} from './extraMechanics.js';
 
 /**
- * Deterministic Procedural Puzzle Factory for OUTSMART.
- * Generates 500 unique, progressive, verified-solvable puzzles per chapter (Basic -> Mastermind),
- * plus Endless Infinity Mode stages.
+ * Deterministic Procedural Puzzle Factory for ClueGleam.
+ * Combines 24 completely distinct interactive puzzle engines with an
+ * anti-repeat block-permuted scheduler so consecutive or nearby levels
+ * never repeat the same game mechanic.
  */
-
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function pick(rng, arr) {
-  return arr[Math.floor(rng() * arr.length)];
-}
-
-function randInt(rng, min, max) {
-  return min + Math.floor(rng() * (max - min + 1));
-}
-
-function shuffle(rng, arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
 
 function getTier(chapterId, levelNum) {
   // Returns difficulty 1 (easiest) .. 5 (hardest)
@@ -374,9 +354,23 @@ function makeSpotOdd(rng, chapterId, levelNum, tier) {
     ['💎', '🔷'],
     ['🌙', '🌛'],
     ['🦊', '🐺'],
-    ['🍄', '🌷']
+    ['🍄', '🌷'],
+    ['🐝', '🐞'],
+    ['🍎', '🍅'],
+    ['🦉', '🦅'],
+    ['🦋', '🪲'],
+    ['🥨', '🥐'],
+    ['🚀', '🛸'],
+    ['🌵', '🌴'],
+    ['🐢', '🐊'],
+    ['🐙', '🦑'],
+    ['🍉', '🍓'],
+    ['🔔', '🛎️'],
+    ['🎻', '🎸'],
+    ['👒', '🎓'],
+    ['🍋', '🍍']
   ];
-  const [normal, odd] = pick(rng, pairs);
+  const [normal, odd] = pairs[(levelNum * 5 + chapterId * 3) % pairs.length];
   const oddIdx = Math.floor(rng() * total);
 
   return {
@@ -815,10 +809,10 @@ function makeTreasureHunt(rng, chapterId, levelNum, tier) {
 }
 
 /**
- * 10. Lateral-Thinking Visual Tricks (Stroop Color Trap, Real-Life Size, Patience Trap)
+ * 10. Lateral-Thinking Visual Tricks (7 distinct Brain-Out style mind traps)
  */
 function makeTrickTrap(rng, chapterId, levelNum) {
-  const variant = levelNum % 3;
+  const variant = Math.floor((levelNum + chapterId * 3) % 7);
 
   if (variant === 0) {
     // Stroop Ink Trap
@@ -913,51 +907,208 @@ function makeTrickTrap(rng, chapterId, levelNum) {
     };
   }
 
-  // Variant 2: Patience Button Trap
-  return {
-    tag: 'Mind Trap',
-    title: `Do NOT Tap! #${levelNum}`,
-    prompt: 'Whatever happens... DO NOT press the big shiny Red Button for 4 seconds!',
-    hint: 'Literally keep your hands off the button until the 4-second timer hits 0!',
-    winLine: 'Self-control master! Patience beats impulse.',
-    mount(ctx) {
-      const { stage, sound, toast, win } = ctx;
-      let sec = 4;
-      let done = false;
+  if (variant === 2) {
+    // Patience Button Trap
+    return {
+      tag: 'Mind Trap',
+      title: `Do NOT Tap! #${levelNum}`,
+      prompt: 'Whatever happens... DO NOT press the big shiny Red Button for 4 seconds!',
+      hint: 'Literally keep your hands off the button until the 4-second timer hits 0!',
+      winLine: 'Self-control master! Patience beats impulse.',
+      mount(ctx) {
+        const { stage, sound, toast, win } = ctx;
+        let sec = 4;
+        let done = false;
 
-      stage.innerHTML = `
-        <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;">
-          <div id="pat-timer" style="font-size:1.5rem; font-weight:900; color:#0284c7;">Wait: 4s</div>
-          <button id="dont-tap" class="btn" style="width:210px; height:110px; background:#ef4444; color:#ffffff; font-size:1.25rem; border-radius:24px;">
-            🚫 DO NOT TAP!
-          </button>
-        </div>
-      `;
+        stage.innerHTML = `
+          <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;">
+            <div id="pat-timer" style="font-size:1.5rem; font-weight:900; color:#0284c7;">Wait: 4s</div>
+            <button id="dont-tap" class="btn" style="width:210px; height:110px; background:#ef4444; color:#ffffff; font-size:1.25rem; border-radius:24px;">
+              🚫 DO NOT TAP!
+            </button>
+          </div>
+        `;
 
-      const timerEl = stage.querySelector('#pat-timer');
-      const iv = setInterval(() => {
-        if (done) return;
-        sec--;
-        timerEl.textContent = `Wait: ${sec}s`;
-        if (sec <= 0) {
+        const timerEl = stage.querySelector('#pat-timer');
+        const iv = setInterval(() => {
+          if (done) return;
+          sec--;
+          timerEl.textContent = `Wait: ${sec}s`;
+          if (sec <= 0) {
+            done = true;
+            clearInterval(iv);
+            win();
+          }
+        }, 1000);
+
+        stage.querySelector('#dont-tap').onclick = () => {
+          if (done) return;
+          sec = 4;
+          timerEl.textContent = 'Wait: 4s';
+          sound.playBuzz();
+          toast('😜 Gotcha! Timer reset to 4s — resist the urge!');
+        };
+
+        return () => {
           done = true;
           clearInterval(iv);
-          win();
-        }
-      }, 1000);
+        };
+      }
+    };
+  }
 
-      stage.querySelector('#dont-tap').onclick = () => {
-        if (done) return;
-        sec = 4;
-        timerEl.textContent = 'Wait: 4s';
-        sound.playBuzz();
-        toast('😜 Gotcha! Timer reset to 4s — resist the urge!');
-      };
+  if (variant === 3) {
+    // Classic Weight Equivalence Trick
+    const items = shuffle(rng, [
+      { txt: '🪨 10kg Rock', ok: false },
+      { txt: '🪶 10kg Cotton', ok: false },
+      { txt: '⚖️ Both Weigh Same', ok: true },
+      { txt: '🧱 5kg Brick', ok: false }
+    ]);
+    return {
+      tag: 'Weight Trick',
+      title: `Which Is Heavier? #${levelNum}`,
+      prompt: 'Which weighs MORE: 10kg of solid Rock or 10kg of fluffy Cotton?',
+      hint: 'Read the units carefully! 10kg equals 10kg regardless of material.',
+      winLine: 'Did not flinch! 10kg = 10kg every time.',
+      mount(ctx) {
+        const { stage, sound, toast, win } = ctx;
+        stage.innerHTML = `
+          <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:20px;">
+            <div style="display:grid; grid-template-columns:repeat(2, 200px); gap:14px;">
+              ${items
+                .map(
+                  (it, i) => `<button class="btn btn-gold wt-pick" data-ok="${it.ok}" data-i="${i}" style="height:88px; font-size:0.96rem;">${it.txt}</button>`
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+        stage.querySelectorAll('.wt-pick').forEach((b) => {
+          b.onclick = () => {
+            if (b.dataset.ok === 'true') win();
+            else {
+              sound.playBuzz();
+              toast('⚖️ Look at the numbers again: both say 10kg!');
+            }
+          };
+        });
+      }
+    };
+  }
 
-      return () => {
-        done = true;
-        clearInterval(iv);
-      };
+  if (variant === 4) {
+    // Font Height vs Word Meaning Trap
+    const words = shuffle(rng, [
+      { word: 'GIANT', px: '0.95rem', ok: false },
+      { word: 'HUGE', px: '1.15rem', ok: false },
+      { word: 'TINY', px: '2.35rem', ok: true },
+      { word: 'MICRO', px: '1.5rem', ok: false }
+    ]);
+    return {
+      tag: 'Visual Trap',
+      title: `Tallest Letters #${levelNum}`,
+      prompt: 'Tap the word drawn in the BIGGEST physical font size!',
+      hint: 'Do not read meanings like GIANT or HUGE — tap the visually largest letters ("TINY")!',
+      winLine: 'Visual mastery! "TINY" had the largest font.',
+      mount(ctx) {
+        const { stage, sound, toast, win } = ctx;
+        stage.innerHTML = `
+          <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:20px;">
+            <div style="display:grid; grid-template-columns:repeat(2, 185px); gap:14px;">
+              ${words
+                .map(
+                  (w) => `<button class="btn wt-sz" data-ok="${w.ok}" style="height:96px; font-size:${w.px};">${w.word}</button>`
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+        stage.querySelectorAll('.wt-sz').forEach((b) => {
+          b.onclick = () => {
+            if (b.dataset.ok === 'true') win();
+            else {
+              sound.playBuzz();
+              toast('🔍 Look at how big the actual letters are, not what the word means!');
+            }
+          };
+        });
+      }
+    };
+  }
+
+  if (variant === 5) {
+    // Crack the Boulder (Multi-tap stamina puzzle)
+    const need = 5 + (levelNum % 3);
+    return {
+      tag: 'Action Smash',
+      title: `Crack the Boulder #${levelNum}`,
+      prompt: `Find the hidden emerald inside the rock! Tap rapidly ${need} times to shatter it.`,
+      hint: `Keep tapping the boulder until all ${need} cracks break open!`,
+      winLine: 'Smashed wide open! Hidden emerald recovered.',
+      mount(ctx) {
+        const { stage, sound, win } = ctx;
+        let hits = 0;
+        stage.innerHTML = `
+          <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;">
+            <div id="rock-hp" class="badge" style="font-size:0.95rem;">Cracks: 0 / ${need}</div>
+            <button id="rock-btn" class="btn" style="width:170px; height:150px; font-size:4.6rem; border-radius:28px; background:#e2e8f0;">🪨</button>
+          </div>
+        `;
+        const rock = stage.querySelector('#rock-btn');
+        const hp = stage.querySelector('#rock-hp');
+        rock.onclick = () => {
+          hits++;
+          sound.playClink();
+          rock.classList.remove('shake');
+          void rock.offsetWidth;
+          rock.classList.add('shake');
+          hp.textContent = `Cracks: ${Math.min(hits, need)} / ${need}`;
+          if (hits >= need) {
+            rock.textContent = '💚';
+            win();
+          }
+        };
+      }
+    };
+  }
+
+  // Variant 6: Inverted Number Reading Trap (18 flipped upside down -> 81)
+  const pairsFlip = [
+    { shown: '18', flipped: '81' },
+    { shown: '68', flipped: '89' },
+    { shown: '16', flipped: '91' },
+    { shown: '69', flipped: '69' }
+  ];
+  const pf = pairsFlip[(levelNum + chapterId) % 3];
+  const opts = shuffle(rng, [pf.flipped, pf.shown, String(Number(pf.shown) + 10), String(Number(pf.flipped) - 7)]);
+  return {
+    tag: 'Perspective Trick',
+    title: `Flip View #${levelNum}`,
+    prompt: `A parking spot number looks like "${pf.shown}" upside-down. What is the REAL number?`,
+    hint: `Rotate "${pf.shown}" 180 degrees upside-down → reads "${pf.flipped}"!`,
+    winLine: `Rotated perspective! Upside-down ${pf.shown} becomes ${pf.flipped}.`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;">
+          <div style="background:#fef08a; border:4px solid #1e293b; border-radius:18px; padding:16px 34px; font-size:3rem; font-weight:900; transform:rotate(180deg); box-shadow:0 -5px 0 #1e293b;">
+            ${pf.shown}
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2, 150px); gap:12px;">
+            ${opts.map((o) => `<button class="btn btn-blue fl-opt" data-v="${o}" style="height:56px; font-size:1.25rem;">${o}</button>`).join('')}
+          </div>
+        </div>
+      `;
+      stage.querySelectorAll('.fl-opt').forEach((b) => {
+        b.onclick = () => {
+          if (b.dataset.v === pf.flipped) win();
+          else {
+            sound.playBuzz();
+            toast(`🔄 Turn the yellow tile 180° upside down in your head!`);
+          }
+        };
+      });
     }
   };
 }
@@ -972,8 +1123,43 @@ const ARCHETYPES = [
   makeMemoryLock,
   makeWaterJugs,
   makeTreasureHunt,
-  makeTrickTrap
+  makeTrickTrap,
+  ...EXTRA_ARCHETYPES
 ];
+
+const CHAPTER_SCHEDULES = new Map();
+
+function getScheduleFor(chapterId, neededLen) {
+  const cached = CHAPTER_SCHEDULES.get(chapterId) || [];
+  if (cached.length >= neededLen) return cached;
+
+  const total = ARCHETYPES.length; // 24 completely different mini-game mechanics
+  const minGap = 14; // Guarantees same mechanic NEVER repeats within 14 consecutive levels
+  const arr = [...cached];
+  let blockIdx = Math.floor(arr.length / total);
+
+  while (arr.length < neededLen) {
+    const rng = mulberry32(chapterId * 99991 + blockIdx * 7919 + 17);
+    const block = shuffle(
+      rng,
+      Array.from({ length: total }, (_, i) => i)
+    );
+    for (let pos = 0; pos < block.length; pos++) {
+      const recent = new Set(arr.slice(-minGap));
+      if (recent.has(block[pos])) {
+        const swapPos = block.findIndex((cand, idx) => idx > pos && !recent.has(cand));
+        if (swapPos !== -1) {
+          [block[pos], block[swapPos]] = [block[swapPos], block[pos]];
+        }
+      }
+      arr.push(block[pos]);
+    }
+    blockIdx++;
+  }
+
+  CHAPTER_SCHEDULES.set(chapterId, arr);
+  return arr;
+}
 
 /**
  * Generates a deterministic puzzle for any (chapterId, levelInChapter) or Infinity stage.
@@ -983,13 +1169,15 @@ export function generateProceduralLevel(chapterId, levelInChapter, globalId) {
   const rng = mulberry32(seed);
   const tier = getTier(chapterId, levelInChapter);
 
-  const archIndex = (levelInChapter * 3 + chapterId) % ARCHETYPES.length;
+  const schedule = getScheduleFor(chapterId, levelInChapter);
+  const archIndex = schedule[levelInChapter - 1];
   const puzzle = ARCHETYPES[archIndex](rng, chapterId, levelInChapter, tier);
 
   return {
     id: globalId,
     chapterId,
     levelInChapter,
+    archetypeIndex: archIndex,
     ...puzzle
   };
 }

@@ -32,6 +32,9 @@ if (TOTAL_CAMPAIGN_LEVELS !== 2000) {
 
 let checked = 0;
 for (const ch of CHAPTERS) {
+  const seenTitles = new Set();
+  const recentArchetypes = [];
+  let prevTag = '';
   for (let n = 1; n <= LEVELS_PER_CHAPTER; n++) {
     const lvl = getLevel(ch.id, n);
     if (!lvl) throw new Error(`Missing level ch${ch.id}-${n}`);
@@ -42,6 +45,21 @@ for (const ch of CHAPTERS) {
     }
     if (typeof lvl.mount !== 'function') {
       throw new Error(`ch${ch.id}-${n} missing mount() function`);
+    }
+    if (seenTitles.has(lvl.title)) {
+      throw new Error(`Duplicate title "${lvl.title}" in Chapter ${ch.id} at level ${n}`);
+    }
+    seenTitles.add(lvl.title);
+    if (lvl.tag === prevTag) {
+      throw new Error(`Consecutive duplicate tag "${lvl.tag}" in Chapter ${ch.id} at levels ${n - 1} & ${n}`);
+    }
+    prevTag = lvl.tag;
+    if (typeof lvl.archetypeIndex === 'number') {
+      if (recentArchetypes.includes(lvl.archetypeIndex)) {
+        throw new Error(`Archetype ${lvl.archetypeIndex} repeated within 14 levels at ch${ch.id}-${n}`);
+      }
+      recentArchetypes.push(lvl.archetypeIndex);
+      if (recentArchetypes.length > 14) recentArchetypes.shift();
     }
     checked++;
   }
