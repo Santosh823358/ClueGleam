@@ -77,6 +77,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  scrollbar-gutter: stable;
+  overflow-y: scroll;
+}
+
 html,
 body {
   margin: 0;
@@ -117,9 +122,9 @@ body::before {
 
 .container {
   width: 100%;
-  max-width: 960px;
+  max-width: 680px;
   margin: 0 auto;
-  padding: 16px;
+  padding: 12px 14px;
 }
 
 /* Tactile 3D Arcade Buttons */
@@ -902,13 +907,16 @@ h3 {
   height: 410px;
 }
 
-#app > * {
-  animation: screenSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+.home-lobby-shell,
+.container,
+.settings-screen-wrap,
+.play-shell {
+  animation: tabFadeIn 0.16s ease-out;
 }
 
-@keyframes screenSlideUp {
-  from { opacity: 0.85; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes tabFadeIn {
+  from { opacity: 0.92; }
+  to { opacity: 1; }
 }
 
 .stage-frame {
@@ -1112,10 +1120,10 @@ h3 {
 
 /* Full-Screen Clean Settings View */
 .settings-screen-wrap {
-  max-width: 560px;
+  max-width: 680px;
   margin: 0 auto;
   width: 100%;
-  padding: 16px 16px 96px;
+  padding: 12px 14px 96px;
 }
 
 .settings-top-toggles {
@@ -1752,9 +1760,10 @@ h3 {
 
 .game-dock {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: 10px;
-  transform: translateX(-50%);
+  margin: 0 auto;
   width: min(680px, calc(100% - 20px));
   z-index: 45;
   display: grid;
@@ -1766,6 +1775,7 @@ h3 {
   border: 3.5px solid var(--border-ink);
   border-radius: 24px;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14), 0 7px 0 var(--border-ink), 0 14px 32px rgba(0, 0, 0, 0.25);
+  animation: none !important;
 }
 
 .dock-tab {
