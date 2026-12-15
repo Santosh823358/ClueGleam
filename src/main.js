@@ -11,7 +11,16 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
+import {
+  DUEL_MISTAKE_PENALTY_MS,
+  DUEL_SKIP_PENALTY_MS,
+  createRandomDuelSeed,
+  decodeDuelChallenge,
+  encodeDuelChallenge,
+  formatDuelTime,
+  generateDuelDeck
+} from './services/duel.js';
 import { soundEngine } from './audio/soundEngine.js';
 import { launchConfetti } from './utils/confetti.js';
 import {
@@ -91,7 +100,10 @@ function setUiMode(modeId) {
 
 applyUiMode(progress.uiMode);
 
-const initialScreenParam = new URLSearchParams(window.location.search).get('screen');
+const urlParams = new URLSearchParams(window.location.search);
+const initialScreenParam = urlParams.get('screen');
+const initialDuelToken = urlParams.get('duel');
+const decodedBootDuel = initialDuelToken ? decodeDuelChallenge(initialDuelToken) : null;
 
 const state = {
   screen: initialScreenParam === 'home' ? 'home' : 'splash', // 'splash' | 'home' | 'chapters' | 'chapter' | 'demo' | 'howtoplay' | 'about' | 'play'
@@ -100,10 +112,19 @@ const state = {
   browseChapterId: 1,
   browsePage: 0,
   activeLevel: getLevel(1, 1),
+  duelMatch: null,
   solvedShown: false,
   hintShown: false,
   levelMistakes: 0,
-  modal: null,
+  modal: decodedBootDuel?.ok
+    ? {
+        type: 'duelHub',
+        tab: 'link',
+        incoming: decodedBootDuel.challenge,
+        codeInput: initialDuelToken,
+        codeError: ''
+      }
+    : null,
   cleanupLevel: null,
   stageScale: 1,
   manifest: null,
@@ -403,9 +424,53 @@ function startCampaignLevel(chapterId, levelInChapter, options = {}) {
 }
 
 function startInfinity() {
+  state.duelMatch = null;
   state.activeLevel = getInfinityLevel(progress.infinityStage || 1);
   state.screen = 'play';
   renderScreen();
+}
+
+function startDuelRound(roundIdx) {
+  const m = state.duelMatch;
+  if (!m) return;
+  m.roundIdx = roundIdx;
+  if (roundIdx === 0) m.turnStartAt = Date.now();
+  state.activeLevel = m.deck[roundIdx];
+  state.modal = null;
+  state.screen = 'play';
+  renderScreen();
+}
+
+function startDuelMatch({ mode, seed, diff, p1Name, p2Name, targetChallenge = null }) {
+  const cleanSeed = seed || createRandomDuelSeed();
+  const deck = generateDuelDeck(cleanSeed, diff || 'mixed');
+  state.duelMatch = {
+    mode,
+    seed: cleanSeed,
+    diff: diff || 'mixed',
+    deck,
+    turn: 1,
+    roundIdx: 0,
+    turnStartAt: Date.now(),
+    p1: {
+      name: String(p1Name || progress.playerName || 'Player 1').trim().slice(0, 16) || 'Player 1',
+      avatar: progress.playerAvatar || 'preset:sleuth',
+      rawMs: 0,
+      mistakes: 0,
+      skips: 0,
+      scoreMs: 0
+    },
+    p2: {
+      name: String(p2Name || 'Challenger').trim().slice(0, 16) || 'Challenger',
+      avatar: 'preset:owl',
+      rawMs: 0,
+      mistakes: 0,
+      skips: 0,
+      scoreMs: 0
+    },
+    targetChallenge
+  };
+  startDuelRound(0);
 }
 
 function renderHome() {
@@ -469,6 +534,9 @@ function renderHome() {
           <button id="btn-daily" class="btn btn-blue home-sub-pill">
             📅 Daily IQ ${dailyDone ? '✓' : ''}
           </button>
+          <button id="btn-duel" class="btn btn-duel home-sub-pill">
+            ⚔️ 1v1 Duel
+          </button>
           <button id="btn-infinity" class="btn btn-gold home-sub-pill">
             ♾️ Infinity #${progress.infinityStage || 1}
           </button>
@@ -513,6 +581,20 @@ function renderHome() {
   document.getElementById('btn-infinity').onclick = () => {
     soundEngine.playTap();
     startInfinity();
+  };
+  document.getElementById('btn-duel').onclick = () => {
+    soundEngine.playTap();
+    state.modal = {
+      type: 'duelHub',
+      tab: 'passplay',
+      diff: 'mixed',
+      p1Name: progress.playerName || 'Player 1',
+      p2Name: 'Player 2',
+      codeInput: '',
+      codeError: '',
+      incoming: null
+    };
+    renderModal();
   };
   document.getElementById('btn-daily').onclick = () => {
     soundEngine.playTap();
@@ -1022,15 +1104,20 @@ function renderPlay() {
   state.hintShown = false;
   state.levelMistakes = 0;
 
-  const levelHeadline = lvl.isDaily
-    ? 'Daily IQ'
-    : lvl.isInfinity
-      ? `Stage ${lvl.stageNum}`
-      : lvl.isDemo
-        ? `Demo • No.${lvl.levelInChapter}`
-        : `Ch${lvl.chapterId} • No.${lvl.levelInChapter}`;
+  const activeDuel = lvl.isDuel ? state.duelMatch : null;
+  const duelPlayer = activeDuel ? (activeDuel.turn === 1 ? activeDuel.p1 : activeDuel.p2) : null;
 
-  const showNavControls = !lvl.isDaily && !lvl.isDemo;
+  const levelHeadline = lvl.isDuel
+    ? `⚔️ ${duelPlayer.name} • ${lvl.duelRound}/${lvl.duelTotal}`
+    : lvl.isDaily
+      ? 'Daily IQ'
+      : lvl.isInfinity
+        ? `Stage ${lvl.stageNum}`
+        : lvl.isDemo
+          ? `Demo • No.${lvl.levelInChapter}`
+          : `Ch${lvl.chapterId} • No.${lvl.levelInChapter}`;
+
+  const showNavControls = !lvl.isDaily && !lvl.isDemo && !lvl.isDuel;
   const isCampaignLevel = showNavControls && !lvl.isInfinity;
   const prevRef = isCampaignLevel ? getPrevLevelRef(lvl.chapterId, lvl.levelInChapter) : null;
   const nextRef = isCampaignLevel ? getNextLevelRef(lvl.chapterId, lvl.levelInChapter) : null;
@@ -1072,8 +1159,24 @@ function renderPlay() {
         </div>
 
         <div class="play-prompt-open">
+          ${
+            activeDuel
+              ? `<div class="duel-hud-strip">
+                  <span>⏱ <span id="duel-clock">${formatDuelTime(Date.now() - activeDuel.turnStartAt)}</span></span>
+                  <span>•</span>
+                  <span>❌ <span id="duel-miss">${duelPlayer.mistakes}</span></span>
+                  ${
+                    activeDuel.targetChallenge
+                      ? `<span>•</span><span style="color:#dc2626;">🎯 Beat ${formatDuelTime(
+                          activeDuel.targetChallenge.scoreMs
+                        )}</span>`
+                      : ''
+                  }
+                </div>`
+              : ''
+          }
           <div class="play-prompt-tag">
-            ${lvl.tag} • ${lvl.title}${progress.winStreak >= 1 ? ` • 🔥 ${progress.winStreak}x Streak` : ''}
+            ${lvl.tag} • ${lvl.title}${!activeDuel && progress.winStreak >= 1 ? ` • 🔥 ${progress.winStreak}x Streak` : ''}
           </div>
           <div class="play-prompt-question">${lvl.prompt}</div>
         </div>
@@ -1106,11 +1209,13 @@ function renderPlay() {
           <span id="hint-btn-text">Hint (${progress.hintsBalance})</span>
         </button>
         ${
-          canGoNextUnlocked
-            ? `<button id="btn-next-lvl" class="play-dock-btn nav-next-btn" title="Next Unlocked Level">Next ▶</button>`
-            : showNavControls && (lvl.isInfinity || lvl.levelInChapter < LEVELS_PER_CHAPTER)
-              ? `<button id="btn-skip" class="play-dock-btn skip-btn" title="Unlocks after 10s or Hint">⏭ 10s</button>`
-              : ''
+          lvl.isDuel
+            ? `<button id="btn-duel-skip" class="play-dock-btn skip-btn" title="Skip puzzle (+15s penalty)">⏭ +15s</button>`
+            : canGoNextUnlocked
+              ? `<button id="btn-next-lvl" class="play-dock-btn nav-next-btn" title="Next Unlocked Level">Next ▶</button>`
+              : showNavControls && (lvl.isInfinity || lvl.levelInChapter < LEVELS_PER_CHAPTER)
+                ? `<button id="btn-skip" class="play-dock-btn skip-btn" title="Unlocks after 10s or Hint">⏭ 10s</button>`
+                : ''
         }
       </div>
     </div>
@@ -1149,6 +1254,11 @@ function renderPlay() {
     playVictory: () => soundEngine.playVictory(),
     playBuzz: () => {
       state.levelMistakes++;
+      if (duelPlayer) {
+        duelPlayer.mistakes++;
+        const missEl = document.getElementById('duel-miss');
+        if (missEl) missEl.textContent = String(duelPlayer.mistakes);
+      }
       soundEngine.playBuzz();
       const sf = document.getElementById('stage-frame');
       if (sf) {
@@ -1159,9 +1269,20 @@ function renderPlay() {
     }
   };
 
+  let duelClockTimer = null;
+  let duelRoundTimer = null;
+  if (activeDuel) {
+    duelClockTimer = setInterval(() => {
+      const clkEl = document.getElementById('duel-clock');
+      if (clkEl && state.duelMatch) {
+        clkEl.textContent = formatDuelTime(Date.now() - state.duelMatch.turnStartAt);
+      }
+    }, 100);
+  }
+
   // Gentle auto-nudge on Level 1-1 after 6 seconds if player hasn't solved yet
   let idleNudgeTimer = null;
-  if (lvl.chapterId === 1 && lvl.levelInChapter === 1) {
+  if (lvl.chapterId === 1 && lvl.levelInChapter === 1 && !lvl.isDuel) {
     idleNudgeTimer = setTimeout(() => {
       if (!state.solvedShown) {
         toast('💡 Tip: Drag the yellow "DARK" word box into the Trash bin!');
@@ -1169,12 +1290,71 @@ function renderPlay() {
     }, 6000);
   }
 
+  const finishDuelTurn = () => {
+    const m = state.duelMatch;
+    if (!m) return;
+    const p = m.turn === 1 ? m.p1 : m.p2;
+    const rawElapsed = Math.max(400, Date.now() - m.turnStartAt) + p.skips * DUEL_SKIP_PENALTY_MS;
+    p.rawMs = rawElapsed;
+    p.scoreMs = rawElapsed + p.mistakes * DUEL_MISTAKE_PENALTY_MS;
+
+    if (m.mode === 'passplay' && m.turn === 1) {
+      state.modal = { type: 'duelHandoff' };
+      renderModal();
+      return;
+    }
+
+    progress.duelPlayed = (progress.duelPlayed || 0) + 1;
+    let won = false;
+    let rewardCoins = 10;
+    if (m.mode === 'passplay') {
+      won = m.p1.scoreMs <= m.p2.scoreMs;
+      rewardCoins = 30;
+      progress.duelWins = (progress.duelWins || 0) + 1;
+    } else if (m.mode === 'link-versus' && m.targetChallenge) {
+      won = m.p1.scoreMs <= m.targetChallenge.scoreMs;
+      if (won) {
+        rewardCoins = 35;
+        progress.duelWins = (progress.duelWins || 0) + 1;
+      }
+    } else {
+      won = true;
+      rewardCoins = 20;
+    }
+    progress.coins += rewardCoins;
+    saveProgress(progress);
+    const challengeInfo = encodeDuelChallenge({
+      seed: m.seed,
+      diff: m.diff,
+      hostName: m.p1.name,
+      hostAvatar: m.p1.avatar,
+      rawMs: m.p1.rawMs,
+      mistakes: m.p1.mistakes
+    });
+    state.modal = { type: 'duelResult', rewardCoins, won, challengeInfo, copied: false };
+    renderModal();
+  };
+
   const win = () => {
     if (state.solvedShown) return;
     state.solvedShown = true;
     if (idleNudgeTimer) clearTimeout(idleNudgeTimer);
+    if (duelClockTimer) clearInterval(duelClockTimer);
     soundEngine.playVictory();
     launchConfetti();
+
+    if (lvl.isDuel && state.duelMatch) {
+      const m = state.duelMatch;
+      if (m.roundIdx + 1 < m.deck.length) {
+        toast(`✓ Round ${m.roundIdx + 1}/${m.deck.length} cleared! Next puzzle...`);
+        duelRoundTimer = setTimeout(() => {
+          startDuelRound(m.roundIdx + 1);
+        }, 550);
+      } else {
+        duelRoundTimer = setTimeout(() => finishDuelTurn(), 450);
+      }
+      return;
+    }
 
     const stars =
       state.levelMistakes === 0 && !state.hintShown
@@ -1318,11 +1498,16 @@ function renderPlay() {
   state.cleanupLevel = () => {
     if (idleNudgeTimer) clearTimeout(idleNudgeTimer);
     if (skipTimer) clearInterval(skipTimer);
+    if (duelClockTimer) clearInterval(duelClockTimer);
+    if (duelRoundTimer) clearTimeout(duelRoundTimer);
     if (typeof cleanup === 'function') cleanup();
   };
 
   document.getElementById('btn-back').onclick = () => {
-    if (lvl.isDemo) {
+    if (lvl.isDuel) {
+      state.duelMatch = null;
+      state.screen = 'home';
+    } else if (lvl.isDemo) {
       state.screen = 'demo';
     } else {
       state.screen = lvl.isDaily || lvl.isInfinity ? 'home' : 'chapter';
@@ -1330,6 +1515,20 @@ function renderPlay() {
     }
     renderScreen();
   };
+
+  const duelSkipBtn = document.getElementById('btn-duel-skip');
+  if (duelSkipBtn && activeDuel) {
+    duelSkipBtn.onclick = () => {
+      if (state.solvedShown) return;
+      soundEngine.playTap();
+      duelPlayer.skips++;
+      if (activeDuel.roundIdx + 1 < activeDuel.deck.length) {
+        startDuelRound(activeDuel.roundIdx + 1);
+      } else {
+        finishDuelTurn();
+      }
+    };
+  }
   document.getElementById('play-profile-btn').onclick = () => {
     soundEngine.playTap();
     state.modal = {
@@ -2480,6 +2679,286 @@ function renderModal() {
       soundEngine.playTap();
       state.modal = null;
       renderModal();
+    };
+  } else if (m.type === 'duelHub') {
+    const tab = m.tab || (m.incoming ? 'link' : 'passplay');
+    const diff = m.diff || 'mixed';
+    const incoming = m.incoming || null;
+
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-card" style="max-width:460px; text-align:left;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="badge">⚔️ 1v1 Brain Duel</span>
+            <span class="badge" style="background:#dcfce7; color:#166534;">🏆 ${progress.duelWins || 0} Wins • ${progress.duelPlayed || 0} Duels</span>
+          </div>
+          <h2 style="margin:10px 0 6px; text-align:center;">Multiplayer Arena</h2>
+
+          ${
+            incoming
+              ? `
+            <div style="background:#fef3c7; border:3px solid #1e293b; border-radius:18px; padding:12px 14px; margin-bottom:10px;">
+              <div style="font-size:0.78rem; font-weight:900; color:#92400e;">📩 INCOMING FRIEND CHALLENGE!</div>
+              <div style="font-size:1rem; font-weight:900; color:#1e293b; margin:4px 0;">
+                ${escapeHtml(incoming.hostName)} scored <b>${formatDuelTime(incoming.scoreMs)}</b> (${incoming.mistakes} mistakes)
+              </div>
+              <button id="duel-accept-incoming" class="btn btn-primary" style="width:100%; margin-top:6px;">
+                ⚔️ Accept &amp; Beat ${formatDuelTime(incoming.scoreMs)}!
+              </button>
+            </div>
+          `
+              : ''
+          }
+
+          <div class="mode-switch" style="width:100%; margin:8px 0 12px;">
+            <button id="duel-tab-pp" class="mode-pill ${tab === 'passplay' ? 'active' : ''}" style="flex:1;">🤝 Pass &amp; Play</button>
+            <button id="duel-tab-link" class="mode-pill ${tab === 'link' ? 'active' : ''}" style="flex:1;">📲 Challenge Link</button>
+          </div>
+
+          ${
+            tab === 'passplay'
+              ? `
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+              <div>
+                <div style="font-size:0.74rem; font-weight:900; color:var(--muted); margin-bottom:3px;">PLAYER 1</div>
+                <input id="duel-p1-name" maxlength="16" value="${escapeHtml(m.p1Name || progress.playerName || 'Player 1')}" style="width:100%; padding:9px 10px; border-radius:12px; border:2.5px solid #1e293b; font-weight:800;" />
+              </div>
+              <div>
+                <div style="font-size:0.74rem; font-weight:900; color:var(--muted); margin-bottom:3px;">PLAYER 2</div>
+                <input id="duel-p2-name" maxlength="16" value="${escapeHtml(m.p2Name || 'Player 2')}" style="width:100%; padding:9px 10px; border-radius:12px; border:2.5px solid #1e293b; font-weight:800;" />
+              </div>
+            </div>
+            <div style="font-size:0.74rem; font-weight:900; color:var(--muted); margin-bottom:4px;">DIFFICULTY (3 IDENTICAL PUZZLES)</div>
+            <div style="display:flex; gap:6px; margin-bottom:12px;">
+              ${[
+                ['easy', 'Easy'],
+                ['mixed', 'Mixed'],
+                ['hard', 'Hard']
+              ]
+                .map(
+                  ([dId, lbl]) => `<button class="btn btn-sm duel-diff-btn ${diff === dId ? 'btn-gold' : ''}" data-d="${dId}" style="flex:1;">${lbl}</button>`
+                )
+                .join('')}
+            </div>
+            <button id="duel-start-pp" class="btn btn-primary" style="width:100%;">⚔️ Start 1v1 Pass &amp; Play</button>
+          `
+              : `
+            <button id="duel-create-link" class="btn btn-primary" style="width:100%; margin-bottom:12px;">
+              🚀 Play 3 Puzzles &amp; Create Share Link
+            </button>
+            <div style="font-size:0.76rem; font-weight:900; color:var(--muted); margin-bottom:4px;">OR PASTE A FRIEND'S DUEL CODE / LINK</div>
+            <input id="duel-code-in" placeholder="Paste CGD1-... code or link" value="${escapeHtml(m.codeInput || '')}" style="width:100%; padding:9px 10px; border-radius:12px; border:2.5px solid #1e293b; font-weight:800; margin-bottom:6px;" />
+            ${
+              m.codeError
+                ? `<div style="font-size:0.76rem; font-weight:900; color:#dc2626; margin-bottom:6px;">${escapeHtml(m.codeError)}</div>`
+                : ''
+            }
+            <button id="duel-verify-code" class="btn btn-blue" style="width:100%;">⚔️ Load Friend Challenge</button>
+          `
+          }
+
+          <div class="modal-actions" style="margin-top:12px;">
+            <button id="close-modal" class="btn">Close</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const acceptBtn = document.getElementById('duel-accept-incoming');
+    if (acceptBtn && incoming) {
+      acceptBtn.onclick = () => {
+        soundEngine.playPop();
+        startDuelMatch({
+          mode: 'link-versus',
+          seed: incoming.seed,
+          diff: incoming.diff,
+          p1Name: progress.playerName || 'You',
+          p2Name: incoming.hostName,
+          targetChallenge: incoming
+        });
+      };
+    }
+
+    document.getElementById('duel-tab-pp').onclick = () => {
+      soundEngine.playTap();
+      m.tab = 'passplay';
+      renderModal();
+    };
+    document.getElementById('duel-tab-link').onclick = () => {
+      soundEngine.playTap();
+      m.tab = 'link';
+      renderModal();
+    };
+
+    const ppStart = document.getElementById('duel-start-pp');
+    if (ppStart) {
+      root.querySelectorAll('.duel-diff-btn').forEach((b) => {
+        b.onclick = () => {
+          m.p1Name = document.getElementById('duel-p1-name')?.value || m.p1Name;
+          m.p2Name = document.getElementById('duel-p2-name')?.value || m.p2Name;
+          m.diff = b.dataset.d;
+          soundEngine.playTap();
+          renderModal();
+        };
+      });
+      ppStart.onclick = () => {
+        const p1 = document.getElementById('duel-p1-name')?.value || 'Player 1';
+        const p2 = document.getElementById('duel-p2-name')?.value || 'Player 2';
+        soundEngine.playPop();
+        startDuelMatch({ mode: 'passplay', diff, p1Name: p1, p2Name: p2 });
+      };
+    }
+
+    const createBtn = document.getElementById('duel-create-link');
+    if (createBtn) {
+      createBtn.onclick = () => {
+        soundEngine.playPop();
+        startDuelMatch({
+          mode: 'solo-create',
+          diff,
+          p1Name: progress.playerName || 'Player',
+          p2Name: 'Friend'
+        });
+      };
+    }
+
+    const verifyBtn = document.getElementById('duel-verify-code');
+    if (verifyBtn) {
+      verifyBtn.onclick = () => {
+        const raw = document.getElementById('duel-code-in')?.value || '';
+        const res = decodeDuelChallenge(raw);
+        if (!res.ok) {
+          soundEngine.playBuzz();
+          m.codeInput = raw;
+          m.codeError = res.error;
+          renderModal();
+          return;
+        }
+        soundEngine.playPop();
+        m.incoming = res.challenge;
+        m.codeInput = raw;
+        m.codeError = '';
+        renderModal();
+      };
+    }
+
+    document.getElementById('close-modal').onclick = () => {
+      soundEngine.playTap();
+      state.modal = null;
+      renderModal();
+    };
+  } else if (m.type === 'duelHandoff') {
+    const dm = state.duelMatch;
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-card">
+          <div class="badge">⚔️ TURN 1 COMPLETE!</div>
+          <h2 style="margin:10px 0 6px;">Pass Phone to ${escapeHtml(dm.p2.name)}!</h2>
+          <p style="font-size:0.95rem; font-weight:800; color:#1e293b; margin:6px 0;">
+            ${escapeHtml(dm.p1.name)} finished 3 puzzles in <b>${formatDuelTime(dm.p1.scoreMs)}</b>
+            <br/><span style="font-size:0.8rem; color:var(--muted);">(${formatDuelTime(dm.p1.rawMs)} + ${dm.p1.mistakes} mistakes)</span>
+          </p>
+          <p style="font-size:0.84rem; color:#0284c7; font-weight:800;">
+            Don’t peek! Hand the device to ${escapeHtml(dm.p2.name)} to play the exact same 3 puzzles.
+          </p>
+          <div class="modal-actions">
+            <button id="duel-start-p2" class="btn btn-primary">▶ Start ${escapeHtml(dm.p2.name)}'s Turn</button>
+            <button id="duel-quit-ho" class="btn">Cancel Duel</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('duel-start-p2').onclick = () => {
+      soundEngine.playPop();
+      dm.turn = 2;
+      startDuelRound(0);
+    };
+    document.getElementById('duel-quit-ho').onclick = () => {
+      soundEngine.playTap();
+      state.duelMatch = null;
+      state.modal = null;
+      state.screen = 'home';
+      renderScreen();
+    };
+  } else if (m.type === 'duelResult') {
+    const dm = state.duelMatch;
+    const isLinkVs = dm.mode === 'link-versus' && dm.targetChallenge;
+    const isSolo = dm.mode === 'solo-create';
+    const oppName = isLinkVs ? dm.targetChallenge.hostName : dm.p2.name;
+    const oppRaw = isLinkVs ? dm.targetChallenge.rawMs : dm.p2.rawMs;
+    const oppMiss = isLinkVs ? dm.targetChallenge.mistakes : dm.p2.mistakes;
+    const oppScore = isLinkVs ? dm.targetChallenge.scoreMs : dm.p2.scoreMs;
+    const p1Won = isSolo ? true : dm.p1.scoreMs <= oppScore;
+    const winnerLabel = isSolo
+      ? `Challenge Ready! (${formatDuelTime(dm.p1.scoreMs)})`
+      : p1Won
+        ? `🏆 ${dm.p1.name} Wins!`
+        : `🏆 ${oppName} Wins!`;
+
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-card" style="max-width:450px;">
+          <div class="badge">${isSolo ? '📲 SHARE YOUR CHALLENGE' : '⚔️ 1v1 DUEL RESULT'}</div>
+          <h2 style="margin:10px 0 4px;">${escapeHtml(winnerLabel)}</h2>
+          <div class="duel-score-grid" style="${isSolo ? 'grid-template-columns:1fr;' : ''}">
+            <div class="duel-score-card ${p1Won ? 'winner' : ''}">
+              <div style="font-weight:900; font-size:0.88rem;">${escapeHtml(dm.p1.name)}</div>
+              <div style="font-size:1.45rem; font-weight:900; color:#15803d; margin:4px 0;">${formatDuelTime(dm.p1.scoreMs)}</div>
+              <div style="font-size:0.74rem; color:var(--muted); font-weight:800;">${formatDuelTime(dm.p1.rawMs)} • ${dm.p1.mistakes} ❌</div>
+            </div>
+            ${
+              !isSolo
+                ? `
+              <div class="duel-score-card ${!p1Won ? 'winner' : ''}">
+                <div style="font-weight:900; font-size:0.88rem;">${escapeHtml(oppName)}</div>
+                <div style="font-size:1.45rem; font-weight:900; color:#0284c7; margin:4px 0;">${formatDuelTime(oppScore)}</div>
+                <div style="font-size:0.74rem; color:var(--muted); font-weight:800;">${formatDuelTime(oppRaw)} • ${oppMiss} ❌</div>
+              </div>
+            `
+                : ''
+            }
+          </div>
+
+          <div class="badge" style="background:#fef08a; margin-bottom:10px;">Reward: +${m.rewardCoins} 🪙 Added!</div>
+
+          <div class="modal-actions">
+            <button id="duel-share-btn" class="btn btn-blue">
+              ${m.copied ? '✓ Challenge Copied! Paste on WhatsApp' : '📤 Copy WhatsApp Challenge Link'}
+            </button>
+            <button id="duel-rematch-btn" class="btn btn-primary">🔁 Rematch (New Puzzles)</button>
+            <button id="duel-home-btn" class="btn">🏠 Back to Home</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('duel-share-btn').onclick = () => {
+      const shareText = `⚔️ ${dm.p1.name} challenged you to a 1v1 ClueGleam Brain Duel!\nCan you beat ${formatDuelTime(
+        dm.p1.scoreMs
+      )} across 3 puzzles?\n👉 ${m.challengeInfo.url}\n(Code: ${m.challengeInfo.code})`;
+      navigator.clipboard?.writeText(shareText).catch(() => {});
+      if (navigator.share) {
+        navigator.share({ title: 'ClueGleam 1v1 Challenge', text: shareText, url: m.challengeInfo.url }).catch(() => {});
+      }
+      soundEngine.playPop();
+      m.copied = true;
+      renderModal();
+    };
+    document.getElementById('duel-rematch-btn').onclick = () => {
+      soundEngine.playPop();
+      startDuelMatch({
+        mode: isSolo ? 'solo-create' : 'passplay',
+        diff: dm.diff,
+        p1Name: dm.p1.name,
+        p2Name: oppName
+      });
+    };
+    document.getElementById('duel-home-btn').onclick = () => {
+      soundEngine.playTap();
+      state.duelMatch = null;
+      state.modal = null;
+      state.screen = 'home';
+      renderScreen();
     };
   }
 }

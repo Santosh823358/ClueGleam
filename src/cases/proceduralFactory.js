@@ -24,7 +24,7 @@ function getTier(chapterId, levelNum) {
 /**
  * 1. Lights-Out Matrix (Guaranteed solvable by reversing K random clicks)
  */
-function makeLightsOut(rng, chapterId, levelNum, tier) {
+export function makeLightsOut(rng, chapterId, levelNum, tier) {
   const size = tier <= 1 ? 2 : 3;
   const moves = tier <= 1 ? 2 : tier === 2 ? 3 : tier === 3 ? 4 : 5;
   const grid = Array.from({ length: size }, () => Array(size).fill(1));
@@ -118,7 +118,7 @@ function makeLightsOut(rng, chapterId, levelNum, tier) {
 /**
  * 2. Balance Scale Deduction (Scales from 4 coins -> 12 coins)
  */
-function makeBalanceScale(rng, chapterId, levelNum, tier) {
+export function makeBalanceScale(rng, chapterId, levelNum, tier) {
   const count = tier <= 1 ? 4 : tier === 2 ? 6 : tier === 3 ? 8 : 10;
   const maxWeigh = count <= 4 ? 2 : count <= 9 ? 2 : 3;
   const fakeId = randInt(rng, 1, count);
@@ -255,7 +255,7 @@ function makeBalanceScale(rng, chapterId, levelNum, tier) {
 /**
  * 3. RGB Sticky-Note Safe Deduction (Unique 3-digit solution)
  */
-function makeColorSafe(rng, chapterId, levelNum, tier) {
+export function makeColorSafe(rng, chapterId, levelNum, tier) {
   const r = randInt(rng, 1, 7);
   const b = randInt(rng, 1, 8);
   const g = randInt(rng, 1, 9);
@@ -341,7 +341,7 @@ function makeColorSafe(rng, chapterId, levelNum, tier) {
 /**
  * 4. Visual Odd-One-Out Spotter (Scales 2x2 -> 5x5)
  */
-function makeSpotOdd(rng, chapterId, levelNum, tier) {
+export function makeSpotOdd(rng, chapterId, levelNum, tier) {
   const cols = tier <= 1 ? 3 : tier <= 3 ? 4 : 5;
   const total = cols * cols;
   const pairs = [
@@ -414,7 +414,7 @@ function makeSpotOdd(rng, chapterId, levelNum, tier) {
 /**
  * 5. Sequence & Symbol Algebra Vault
  */
-function makePatternVault(rng, chapterId, levelNum, tier) {
+export function makePatternVault(rng, chapterId, levelNum, tier) {
   const mode = Math.floor(rng() * 3);
   let display = '';
   let answer = 0;
@@ -691,7 +691,7 @@ function makeMemoryLock(rng, chapterId, levelNum, tier) {
 /**
  * 8. Binary Switch Sum Puzzle (Turn on exact switches to hit target voltage)
  */
-function makeSwitchVoltage(rng, chapterId, levelNum, tier) {
+export function makeSwitchVoltage(rng, chapterId, levelNum, tier) {
   const count = tier <= 2 ? 4 : 5;
   const weights = shuffle(rng, [1, 2, 4, 8, 16, 3, 5, 7, 11]).slice(0, count);
   const activeIndices = shuffle(rng, Array.from({ length: count }, (_, i) => i)).slice(

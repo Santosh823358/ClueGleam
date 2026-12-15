@@ -10,6 +10,11 @@ import { buildDailyPuzzle } from '../src/cases/dailyChallenge.js';
 import { renderAboutModalHtml } from '../src/ui/studioViews.js';
 import { validateManifest } from '../src/cases/contentLoader.js';
 import {
+  decodeDuelChallenge,
+  encodeDuelChallenge,
+  generateDuelDeck
+} from '../src/services/duel.js';
+import {
   advanceCampaignClear,
   decodeSignedSave,
   encodeSignedSave,
@@ -180,6 +185,21 @@ if (!renderAboutModalHtml('1.0.0').includes('Santosh Kumar Gupta')) {
   throw new Error('About modal missing creator credit');
 }
 
+// Verify 1v1 Multiplayer Duel deck uniqueness & signed challenge links
+const deck = generateDuelDeck(424242, 'mixed');
+if (deck.length !== 3 || new Set(deck.map((d) => d.tag)).size !== 3) {
+  throw new Error('Duel deck must generate 3 distinct puzzles');
+}
+const duelEnc = encodeDuelChallenge({ seed: 424242, diff: 'mixed', hostName: 'Santosh', rawMs: 21500, mistakes: 1 });
+const duelDec = decodeDuelChallenge(duelEnc.url);
+if (!duelDec.ok || duelDec.challenge.scoreMs !== 24500 || duelDec.challenge.hostName !== 'Santosh') {
+  throw new Error('Duel link round-trip failed');
+}
+const duelTampered = decodeDuelChallenge(`${duelEnc.code.slice(0, -4)}AAAA`);
+if (duelTampered.ok) {
+  throw new Error('Duel signature verification failed to reject tampered code');
+}
+
 console.log(
-  `PASS: Verified ${checked} campaign levels, Infinity Mode, OTA Manifest (${manifest.bonusDailyBank.length} live riddles), Sequential Unlocks, 3 Display Modes, Dual Backup & Save Integrity!`
+  `PASS: Verified ${checked} campaign levels, Infinity Mode, 1v1 Duel & Link Challenges, OTA Manifest (${manifest.bonusDailyBank.length} live riddles), Sequential Unlocks, 3 Display Modes, Dual Backup & Save Integrity!`
 );

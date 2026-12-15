@@ -1,6 +1,6 @@
 {
-  "version": "1.0.4",
-  "apkVersion": "1.0.4",
+  "version": "1.0.5",
+  "apkVersion": "1.0.5",
   "apkDownloadUrl": "https://santosh823358.github.io/OUTSMART/download.html",
   "directApkUrl": "https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json",
@@ -9,12 +9,12 @@
     "skipWaitAdSeconds": 4,
     "hintAdSeconds": 2
   },
-  "liveNotice": "24 Unique Game Engines + Ch1 1-20!",
+  "liveNotice": "1v1 Pass & Play + Challenge Links!",
   "releaseNotes": [
+    "NEW: 1v1 Brain Duel Multiplayer (Pass & Play + WhatsApp Challenge Links!)",
     "24 Distinct Interactive Puzzle Mechanics (Zero Repeats Nearby!)",
     "20 Brand-New Handcrafted Brain-Out Levels in Chapter 1",
-    "In-Play Previous / Next Level Controls & Quick Jump",
-    "Live Cloud Config & Daily Riddles OTA Sync"
+    "In-Play Previous / Next Level Controls & Quick Jump"
   ],
   "bonusDailyBank": [
     {

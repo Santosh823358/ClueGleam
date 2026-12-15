@@ -103,6 +103,8 @@ const DEFAULT_STATE = {
   lastRewardClaimDate: null,
   lastSpinDate: null,
   totalSpins: 0,
+  duelWins: 0,
+  duelPlayed: 0,
   levelsSinceAd: 0,
   lastUpdatedAt: 0
 };
@@ -230,6 +232,8 @@ export function sanitizeState(rawObj) {
       typeof rawObj.lastRewardClaimDate === 'string' ? rawObj.lastRewardClaimDate : null,
     lastSpinDate: typeof rawObj.lastSpinDate === 'string' ? rawObj.lastSpinDate : null,
     totalSpins: clampInt(rawObj.totalSpins, 0, 999999, 0),
+    duelWins: clampInt(rawObj.duelWins, 0, 999999, 0),
+    duelPlayed: clampInt(rawObj.duelPlayed, 0, 999999, 0),
     levelsSinceAd: clampInt(rawObj.levelsSinceAd, 0, 10, 0),
     lastUpdatedAt: clampInt(rawObj.lastUpdatedAt, 0, 9999999999999, 0)
   };
