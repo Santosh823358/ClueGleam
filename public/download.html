@@ -105,6 +105,29 @@
         line-height: 1.5;
       }
       .steps b { color: #0f172a; }
+      .top-back-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .back-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #f1f5f9;
+        color: #0f172a;
+        border: 2.5px solid #1e293b;
+        border-radius: 999px;
+        padding: 6px 13px;
+        font-size: 0.78rem;
+        font-weight: 900;
+        text-decoration: none;
+        box-shadow: 0 2px 0 #1e293b;
+        cursor: pointer;
+      }
+      .back-pill:active { transform: translateY(1.5px); }
       .credit {
         margin-top: 14px;
         font-size: 0.76rem;
@@ -115,7 +138,10 @@
   </head>
   <body>
     <main class="card">
-      <div class="badge">Official v1.0.13 • Signed Release</div>
+      <div class="top-back-row">
+        <a id="btn-back-game" class="back-pill" href="./index.html">← Back to Game</a>
+        <div class="badge">v1.0.14 • Signed APK</div>
+      </div>
       <img class="logo" src="./cluegleam-logo.png" alt="ClueGleam Logo" />
       <h1>ClueGleam</h1>
       <p class="sub">
@@ -143,8 +169,21 @@
 
       <div class="credit">
         Created &amp; Published by <b>Santosh Kumar Gupta</b> •
-        <a href="./privacy.html" style="color:#0284c7;">Privacy Policy</a>
+        <a href="./privacy.html?from=download" style="color:#0284c7;">Privacy Policy</a>
       </div>
     </main>
+    <script>
+      document.getElementById('btn-back-game').onclick = function (e) {
+        if (window.opener && !window.opener.closed) {
+          e.preventDefault();
+          window.close();
+          return;
+        }
+        if (document.referrer && document.referrer.indexOf('index.html') !== -1 && window.history.length > 1) {
+          e.preventDefault();
+          window.history.back();
+        }
+      };
+    </script>
   </body>
 </html>

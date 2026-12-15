@@ -17,9 +17,28 @@
       h1 { color: #0f172a; }
       h2 { margin-top: 24px; color: #0284c7; }
       a { color: #0284c7; font-weight: 700; }
+      .top-back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 2.5px solid #1e293b;
+        background: #ffffff;
+        color: #0f172a;
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 0.85rem;
+        box-shadow: 0 2px 0 #1e293b;
+        margin-bottom: 12px;
+      }
     </style>
   </head>
   <body>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <a class="top-back-btn" href="./index.html">← Back to ClueGleam</a>
+      <a id="back-prev" class="top-back-btn" href="./download.html" style="display:none;">← Back to Download Page</a>
+    </div>
     <h1>Privacy Policy — ClueGleam: Brain &amp; Clue Lab</h1>
     <p><strong>Effective Date:</strong> December 2026</p>
     <p>
@@ -53,5 +72,11 @@
       For support or privacy inquiries, please contact the developer via the Google Play Store listing.
     </p>
     <p><a href="./index.html">← Back to ClueGleam</a></p>
+    <script>
+      if (new URLSearchParams(location.search).get('from') === 'download') {
+        var b = document.getElementById('back-prev');
+        if (b) b.style.display = 'inline-flex';
+      }
+    </script>
   </body>
 </html>

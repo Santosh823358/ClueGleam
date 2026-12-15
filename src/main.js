@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.13';
+const APP_VERSION = '1.0.14';
 import { SVG_YOUTUBE_LOGO, svgBossCrown } from './art/svgArt.js';
 import {
   DUEL_MISTAKE_PENALTY_MS,
@@ -881,7 +881,8 @@ function renderSettingsTab() {
   };
   document.getElementById('set-tab-download').onclick = () => {
     soundEngine.playTap();
-    window.open('./download.html', '_blank', 'noopener');
+    state.modal = { type: 'shareApk', copied: false };
+    renderModal();
   };
   document.getElementById('set-tab-about').onclick = () => {
     soundEngine.playTap();
@@ -2303,6 +2304,50 @@ function renderModal() {
       renderModal();
     };
     document.getElementById('close-modal').onclick = () => {
+      state.modal = null;
+      renderModal();
+    };
+  } else if (m.type === 'shareApk') {
+    const shareUrl =
+      state.manifest?.apkDownloadUrl || 'https://santosh823358.github.io/OUTSMART/download.html';
+    const apkDirectUrl =
+      state.manifest?.directApkUrl || 'https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk';
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-card">
+          <div class="badge">📲 Android APK &amp; Share Link</div>
+          <h2 style="margin:10px 0 4px;">ClueGleam v${APP_VERSION}</h2>
+          <p style="font-size:0.84rem; color:var(--muted); font-weight:700; line-height:1.45; margin:4px 0 10px;">
+            Share this game with friends or download the latest signed Android APK!
+          </p>
+          <div style="background:var(--surface-alt); border:2.5px solid var(--border-ink); border-radius:14px; padding:8px 10px; font-size:0.74rem; font-weight:800; color:#0284c7; word-break:break-all; margin-bottom:10px;">
+            ${escapeHtml(shareUrl)}
+          </div>
+          <div class="modal-actions">
+            <button id="btn-share-apk-link" class="btn btn-blue">📤 Share Link with Friends</button>
+            <button id="btn-copy-apk-link" class="btn">${m.copied ? '✓ Link Copied!' : '📋 Copy Download Link'}</button>
+            <a href="${escapeHtml(apkDirectUrl)}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Download Latest APK</a>
+            <button id="close-modal" class="btn">← Back to Settings</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-share-apk-link').onclick = () => {
+      soundEngine.playPop();
+      shareResultText(
+        `Play ClueGleam — 2,000+ Tricky Brain Puzzles & 1v1 Duel! Download Android APK or Play Online: ${shareUrl}`,
+        document.getElementById('btn-share-apk-link'),
+        '✓ Ready to Share!'
+      );
+    };
+    document.getElementById('btn-copy-apk-link').onclick = () => {
+      soundEngine.playPop();
+      navigator.clipboard?.writeText(shareUrl).catch(() => {});
+      state.modal.copied = true;
+      renderModal();
+    };
+    document.getElementById('close-modal').onclick = () => {
+      soundEngine.playTap();
       state.modal = null;
       renderModal();
     };

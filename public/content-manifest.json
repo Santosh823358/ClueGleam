@@ -1,6 +1,6 @@
 {
-  "version": "1.0.13",
-  "apkVersion": "1.0.13",
+  "version": "1.0.14",
+  "apkVersion": "1.0.14",
   "apkDownloadUrl": "https://santosh823358.github.io/OUTSMART/download.html",
   "directApkUrl": "https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json",
@@ -9,12 +9,12 @@
     "skipWaitAdSeconds": 4,
     "hintAdSeconds": 2
   },
-  "liveNotice": "Pro Polish Update: Boss Stages, Live 3-Star Pace HUD & Custom Vector Art!",
+  "liveNotice": "Instant Back button & in-app Share APK modal added!",
   "releaseNotes": [
+    "📲 New in-app Share APK / Copy Link popup in Settings (no leaving the game!)",
+    "← Direct Back to Game button added on Download & Privacy Policy pages",
     "👑 Boss Milestone Stages every 50th level with +35 Coins Boss Clear Bonus",
-    "★ Live 3-Star Pace HUD, floating +Coins/+IQ win popups & stage clear flash",
-    "🗺️ Pro Chapters Map Tiles with crisp gold star mastery & crown indicators",
-    "🪙 Handcrafted metallic Vector SVGs for Balance Scale Coins, Treasure Hunt & Logic Pads"
+    "★ Live 3-Star Pace HUD, Pro Chapters Map Tiles & Custom Vector SVGs"
   ],
   "bonusDailyBank": [
     {
