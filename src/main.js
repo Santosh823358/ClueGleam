@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.10';
+const APP_VERSION = '1.0.11';
 import {
   DUEL_MISTAKE_PENALTY_MS,
   DUEL_SKIP_PENALTY_MS,
@@ -727,6 +727,17 @@ function renderSettingsTab() {
       </div>
 
       <div class="settings-menu-list">
+        <a
+          id="set-tab-youtube"
+          href="https://youtube.com/@cluegleam?si=0_k17M3IuhB2tfqK"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="settings-row-btn"
+          style="text-decoration:none; background:#fef2f2; color:#991b1b; border-color:#dc2626;"
+        >
+          <span class="settings-row-left"><span class="settings-row-ico">📺</span> For more visit YouTube (@cluegleam)</span>
+          <span>↗</span>
+        </a>
         <button id="set-tab-backup" class="settings-row-btn">
           <span class="settings-row-left"><span class="settings-row-ico">☁️</span> Backup &amp; Transfer Save Code</span>
           <span>›</span>

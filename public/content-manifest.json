@@ -1,6 +1,6 @@
 {
-  "version": "1.0.10",
-  "apkVersion": "1.0.10",
+  "version": "1.0.11",
+  "apkVersion": "1.0.11",
   "apkDownloadUrl": "https://santosh823358.github.io/OUTSMART/download.html",
   "directApkUrl": "https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json",
@@ -9,7 +9,7 @@
     "skipWaitAdSeconds": 4,
     "hintAdSeconds": 2
   },
-  "liveNotice": "Rock-Solid Zero-Shift Studio Tabs!",
+  "liveNotice": "Official YouTube Channel Added in Settings!",
   "releaseNotes": [
     "True Easy → Medium → Hard → Mastermind Difficulty Scaling across all 2,000 Levels",
     "3 New Logic Engines: Master Codebreaker (Bulls & Cows), 3x3 Sum Matrix & Rule Deduction",

@@ -521,6 +521,15 @@ export function renderAboutModalHtml(versionLabel = '1.0.0') {
         </div>
 
         <div class="modal-actions">
+          <a
+            href="https://youtube.com/@cluegleam?si=0_k17M3IuhB2tfqK"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-sm"
+            style="text-decoration:none; background:#fee2e2; color:#991b1b;"
+          >
+            📺 For more visit YouTube (@cluegleam)
+          </a>
           <button id="about-privacy" class="btn btn-sm">📄 Privacy &amp; Security Policy</button>
           <button id="close-modal" class="btn btn-primary">Close</button>
         </div>
