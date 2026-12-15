@@ -1,7 +1,19 @@
+import { isOverlapping, makeDraggable } from '../utils/drag.js';
+import {
+  SVG_BOOK,
+  SVG_BUSH,
+  SVG_CAP,
+  SVG_COIN,
+  SVG_COMB,
+  SVG_DIAMOND,
+  SVG_GYM_BAG,
+  SVG_HEADPHONES,
+  svgPotion
+} from '../art/svgArt.js';
+
 /**
- * 14 Additional Diverse Puzzle Engines for ClueGleam.
- * Exports shared deterministic RNG helpers + 14 interactive mini-games
- * so every nearby level plays a genuinely different game mechanic.
+ * 18 Diverse Puzzle Engines for ClueGleam (includes Spotlight Hunt, Dust Scrub,
+ * Animated Potion Mixing, Layer Peel + logic/board mechanics).
  */
 
 export function mulberry32(seed) {
@@ -1194,6 +1206,308 @@ export function makeReactionCatch(rng, chapterId, levelNum, tier) {
   };
 }
 
+/** 25. Flashlight Search (Slide glowing spotlight beam across pitch-dark room to find & tap target!) */
+export function makeFlashlightSearch(rng, chapterId, levelNum) {
+  const targets = [
+    { name: 'Blue Diamond', icon: SVG_DIAMOND, label: 'Diamond' },
+    { name: 'Gold Coin', icon: SVG_COIN, label: 'Gold Coin' },
+    { name: 'Red Cap', icon: SVG_CAP, label: 'Red Cap' },
+    { name: 'Lost Book', icon: SVG_BOOK, label: 'Blue Book' }
+  ];
+  const pickIdx = (levelNum + chapterId) % targets.length;
+  const chosen = targets[pickIdx];
+  const items = shuffle(rng, targets);
+  const spots = shuffle(rng, [
+    [62, 52],
+    [390, 56],
+    [76, 265],
+    [395, 260],
+    [225, 160]
+  ]);
+
+  return {
+    tag: 'Spotlight Hunt',
+    title: `Night Search #${levelNum}`,
+    prompt: `Move the Torch around the dark room to spot and tap the ${chosen.label}!`,
+    hint: `Slide your finger or mouse across the dark room — the ${chosen.label} glows brightly under your beam!`,
+    winLine: `Spotted in the dark! Found the ${chosen.label}.`,
+    mount(ctx) {
+      const { stage, getScale, sound, toast, win } = ctx;
+      let lx = 270;
+      let ly = 200;
+
+      stage.innerHTML = `
+        <div id="fl-room" style="position:absolute; inset:0; background:radial-gradient(circle at 50% 50%,#1e293b,#0f172a); overflow:hidden; touch-action:none;">
+          ${items
+            .map((it, idx) => {
+              const [x, y] = spots[idx];
+              const isTarget = it.label === chosen.label;
+              return `<button class="fl-item" data-ok="${isTarget}" style="position:absolute; left:${x}px; top:${y}px; background:transparent; border:none; padding:6px; cursor:pointer;">${it.icon}</button>`;
+            })
+            .join('')}
+          <div id="fl-mask" style="position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle 92px at ${lx}px ${ly}px, rgba(254,240,138,0.12) 0%, rgba(15,23,42,0.96) 92px);"></div>
+          <div id="fl-hint-pill" class="badge" style="position:absolute; left:14px; top:12px; pointer-events:none;">🔦 Find: ${chosen.label}</div>
+        </div>
+      `;
+
+      const room = stage.querySelector('#fl-room');
+      const mask = stage.querySelector('#fl-mask');
+
+      const updateBeam = (clientX, clientY) => {
+        const rect = room.getBoundingClientRect();
+        const s = Math.max(0.2, getScale());
+        lx = Math.max(0, Math.min(540, (clientX - rect.left) / s));
+        ly = Math.max(0, Math.min(400, (clientY - rect.top) / s));
+        mask.style.background = `radial-gradient(circle 92px at ${lx}px ${ly}px, rgba(254,240,138,0.14) 0%, rgba(15,23,42,0.97) 92px)`;
+      };
+
+      const onPointerMove = (e) => updateBeam(e.clientX, e.clientY);
+      room.addEventListener('pointermove', onPointerMove);
+      room.addEventListener('pointerdown', onPointerMove);
+
+      stage.querySelectorAll('.fl-item').forEach((btn) => {
+        btn.onclick = () => {
+          if (btn.dataset.ok === 'true') {
+            mask.style.background = 'transparent';
+            sound.playPop();
+            win();
+          } else {
+            sound.playBuzz();
+            toast(`🔦 Not that one — keep sweeping for the ${chosen.label}!`);
+          }
+        };
+      });
+
+      return () => {
+        room.removeEventListener('pointermove', onPointerMove);
+        room.removeEventListener('pointerdown', onPointerMove);
+      };
+    }
+  };
+}
+
+/** 26. Scrub the Dust / Frost (Wipe away grime with Sponge to uncover hidden gem!) */
+export function makeDustScrub(rng, chapterId, levelNum) {
+  const secretIdx = randInt(rng, 0, 2);
+  const slotX = [60, 210, 360];
+
+  return {
+    tag: 'Scrub & Find',
+    title: `Wipe the Grime #${levelNum}`,
+    prompt: 'One stone slab hides a real Diamond! Scrub the dust off with the Sponge and tap it.',
+    hint: `Drag the Sponge back and forth over Slab #${secretIdx + 1} until the dust clears!`,
+    winLine: `Sparkling find! Uncovered the buried gem under Slab #${secretIdx + 1}.`,
+    mount(ctx) {
+      const { stage, getScale, sound, toast, win } = ctx;
+      const opacities = [1, 1, 1];
+      let lastScrub = 0;
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; background:linear-gradient(180deg,#fef3c7,#fde68a);">
+          ${slotX
+            .map((x, idx) => {
+              const isGem = idx === secretIdx;
+              return `
+              <div class="slab-box" data-i="${idx}" style="position:absolute; left:${x}px; top:66px; width:124px; height:150px; background:#f8fafc; border:4px solid #1e293b; border-radius:20px; box-shadow:0 5px 0 #1e293b; overflow:hidden; display:flex; align-items:center; justify-content:center;">
+                <button class="slab-loot" data-gem="${isGem}" style="background:transparent; border:none; cursor:pointer; font-size:2.4rem;">
+                  ${isGem ? SVG_DIAMOND : '🪨'}
+                </button>
+                <div class="slab-dust" data-i="${idx}" style="position:absolute; inset:0; background:repeating-radial-gradient(circle,#94a3b8,#64748b 14px); display:flex; align-items:center; justify-content:center; color:#ffffff; font-weight:900; font-size:0.86rem;">
+                  ☁️ DUST
+                </div>
+              </div>
+            `;
+            })
+            .join('')}
+          <div id="scrub-sponge" class="prop-item" style="left:222px; top:264px; width:96px; height:64px; background:#fde047; border:4px solid #1e293b; border-radius:18px; box-shadow:0 5px 0 #1e293b; font-size:2.2rem; z-index:9;">🧽</div>
+        </div>
+      `;
+
+      const slabs = [...stage.querySelectorAll('.slab-box')];
+      const dusts = [...stage.querySelectorAll('.slab-dust')];
+      const sponge = stage.querySelector('#scrub-sponge');
+
+      makeDraggable(sponge, {
+        stageEl: stage,
+        getScale,
+        onMove: (el) => {
+          const now = Date.now();
+          if (now - lastScrub < 45) return;
+          slabs.forEach((box, idx) => {
+            if (opacities[idx] > 0 && isOverlapping(el, box, 4)) {
+              lastScrub = now;
+              opacities[idx] = Math.max(0, opacities[idx] - 0.18);
+              dusts[idx].style.opacity = String(opacities[idx]);
+              if (opacities[idx] === 0) {
+                dusts[idx].style.display = 'none';
+                sound.playPop();
+              } else {
+                sound.playSpark();
+              }
+            }
+          });
+        }
+      });
+
+      stage.querySelectorAll('.slab-loot').forEach((b) => {
+        b.onclick = () => {
+          if (b.dataset.gem === 'true') win();
+          else {
+            sound.playBuzz();
+            toast('🪨 Just an ordinary pebble! Check another dusty slab.');
+          }
+        };
+      });
+    }
+  };
+}
+
+/** 27. Illustrated Room Hide & Seek (Peel layered vector props to grab hidden Diamond/Coin!) */
+export function makeLayerPeel(rng, chapterId, levelNum) {
+  const props = shuffle(rng, [SVG_BUSH, SVG_BOOK, SVG_CAP, SVG_GYM_BAG, SVG_COMB, SVG_HEADPHONES]);
+  const lootIdx = randInt(rng, 0, props.length - 1);
+  const useGem = (levelNum + chapterId) % 2 === 0;
+  const slots = [
+    [68, 56],
+    [222, 46],
+    [378, 60],
+    [82, 210],
+    [228, 204],
+    [370, 216]
+  ];
+
+  return {
+    tag: 'Room Search',
+    title: `Desk Hide & Seek #${levelNum}`,
+    prompt: `Find the hidden ${useGem ? 'Diamond' : 'Gold Coin'}! Drag room objects aside to peek underneath.`,
+    hint: `Drag the item at spot #${lootIdx + 1} completely out of the way!`,
+    winLine: `Found it! That ${useGem ? 'Diamond' : 'Gold Coin'} was tucked neatly underneath.`,
+    mount(ctx) {
+      const { stage, getScale, sound, win } = ctx;
+      stage.innerHTML = `<div style="position:absolute; inset:0; background:linear-gradient(155deg,#fef9c3,#e0f2fe);"></div>`;
+
+      const [lx, ly] = slots[lootIdx];
+      const lootBtn = document.createElement('button');
+      lootBtn.style.cssText = `position:absolute; left:${lx + 10}px; top:${ly + 8}px; background:#fef08a; border:3.5px solid #1e293b; border-radius:16px; padding:6px; cursor:pointer; z-index:2;`;
+      lootBtn.innerHTML = useGem ? SVG_DIAMOND : SVG_COIN;
+      lootBtn.onclick = () => {
+        sound.playPop();
+        win();
+      };
+      stage.appendChild(lootBtn);
+
+      props.forEach((svgHtml, idx) => {
+        const [x, y] = slots[idx];
+        const card = document.createElement('div');
+        card.className = 'prop-item anim-pop-bob';
+        card.style.cssText = `left:${x}px; top:${y}px; background:#ffffff; border:3.5px solid #1e293b; border-radius:20px; padding:8px; box-shadow:0 5px 0 #1e293b; z-index:${8 + idx};`;
+        card.innerHTML = svgHtml;
+        stage.appendChild(card);
+
+        makeDraggable(card, {
+          stageEl: stage,
+          getScale,
+          onStart: () => {
+            card.classList.remove('anim-pop-bob');
+            sound.playTap();
+          }
+        });
+      });
+    }
+  };
+}
+
+/** 28. Animated Potion Color Mixing Lab (Pour 2 primary flasks to brew target potion!) */
+export function makeColorMixLab(rng, chapterId, levelNum) {
+  const recipes = [
+    { name: 'PURPLE', targetHex: '#9333ea', need: ['RED', 'BLUE'] },
+    { name: 'GREEN', targetHex: '#16a34a', need: ['BLUE', 'YELLOW'] },
+    { name: 'ORANGE', targetHex: '#f97316', need: ['RED', 'YELLOW'] }
+  ];
+  const rec = recipes[(levelNum + chapterId) % recipes.length];
+  const flasks = [
+    { id: 'RED', hex: '#ef4444' },
+    { id: 'BLUE', hex: '#2563eb' },
+    { id: 'YELLOW', hex: '#facc15' }
+  ];
+
+  return {
+    tag: 'Alchemy Mix',
+    title: `Brew ${rec.name} Potion #${levelNum}`,
+    prompt: `Pour 2 primary color flasks into the beaker to brew pure ${rec.name}!`,
+    hint: `Mix ${rec.need.join(' + ')} to create ${rec.name}!`,
+    winLine: `Magic brew! ${rec.need.join(' + ')} mixed into ${rec.name}.`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      let picked = [];
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span class="badge">TARGET COLOR:</span>
+            <span class="badge" style="background:${rec.targetHex}; color:#ffffff; padding:6px 16px;">${rec.name}</span>
+          </div>
+
+          <div style="width:128px; height:142px; border:5px solid #1e293b; border-top:none; border-radius:0 0 30px 30px; background:#f8fafc; position:relative; overflow:hidden; box-shadow:0 6px 0 #1e293b;">
+            <div id="mix-liq" style="position:absolute; left:0; right:0; bottom:0; height:0%; background:#cbd5e1; transition:height 0.35s ease, background 0.35s ease;"></div>
+            <div id="mix-lbl" style="position:relative; z-index:2; height:100%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:0.86rem;">Empty</div>
+          </div>
+
+          <div style="display:flex; gap:18px; align-items:center;">
+            ${flasks
+              .map(
+                (f) => `<button class="btn flask-pick" data-c="${f.id}" style="background:transparent; border:none; box-shadow:none; padding:4px;">${svgPotion(f.hex, f.id)}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+
+      const liq = stage.querySelector('#mix-liq');
+      const lbl = stage.querySelector('#mix-lbl');
+
+      stage.querySelectorAll('.flask-pick').forEach((b) => {
+        b.onclick = () => {
+          const col = b.dataset.c;
+          if (picked.includes(col)) return;
+          sound.playPop();
+          picked.push(col);
+
+          if (picked.length === 1) {
+            const fHex = flasks.find((x) => x.id === col).hex;
+            liq.style.height = '45%';
+            liq.style.background = fHex;
+            lbl.textContent = `${col}...`;
+            return;
+          }
+
+          const ok = rec.need.every((n) => picked.includes(n));
+          liq.style.height = '85%';
+          if (ok) {
+            liq.style.background = rec.targetHex;
+            lbl.style.color = '#ffffff';
+            lbl.textContent = `${rec.name}!`;
+            sound.playSpark();
+            setTimeout(() => win(), 420);
+          } else {
+            const combo = picked.join(' + ');
+            liq.style.background = '#64748b';
+            lbl.textContent = 'Oops!';
+            sound.playBuzz();
+            toast(`🧪 ${combo} did not make ${rec.name} — beaker cleared!`);
+            setTimeout(() => {
+              picked = [];
+              liq.style.height = '0%';
+              lbl.style.color = '#1e293b';
+              lbl.textContent = 'Empty';
+            }, 460);
+          }
+        };
+      });
+    }
+  };
+}
+
 export const EXTRA_ARCHETYPES = [
   makeWordCipher,
   makeSlidePuzzle,
@@ -1208,5 +1522,9 @@ export const EXTRA_ARCHETYPES = [
   makeGearLock,
   makeScaleAlgebra,
   makeConcentricRings,
-  makeReactionCatch
+  makeReactionCatch,
+  makeFlashlightSearch,
+  makeDustScrub,
+  makeLayerPeel,
+  makeColorMixLab
 ];

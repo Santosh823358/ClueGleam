@@ -2,13 +2,27 @@ import { isOverlapping, makeDraggable } from '../utils/drag.js';
 import {
   SVG_BANANA,
   SVG_BOOK,
+  SVG_BUSH,
+  SVG_CANDLE,
   SVG_CAP,
+  SVG_CAR,
   SVG_CAT,
   SVG_COIN,
   SVG_COMB,
+  SVG_DIAMOND,
+  SVG_ELEPHANT,
+  SVG_GOLDFISH,
   SVG_GYM_BAG,
+  SVG_HAMMER,
   SVG_HEADPHONES,
+  SVG_MOUSE,
   SVG_SLEEPER,
+  SVG_SUN,
+  svgCloud,
+  svgDuck,
+  svgFlower,
+  svgOwl,
+  svgRobot,
   svgSuspect
 } from '../art/svgArt.js';
 
@@ -489,13 +503,15 @@ export const LEVELS_PART_1 = [
       let rained = false;
 
       stage.innerHTML = `
-        <div style="position:absolute; right:26px; top:20px; font-size:3rem;">☀️</div>
-        <div id="c-left" class="prop-item" style="left:60px; top:38px; font-size:3.5rem; z-index:8;">☁️</div>
-        <div id="c-right" class="prop-item" style="left:280px; top:48px; font-size:3.5rem; z-index:8;">☁️</div>
-        <div id="storm" style="position:absolute; left:195px; top:34px; font-size:4.2rem; display:none; z-index:9;">⛈️</div>
-        <div id="rain-drops" style="position:absolute; left:215px; top:112px; font-size:2rem; display:none; letter-spacing:8px;">💧💧💧</div>
-        <div id="flower" style="position:absolute; left:230px; bottom:24px; font-size:4rem; text-align:center;">🥀</div>
-        <button id="pot-tap" class="btn btn-sm" style="position:absolute; left:40px; bottom:28px;">🪴 Empty Can</button>
+        <div id="weather-sky" style="position:absolute; inset:0; background:linear-gradient(180deg,#bae6fd,#fef9c3); transition:background 0.4s;">
+          <div style="position:absolute; right:26px; top:18px;">${SVG_SUN}</div>
+          <div id="c-left" class="prop-item" style="left:56px; top:32px; z-index:8;">${svgCloud(false)}</div>
+          <div id="c-right" class="prop-item" style="left:255px; top:44px; z-index:8;">${svgCloud(false)}</div>
+          <div id="storm" style="position:absolute; left:208px; top:24px; display:none; z-index:9;">${svgCloud(true)}</div>
+          <div id="rain-drops" class="rain-stream" style="position:absolute; left:222px; top:104px; font-size:1.7rem; display:none; letter-spacing:10px; color:#0284c7;">💧💧💧</div>
+          <div id="flower" style="position:absolute; left:222px; bottom:18px;">${svgFlower(false)}</div>
+          <button id="pot-tap" class="btn btn-sm" style="position:absolute; left:34px; bottom:26px;">🪴 Empty Can</button>
+        </div>
       `;
 
       const cL = stage.querySelector('#c-left');
@@ -503,6 +519,7 @@ export const LEVELS_PART_1 = [
       const storm = stage.querySelector('#storm');
       const drops = stage.querySelector('#rain-drops');
       const flower = stage.querySelector('#flower');
+      const wSky = stage.querySelector('#weather-sky');
 
       stage.querySelector('#pot-tap').onclick = () => {
         sound.playBuzz();
@@ -517,9 +534,10 @@ export const LEVELS_PART_1 = [
           cR.style.display = 'none';
           storm.style.display = 'block';
           drops.style.display = 'block';
-          flower.textContent = '🌻';
+          wSky.style.background = 'linear-gradient(180deg,#64748b,#cbd5e1)';
+          flower.innerHTML = svgFlower(true);
           sound.playSpark();
-          setTimeout(() => win(), 420);
+          setTimeout(() => win(), 520);
         }
       };
 
@@ -538,13 +556,13 @@ export const LEVELS_PART_1 = [
     mount(ctx) {
       const { stage, getScale, sound, toast, win } = ctx;
       stage.innerHTML = `
-        <div style="position:absolute; left:36px; top:26px; width:468px; height:228px; background:#bae6fd; border:4px solid #1e293b; border-radius:24px; overflow:hidden;">
-          <div style="position:absolute; left:36px; top:56px; font-size:2.9rem;">🦆</div>
-          <div style="position:absolute; left:150px; top:112px; font-size:2.9rem;">🦆</div>
-          <div style="position:absolute; left:345px; top:48px; font-size:2.9rem;">🦆</div>
-          <div style="position:absolute; left:242px; top:128px; font-size:2rem;">🐥</div>
-          <div style="position:absolute; left:284px; top:136px; font-size:2rem;">🐥</div>
-          <div id="duck-bush" class="prop-item" style="left:214px; top:100px; font-size:4.4rem; z-index:9;">🌳</div>
+        <div style="position:absolute; left:36px; top:24px; width:468px; height:234px; background:linear-gradient(180deg,#bae6fd,#7dd3fc); border:4px solid #1e293b; border-radius:24px; overflow:hidden;">
+          <div class="anim-pop-bob" style="position:absolute; left:32px; top:52px;">${svgDuck(false)}</div>
+          <div class="anim-pop-bob" style="position:absolute; left:138px; top:114px;">${svgDuck(false)}</div>
+          <div class="anim-pop-bob" style="position:absolute; left:352px; top:44px;">${svgDuck(false)}</div>
+          <div style="position:absolute; left:232px; top:130px;">${svgDuck(true)}</div>
+          <div style="position:absolute; left:284px; top:136px;">${svgDuck(true)}</div>
+          <div id="duck-bush" class="prop-item" style="left:214px; top:102px; z-index:9;">${SVG_BUSH}</div>
         </div>
         <div style="position:absolute; left:40px; right:40px; bottom:24px; display:flex; justify-content:center; gap:14px;">
           ${[3, 4, 5, 6].map((n) => `<button class="btn btn-gold duck-ans" data-n="${n}" style="width:86px; height:64px; font-size:1.35rem;">${n}</button>`).join('')}
@@ -588,7 +606,7 @@ export const LEVELS_PART_1 = [
           ⚠️ BRIDGE OUT
         </div>
 
-        <div id="red-car" style="position:absolute; left:52px; top:162px; font-size:3.2rem; transition:left 0.7s ease-in-out;">🚗</div>
+        <div id="red-car" style="position:absolute; left:32px; top:160px; transition:left 0.7s ease-in-out;">${SVG_CAR}</div>
         <button id="drive-btn" class="btn btn-primary" style="position:absolute; right:36px; top:64px;">▶ DRIVE!</button>
       `;
 
@@ -635,12 +653,12 @@ export const LEVELS_PART_1 = [
       let lastTick = 0;
 
       stage.innerHTML = `
-        <div id="ice-box" style="position:absolute; left:185px; top:78px; width:170px; height:170px; display:flex; align-items:center; justify-content:center;">
+        <div id="ice-box" style="position:absolute; left:185px; top:74px; width:176px; height:176px; display:flex; align-items:center; justify-content:center;">
           <button id="free-key" class="btn btn-gold" style="font-size:2.6rem; width:96px; height:96px; border-radius:22px;">🗝️</button>
-          <div id="ice-cover" style="position:absolute; inset:0; background:linear-gradient(135deg,#bae6fd,#7dd3fc); opacity:0.92; border:4px solid #0284c7; border-radius:28px; display:flex; align-items:center; justify-content:center; font-size:3.2rem;">🧊</div>
+          <div id="ice-cover" style="position:absolute; inset:0; background:linear-gradient(135deg,#bae6fd,#38bdf8); opacity:0.93; border:5px solid #0284c7; border-radius:28px; display:flex; align-items:center; justify-content:center; font-size:3rem; box-shadow:inset 0 8px 0 rgba(255,255,255,0.65);">❄️</div>
         </div>
 
-        <div id="candle" class="prop-item" style="left:60px; top:250px; background:#fef3c7; border:3.5px solid #1e293b; border-radius:18px; padding:10px 18px; font-size:2.4rem; box-shadow:0 4px 0 #1e293b; z-index:9;">🕯️</div>
+        <div id="candle" class="prop-item" style="left:58px; top:242px; background:#fef3c7; border:3.5px solid #1e293b; border-radius:20px; padding:6px 12px; box-shadow:0 4px 0 #1e293b; z-index:9;">${SVG_CANDLE}</div>
       `;
 
       const iceBox = stage.querySelector('#ice-box');
@@ -691,12 +709,12 @@ export const LEVELS_PART_1 = [
       const broken = [false, false, false];
 
       stage.innerHTML = `
-        <div style="position:absolute; left:40px; right:40px; top:72px; display:flex; justify-content:space-around;">
+        <div style="position:absolute; left:40px; right:40px; top:68px; display:flex; justify-content:space-around;">
           ${[0, 1, 2]
             .map(
               (i) => `
-            <div class="gem-slot" data-i="${i}" style="width:118px; height:128px; background:#f8fafc; border:3.5px solid #1e293b; border-radius:20px; box-shadow:0 5px 0 #1e293b; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-              <span class="gem-ico" style="font-size:3rem;">💎</span>
+            <div class="gem-slot" data-i="${i}" style="width:124px; height:136px; background:#f8fafc; border:4px solid #1e293b; border-radius:22px; box-shadow:0 5px 0 #1e293b; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+              <span class="gem-ico">${SVG_DIAMOND}</span>
               <span class="gem-lbl" style="font-size:0.78rem; font-weight:900; color:#475569;">Gem #${i + 1}</span>
             </div>
           `
@@ -704,7 +722,7 @@ export const LEVELS_PART_1 = [
             .join('')}
         </div>
 
-        <div id="hammer" class="prop-item" style="left:228px; top:252px; background:#fef08a; border:3.5px solid #1e293b; border-radius:18px; padding:10px 20px; font-size:2.4rem; box-shadow:0 4px 0 #1e293b; z-index:9;">🔨</div>
+        <div id="hammer" class="prop-item" style="left:222px; top:242px; background:#fef08a; border:4px solid #1e293b; border-radius:20px; padding:6px 14px; box-shadow:0 5px 0 #1e293b; z-index:9;">${SVG_HAMMER}</div>
       `;
 
       const hammer = stage.querySelector('#hammer');
@@ -757,19 +775,20 @@ export const LEVELS_PART_1 = [
 
       stage.innerHTML = `
         <div id="owl-sky" style="position:absolute; inset:0; background:linear-gradient(180deg,#7dd3fc,#fef9c3); transition:background 0.4s;">
-          <div id="sun-orb" style="position:absolute; right:52px; top:34px; font-size:4.2rem;">☀️</div>
-          <div id="dark-cloud" class="prop-item" style="left:60px; top:48px; font-size:4.4rem; z-index:9;">☁️</div>
-          <div id="owl-bird" style="position:absolute; left:210px; top:200px; font-size:4.5rem;">🦉</div>
-          <div id="owl-msg" class="badge" style="position:absolute; left:175px; bottom:28px;">Wide Awake! 👀</div>
+          <div id="sun-orb" style="position:absolute; right:48px; top:28px;">${SVG_SUN}</div>
+          <div id="dark-cloud" class="prop-item" style="left:52px; top:40px; z-index:9;">${svgCloud(true)}</div>
+          <div id="owl-bird" style="position:absolute; left:218px; top:195px;">${svgOwl(false)}</div>
+          <div id="owl-msg" class="badge" style="position:absolute; left:175px; bottom:24px;">Wide Awake! 👀</div>
         </div>
       `;
 
       const sun = stage.querySelector('#sun-orb');
       const cloud = stage.querySelector('#dark-cloud');
       const sky = stage.querySelector('#owl-sky');
+      const owlBird = stage.querySelector('#owl-bird');
       const msg = stage.querySelector('#owl-msg');
 
-      stage.querySelector('#owl-bird').onclick = () => {
+      owlBird.onclick = () => {
         sound.playBuzz();
         toast('☀️ Way too bright for an owl! Turn daytime into night.');
       };
@@ -781,9 +800,10 @@ export const LEVELS_PART_1 = [
           if (!asleep && isOverlapping(el, sun, -4)) {
             asleep = true;
             sky.style.background = 'linear-gradient(180deg,#0f172a,#1e293b)';
+            owlBird.innerHTML = svgOwl(true);
             msg.textContent = 'Zzz... Fast Asleep! 😴';
             sound.playPop();
-            setTimeout(() => win(), 450);
+            setTimeout(() => win(), 480);
           }
         }
       });
@@ -953,8 +973,8 @@ export const LEVELS_PART_1 = [
             .map(
               (r, i) => `
             <div style="position:relative; width:136px; height:246px; background:#e2e8f0; border:4px solid #1e293b; border-radius:22px; box-shadow:0 5px 0 #1e293b; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:14px;">
-              <span style="font-size:2.6rem;">🤖</span>
-              <span style="font-weight:900; font-size:0.86rem;">Robot ${r.id}</span>
+              <span style="margin-top:-4px;">${svgRobot(r.id, r.bad ? '#f43f5e' : '#38bdf8')}</span>
+              <span style="font-weight:900; font-size:0.84rem;">Bot ${r.id}</span>
               <button class="btn btn-sm rob-pick" data-bad="${r.bad}" style="width:100%; background:${
                 r.bad ? '#fecdd3' : '#bbf7d0'
               };">${r.gauge}</button>
@@ -1041,8 +1061,8 @@ export const LEVELS_PART_1 = [
       stage.innerHTML = `
         <div id="beam-wrap" style="position:absolute; left:95px; top:175px; width:350px; height:18px; background:#f59e0b; border:4px solid #1e293b; border-radius:10px; transform:rotate(-13deg); transition:transform 0.35s ease;"></div>
         <div style="position:absolute; left:252px; top:188px; font-size:2.4rem;">🔺</div>
-        <div id="ele" class="prop-item" style="left:108px; top:128px; font-size:4.2rem; z-index:9;">🐘</div>
-        <div style="position:absolute; right:108px; top:112px; font-size:2.4rem;">🐁</div>
+        <div id="ele" class="prop-item" style="left:98px; top:106px; z-index:9;">${SVG_ELEPHANT}</div>
+        <div style="position:absolute; right:102px; top:112px;">${SVG_MOUSE}</div>
         <button id="wt-add" class="btn btn-sm" style="position:absolute; left:195px; bottom:24px;">⚖️ Add 1kg Weight</button>
       `;
 
@@ -1122,7 +1142,7 @@ export const LEVELS_PART_1 = [
       stage.innerHTML = `
         <div id="fish-bowl" style="position:absolute; left:175px; top:76px; width:190px; height:175px; border:5px solid #1e293b; border-radius:40px 40px 80px 80px; background:#e0f2fe; overflow:hidden; display:flex; align-items:center; justify-content:center;">
           <div id="water-lvl" style="position:absolute; left:0; right:0; bottom:0; height:24%; background:#38bdf8; transition:height 0.4s;"></div>
-          <span style="position:relative; z-index:2; font-size:3rem;">🐠</span>
+          <span style="position:relative; z-index:2;">${SVG_GOLDFISH}</span>
           <div id="bowl-crack" style="position:absolute; right:26px; bottom:24px; font-size:2rem; z-index:3;">⚡</div>
         </div>
 

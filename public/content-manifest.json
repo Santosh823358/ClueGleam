@@ -1,6 +1,6 @@
 {
-  "version": "1.0.5",
-  "apkVersion": "1.0.5",
+  "version": "1.0.6",
+  "apkVersion": "1.0.6",
   "apkDownloadUrl": "https://santosh823358.github.io/OUTSMART/download.html",
   "directApkUrl": "https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json",
@@ -9,12 +9,12 @@
     "skipWaitAdSeconds": 4,
     "hintAdSeconds": 2
   },
-  "liveNotice": "1v1 Pass & Play + Challenge Links!",
+  "liveNotice": "Animated Cartoon Scenes & Search Labs!",
   "releaseNotes": [
-    "NEW: 1v1 Brain Duel Multiplayer (Pass & Play + WhatsApp Challenge Links!)",
-    "24 Distinct Interactive Puzzle Mechanics (Zero Repeats Nearby!)",
-    "20 Brand-New Handcrafted Brain-Out Levels in Chapter 1",
-    "In-Play Previous / Next Level Controls & Quick Jump"
+    "Animated Cartoon Art across Ch1 Levels 1-20 (Rain, Ducks, Hammer, Owl, Robots!)",
+    "4 New Visual Search Engines: Flashlight Hunt, Scrub Reveal, Layer Peel & Potion Mix",
+    "1v1 Brain Duel Multiplayer (Pass & Play + WhatsApp Challenge Links)",
+    "28 Distinct Game Mechanics with Zero Repeats Nearby"
   ],
   "bonusDailyBank": [
     {

@@ -156,3 +156,168 @@ export function svgPotion(color, label) {
     <text x="32" y="59" text-anchor="middle" font-size="11" font-weight="900" fill="#ffffff">${label}</text>
   </svg>`;
 }
+
+export const SVG_SUN = `
+<svg viewBox="0 0 90 90" width="76" height="76" class="anim-spin-slow">
+  <g stroke="#f59e0b" stroke-width="5" stroke-linecap="round">
+    <line x1="45" y1="6" x2="45" y2="16"/><line x1="45" y1="74" x2="45" y2="84"/>
+    <line x1="6" y1="45" x2="16" y2="45"/><line x1="74" y1="45" x2="84" y2="45"/>
+    <line x1="17" y1="17" x2="24" y2="24"/><line x1="66" y1="66" x2="73" y2="73"/>
+    <line x1="73" y1="17" x2="66" y2="24"/><line x1="24" y1="66" x2="17" y2="73"/>
+  </g>
+  <circle cx="45" cy="45" r="21" fill="#fde047" stroke="#1e293b" stroke-width="3.5"/>
+  <circle cx="38" cy="42" r="2.5" fill="#1e293b"/><circle cx="52" cy="42" r="2.5" fill="#1e293b"/>
+  <path d="M39 50q6 5 12 0" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+</svg>`;
+
+export function svgCloud(dark = false) {
+  const fill = dark ? '#475569' : '#ffffff';
+  const shade = dark ? '#334155' : '#e2e8f0';
+  return `
+  <svg viewBox="0 0 120 75" width="112" height="70">
+    <path d="M26 58h68c12 0 20-8 20-18s-8-18-19-18c-3-11-13-18-26-18-13 0-24 8-27 20-12 1-21 9-21 20 0 8 5 14 15 14z" fill="${fill}" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M26 52h68c7 0 12-3 15-8H14c2 5 6 8 12 8z" fill="${shade}"/>
+    ${dark ? '<polygon points="56,56 48,71 58,71 52,82 70,63 59,63" fill="#fde047" stroke="#1e293b" stroke-width="2"/>' : ''}
+  </svg>`;
+}
+
+export function svgFlower(bloom = false) {
+  if (!bloom) {
+    return `
+    <svg viewBox="0 0 90 110" width="84" height="102">
+      <ellipse cx="45" cy="100" rx="22" ry="6" fill="rgba(0,0,0,0.14)"/>
+      <path d="M45 98V56q0-14 16-18" fill="none" stroke="#65a30d" stroke-width="6" stroke-linecap="round"/>
+      <path d="M45 78q-14-6-16-14q12 0 16 14z" fill="#84cc16" stroke="#1e293b" stroke-width="2.5"/>
+      <circle cx="62" cy="40" r="14" fill="#fb7185" stroke="#1e293b" stroke-width="3"/>
+      <path d="M56 38l4 4 M64 38l-4 4" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>`;
+  }
+  return `
+  <svg viewBox="0 0 100 115" width="92" height="106" class="anim-pop-bob">
+    <ellipse cx="50" cy="105" rx="24" ry="6" fill="rgba(0,0,0,0.14)"/>
+    <line x1="50" y1="103" x2="50" y2="48" stroke="#16a34a" stroke-width="7" stroke-linecap="round"/>
+    <path d="M50 82q16-10 22-4q-6 12-22 4z" fill="#4ade80" stroke="#1e293b" stroke-width="2.5"/>
+    <path d="M50 74q-16-10-22-4q6 12 22 4z" fill="#4ade80" stroke="#1e293b" stroke-width="2.5"/>
+    ${[0, 45, 90, 135, 180, 225, 270, 315]
+      .map((deg) => `<ellipse cx="50" cy="18" rx="9" ry="15" transform="rotate(${deg} 50 38)" fill="#fde047" stroke="#1e293b" stroke-width="2.5"/>`)
+      .join('')}
+    <circle cx="50" cy="38" r="16" fill="#92400e" stroke="#1e293b" stroke-width="3"/>
+    <circle cx="44" cy="36" r="2.5" fill="#fef08a"/><circle cx="56" cy="36" r="2.5" fill="#fef08a"/>
+    <path d="M44 43q6 5 12 0" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function svgDuck(baby = false) {
+  const s = baby ? 48 : 74;
+  return `
+  <svg viewBox="0 0 80 75" width="${s}" height="${Math.round(s * 0.92)}">
+    <ellipse cx="38" cy="50" rx="22" ry="15" fill="${baby ? '#fde047' : '#f8fafc'}" stroke="#1e293b" stroke-width="3.5"/>
+    <circle cx="52" cy="26" r="14" fill="${baby ? '#fde047' : '#16a34a'}" stroke="#1e293b" stroke-width="3.5"/>
+    <polygon points="64,24 76,28 64,32" fill="#f97316" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="56" cy="23" r="2.8" fill="#1e293b"/><circle cx="57" cy="22" r="1" fill="#ffffff"/>
+    <path d="M26 48q10-6 18 2" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export const SVG_BUSH = `
+<svg viewBox="0 0 130 90" width="122" height="84">
+  <circle cx="38" cy="54" r="24" fill="#22c55e" stroke="#1e293b" stroke-width="3.5"/>
+  <circle cx="92" cy="54" r="24" fill="#22c55e" stroke="#1e293b" stroke-width="3.5"/>
+  <circle cx="65" cy="38" r="28" fill="#4ade80" stroke="#1e293b" stroke-width="3.5"/>
+  <rect x="20" y="54" width="90" height="22" rx="10" fill="#16a34a" stroke="#1e293b" stroke-width="3"/>
+</svg>`;
+
+export const SVG_CAR = `
+<svg viewBox="0 0 120 70" width="112" height="65">
+  <path d="M16 42l10-18c3-6 9-10 16-10h34c8 0 14 4 18 10l12 18z" fill="#ef4444" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="10" y="34" width="100" height="20" rx="9" fill="#dc2626" stroke="#1e293b" stroke-width="3.5"/>
+  <polygon points="34,20 56,20 56,34 26,34" fill="#bae6fd" stroke="#1e293b" stroke-width="2.5"/>
+  <polygon points="62,20 82,20 90,34 62,34" fill="#bae6fd" stroke="#1e293b" stroke-width="2.5"/>
+  <circle cx="34" cy="55" r="11" fill="#1e293b"/><circle cx="34" cy="55" r="5" fill="#cbd5e1"/>
+  <circle cx="86" cy="55" r="11" fill="#1e293b"/><circle cx="86" cy="55" r="5" fill="#cbd5e1"/>
+</svg>`;
+
+export const SVG_CANDLE = `
+<svg viewBox="0 0 70 95" width="64" height="86">
+  <path class="anim-flicker" d="M35 6c8 10 11 18 6 24-3 4-9 4-12 0-5-6-2-14 6-24z" fill="#f97316" stroke="#1e293b" stroke-width="2.5"/>
+  <path class="anim-flicker" d="M35 14c4 6 5 11 2 14-2 2-4 2-6 0-3-3-1-8 4-14z" fill="#fde047"/>
+  <line x1="35" y1="30" x2="35" y2="36" stroke="#1e293b" stroke-width="3"/>
+  <rect x="20" y="36" width="30" height="48" rx="7" fill="#fef3c7" stroke="#1e293b" stroke-width="3.5"/>
+  <path d="M20 42c6 6 12-4 18 4c4 4 8 0 12-4" fill="none" stroke="#fde68a" stroke-width="4" stroke-linecap="round"/>
+</svg>`;
+
+export const SVG_DIAMOND = `
+<svg viewBox="0 0 80 70" width="72" height="64">
+  <polygon points="20,12 60,12 74,30 40,62 6,30" fill="#38bdf8" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+  <polygon points="20,12 40,30 60,12" fill="#bae6fd" stroke="#1e293b" stroke-width="2"/>
+  <polygon points="6,30 40,30 40,62" fill="#0284c7" opacity="0.45"/>
+</svg>`;
+
+export const SVG_HAMMER = `
+<svg viewBox="0 0 84 84" width="74" height="74">
+  <rect x="38" y="32" width="12" height="44" rx="5" fill="#b45309" stroke="#1e293b" stroke-width="3.5" transform="rotate(-32 44 54)"/>
+  <rect x="18" y="14" width="44" height="22" rx="7" fill="#94a3b8" stroke="#1e293b" stroke-width="3.5" transform="rotate(-32 40 25)"/>
+</svg>`;
+
+export function svgOwl(asleep = false) {
+  return `
+  <svg viewBox="0 0 100 105" width="94" height="98" class="${asleep ? '' : 'anim-pop-bob'}">
+    <ellipse cx="50" cy="60" rx="30" ry="34" fill="#92400e" stroke="#1e293b" stroke-width="4"/>
+    <ellipse cx="50" cy="68" rx="19" ry="22" fill="#fef3c7" stroke="#1e293b" stroke-width="2.5"/>
+    <polygon points="26,32 22,16 40,26" fill="#78350f" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="74,32 78,16 60,26" fill="#78350f" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="38" cy="42" r="12" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+    <circle cx="62" cy="42" r="12" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+    ${
+      asleep
+        ? '<path d="M32 42q6 5 12 0 M56 42q6 5 12 0" fill="none" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>'
+        : '<circle cx="38" cy="42" r="5" fill="#1e293b"/><circle cx="62" cy="42" r="5" fill="#1e293b"/><circle cx="39" cy="40" r="1.8" fill="#ffffff"/><circle cx="63" cy="40" r="1.8" fill="#ffffff"/>'
+    }
+    <polygon points="50,48 45,56 55,56" fill="#f59e0b" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+export const SVG_ELEPHANT = `
+<svg viewBox="0 0 110 90" width="98" height="80">
+  <ellipse cx="52" cy="52" rx="32" ry="24" fill="#94a3b8" stroke="#1e293b" stroke-width="3.5"/>
+  <circle cx="76" cy="38" r="18" fill="#cbd5e1" stroke="#1e293b" stroke-width="3.5"/>
+  <ellipse cx="62" cy="38" rx="11" ry="15" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+  <path d="M92 40c8 2 10 16 4 22c-3 3-8 1-7-4" fill="none" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/>
+  <path d="M92 40c8 2 10 16 4 22c-3 3-8 1-7-4" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="81" cy="34" r="3" fill="#1e293b"/>
+  <rect x="30" y="68" width="12" height="14" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+  <rect x="58" y="68" width="12" height="14" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+</svg>`;
+
+export const SVG_MOUSE = `
+<svg viewBox="0 0 70 55" width="58" height="46">
+  <circle cx="24" cy="20" r="9" fill="#cbd5e1" stroke="#1e293b" stroke-width="3"/>
+  <circle cx="36" cy="20" r="9" fill="#cbd5e1" stroke="#1e293b" stroke-width="3"/>
+  <ellipse cx="38" cy="34" rx="18" ry="12" fill="#e2e8f0" stroke="#1e293b" stroke-width="3"/>
+  <circle cx="48" cy="32" r="2.2" fill="#1e293b"/>
+  <circle cx="56" cy="35" r="2.6" fill="#fb7185"/>
+  <path d="M20 38c-10 4-14-4-10-10" fill="none" stroke="#fb7185" stroke-width="3" stroke-linecap="round"/>
+</svg>`;
+
+export function svgRobot(label, panelColor = '#38bdf8') {
+  return `
+  <svg viewBox="0 0 90 95" width="76" height="80">
+    <line x1="45" y1="8" x2="45" y2="20" stroke="#1e293b" stroke-width="3.5"/>
+    <circle cx="45" cy="7" r="5" fill="#fde047" stroke="#1e293b" stroke-width="2.5"/>
+    <rect x="20" y="20" width="50" height="34" rx="10" fill="#cbd5e1" stroke="#1e293b" stroke-width="3.5"/>
+    <rect x="28" y="28" width="34" height="14" rx="6" fill="#0f172a"/>
+    <circle cx="37" cy="35" r="3.2" fill="${panelColor}"/><circle cx="53" cy="35" r="3.2" fill="${panelColor}"/>
+    <rect x="24" y="56" width="42" height="32" rx="8" fill="#94a3b8" stroke="#1e293b" stroke-width="3.5"/>
+    <text x="45" y="76" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">${label}</text>
+  </svg>`;
+}
+
+export const SVG_GOLDFISH = `
+<svg viewBox="0 0 80 60" width="72" height="54" class="anim-pop-bob">
+  <polygon points="18,30 4,18 8,30 4,42" fill="#fb923c" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="42" cy="30" rx="24" ry="15" fill="#f97316" stroke="#1e293b" stroke-width="3.5"/>
+  <circle cx="54" cy="26" r="3.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+  <circle cx="55" cy="26" r="1.5" fill="#1e293b"/>
+  <path d="M56 35q4 3 8 0" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+</svg>`;
+

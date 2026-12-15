@@ -1946,6 +1946,45 @@ h3 {
   box-shadow: 0 4px 0 #15803d;
 }
 
+/* Smooth Cartoon Scene Animations for Visual Puzzles */
+@keyframes cartoonBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes candleFlicker {
+  0%, 100% { transform: scale(1) rotate(-1deg); }
+  50% { transform: scale(1.07, 0.96) rotate(2deg); }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes rainDropFall {
+  0% { transform: translateY(-8px); opacity: 0.2; }
+  50% { opacity: 1; }
+  100% { transform: translateY(22px); opacity: 0; }
+}
+
+.anim-pop-bob {
+  animation: cartoonBob 1.9s ease-in-out infinite;
+}
+
+.anim-flicker {
+  transform-origin: center bottom;
+  animation: candleFlicker 0.45s ease-in-out infinite;
+}
+
+.anim-spin-slow {
+  animation: spinSlow 22s linear infinite;
+}
+
+.rain-stream {
+  animation: rainDropFall 0.7s linear infinite;
+}
+
 .home-credit-line {
   text-align: center;
   font-size: 0.74rem;

@@ -1133,8 +1133,8 @@ function getScheduleFor(chapterId, neededLen) {
   const cached = CHAPTER_SCHEDULES.get(chapterId) || [];
   if (cached.length >= neededLen) return cached;
 
-  const total = ARCHETYPES.length; // 24 completely different mini-game mechanics
-  const minGap = 14; // Guarantees same mechanic NEVER repeats within 14 consecutive levels
+  const total = ARCHETYPES.length; // 28 completely different mini-game mechanics
+  const minGap = 15; // Guarantees same mechanic NEVER repeats within 15 consecutive levels
   const arr = [...cached];
   let blockIdx = Math.floor(arr.length / total);
 

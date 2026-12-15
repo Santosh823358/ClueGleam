@@ -9,7 +9,11 @@ import {
   makeClockTwist,
   makeGearLock,
   makeScaleAlgebra,
-  makeConcentricRings
+  makeConcentricRings,
+  makeFlashlightSearch,
+  makeDustScrub,
+  makeLayerPeel,
+  makeColorMixLab
 } from '../cases/extraMechanics.js';
 import {
   makeLightsOut,
@@ -25,6 +29,10 @@ export const DUEL_SKIP_PENALTY_MS = 15000;
 const DUEL_SALT = 'CLUEGLEAM-DUEL-2026';
 
 const DUEL_ENGINES = [
+  makeFlashlightSearch,
+  makeDustScrub,
+  makeLayerPeel,
+  makeColorMixLab,
   makeSpotOdd,
   makeColorSafe,
   makePatternVault,

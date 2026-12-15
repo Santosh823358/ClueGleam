@@ -61,10 +61,10 @@ for (const ch of CHAPTERS) {
     prevTag = lvl.tag;
     if (typeof lvl.archetypeIndex === 'number') {
       if (recentArchetypes.includes(lvl.archetypeIndex)) {
-        throw new Error(`Archetype ${lvl.archetypeIndex} repeated within 14 levels at ch${ch.id}-${n}`);
+        throw new Error(`Archetype ${lvl.archetypeIndex} repeated within 15 levels at ch${ch.id}-${n}`);
       }
       recentArchetypes.push(lvl.archetypeIndex);
-      if (recentArchetypes.length > 14) recentArchetypes.shift();
+      if (recentArchetypes.length > 15) recentArchetypes.shift();
     }
     checked++;
   }
