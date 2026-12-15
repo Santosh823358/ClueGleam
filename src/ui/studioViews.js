@@ -13,62 +13,91 @@ export const DEMO_SHOWCASE = [
     chapterId: 1,
     levelInChapter: 1,
     badge: 'Beginner Trick',
+    diffCls: 'diff-easy',
+    diffIco: '🟢',
+    diffTxt: 'EASY',
     desc: 'Throw the word DARK in the trash to light the room!'
   },
   {
     chapterId: 1,
     levelInChapter: 2,
     badge: 'Mini Detective',
+    diffCls: 'diff-easy',
+    diffIco: '🟢',
+    diffTxt: 'EASY',
     desc: 'Inspect suspects & lift hats to catch the cookie thief.'
   },
   {
     chapterId: 2,
     levelInChapter: 1,
     badge: 'Wipe & Crack',
+    diffCls: 'diff-medium',
+    diffIco: '🟡',
+    diffTxt: 'MEDIUM',
     desc: 'Scrub dust off the chalkboard to crack the safe PIN.'
   },
   {
     chapterId: 3,
     levelInChapter: 1,
     badge: 'Advanced Logic',
+    diffCls: 'diff-hard',
+    diffIco: '🟠',
+    diffTxt: 'HARD',
     desc: 'Find 1 heavy fake coin among 8 in just 2 weighings.'
   },
   {
     chapterId: 4,
     levelInChapter: 1,
     badge: 'Mastermind Grid',
+    diffCls: 'diff-master',
+    diffIco: '🟣',
+    diffTxt: 'MASTER',
     desc: 'Flip connected security nodes to turn all 9 green.'
   }
 ];
+
+const SVG_PRACTICE_STAR = `
+<svg viewBox="0 0 36 36" width="28" height="28" style="pointer-events:none;">
+  <polygon points="18,3 22.6,12.5 33,14 25.5,21.3 27.3,31.7 18,26.8 8.7,31.7 10.5,21.3 3,14 13.4,12.5" fill="#fde047" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>`;
+
+const SVG_PRACTICE_TARGET = `
+<svg viewBox="0 0 32 32" width="22" height="22" style="pointer-events:none; flex-shrink:0;">
+  <circle cx="16" cy="16" r="13" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+  <circle cx="16" cy="16" r="8" fill="#ef4444"/>
+  <circle cx="16" cy="16" r="3.5" fill="#ffffff"/>
+</svg>`;
 
 export function renderDemoLabScreen(appEl, handlers) {
   const { onBack, onPlayShowcase, onSoundTap, onSoundPop } = handlers;
 
   appEl.innerHTML = `
     <div class="container">
-      <div class="top-controls">
-        <button id="demo-back" class="btn btn-sm">← Home</button>
-        <span class="badge">🧪 Interactive Demo Lab</span>
-        <span class="iq-pill">Practice Sandbox</span>
+      <div class="play-topbar">
+        <button id="demo-back" class="play-icon-btn" title="Home">←</button>
+        <div class="play-level-heading" style="font-size:1.3rem;">Demo Lab</div>
+        <span class="iq-pill">Sandbox</span>
       </div>
 
-      <div class="hero" style="margin-top:14px;">
-        <h1>TRY THE DEMO LAB</h1>
+      <div class="hero" style="margin-top:12px;">
+        <div class="badge">🧪 Interactive Practice</div>
+        <h1 style="font-size:clamp(1.75rem, 4.4vw, 2.35rem);">TRY THE DEMO LAB</h1>
         <p>
-          New to ClueGleam? Practice dragging &amp; dropping on the sandbox pad below,
-          or jump straight into our 5 signature puzzles from Easy to Mastermind!
+          Practice dragging &amp; dropping on the sandbox pad below,
+          or test 5 signature puzzles from Easy to Master!
         </p>
 
         <!-- 5-Second Interactive Practice Pad -->
-        <div id="practice-pad" style="position:relative; margin:16px auto 4px; max-width:460px; height:112px; background:#fffbeb; color:#1e293b; border:3px dashed #1e293b; border-radius:18px; overflow:hidden;">
-          <div style="position:absolute; left:14px; top:10px; font-size:0.78rem; font-weight:900; color:#64748b;">
-            PRACTICE PAD: Drag the Star ⭐ into the Target Box 🎯
+        <div id="practice-pad" style="position:relative; margin:16px auto 4px; max-width:460px; height:114px; background:#fffbeb; color:#1e293b; border:3px dashed #1e293b; border-radius:20px; overflow:hidden; box-shadow:inset 0 2px 6px rgba(15,23,42,0.06);">
+          <div style="position:absolute; left:14px; top:10px; font-size:0.76rem; font-weight:900; color:#64748b;">
+            PRACTICE PAD: Drag the Golden Star into the Target
           </div>
-          <div id="prac-target" style="position:absolute; right:26px; top:38px; width:110px; height:54px; background:#dcfce7; border:3px solid #1e293b; border-radius:14px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:0.9rem;">
-            🎯 DROP HERE
+          <div id="prac-target" style="position:absolute; right:22px; top:38px; width:126px; height:54px; background:#dcfce7; border:3px solid #1e293b; border-radius:14px; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:900; font-size:0.84rem; box-shadow:0 3px 0 #1e293b;">
+            ${SVG_PRACTICE_TARGET}
+            <span>DROP HERE</span>
           </div>
-          <div id="prac-star" style="position:absolute; left:34px; top:40px; width:52px; height:52px; background:#fde047; border:3px solid #1e293b; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:1.7rem; cursor:grab; box-shadow:0 3px 0 #1e293b; touch-action:none;">
-            ⭐
+          <div id="prac-star" style="position:absolute; left:30px; top:40px; width:54px; height:54px; background:#fef9c3; border:3px solid #1e293b; border-radius:16px; display:flex; align-items:center; justify-content:center; cursor:grab; box-shadow:0 4px 0 #1e293b; touch-action:none;">
+            ${SVG_PRACTICE_STAR}
           </div>
         </div>
       </div>
@@ -78,7 +107,10 @@ export function renderDemoLabScreen(appEl, handlers) {
           (item) => `
           <div class="chapter-card" style="margin-top:0; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
             <div>
-              <span class="badge">${item.badge}</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="badge">${item.badge}</span>
+                <span class="diff-pill ${item.diffCls}">${item.diffIco} ${item.diffTxt}</span>
+              </div>
               <h3 style="margin:8px 0 4px;">Ch${item.chapterId} • Level ${item.levelInChapter}</h3>
               <p style="margin:0; font-size:0.86rem; color:var(--muted); font-weight:700;">${item.desc}</p>
             </div>

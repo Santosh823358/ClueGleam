@@ -128,7 +128,7 @@ export function encodeDuelChallenge({ seed, diff = 'mixed', hostName = 'Player',
   const json = JSON.stringify(cleanPayload);
   const env = JSON.stringify({ p: cleanPayload, g: duelHash(json) });
   const code = `CGD1-${toUrlSafeBase64(env)}`;
-  const url = `https://santosh823358.github.io/OUTSMART/?duel=${encodeURIComponent(code)}`;
+  const url = `https://santosh823358.github.io/ClueGleam/?duel=${encodeURIComponent(code)}`;
   const scoreMs = cleanPayload.t + cleanPayload.m * DUEL_MISTAKE_PENALTY_MS;
   return { code, url, scoreMs };
 }

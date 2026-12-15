@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.14';
+const APP_VERSION = '1.0.15';
 import { SVG_YOUTUBE_LOGO, svgBossCrown } from './art/svgArt.js';
 import {
   DUEL_MISTAKE_PENALTY_MS,
@@ -489,6 +489,7 @@ function renderHome() {
   const rewardReady = canClaimDailyReward(progress, todayKey);
   const spinReady = progress.lastSpinDate !== todayKey;
   const playTarget = getCurrentPlayTarget(progress);
+  const rankInfo = getRankProgressInfo(progress.iq);
   const chSolved = getChapterSolvedCount(playTarget.chapterId);
   const chPct = Math.round((chSolved / LEVELS_PER_CHAPTER) * 100);
   const modeIdx = Math.max(
@@ -549,7 +550,9 @@ function renderHome() {
           </div>
           <div class="home-title-lockup">
             <h1 class="home-brand-title">ClueGleam</h1>
-            <div class="home-tagline">Brain &amp; Clue Lab • 2,000+ Mind Traps</div>
+            <div class="home-tagline">Brain &amp; Clue Lab • ${rankInfo.rank}${
+              progress.winStreak >= 2 ? ` • 🔥 ${progress.winStreak}x` : ''
+            }</div>
           </div>
         </div>
 
@@ -1287,7 +1290,9 @@ function renderPlay() {
       <div class="play-center-wrap">
         <div class="stage-viewport" id="stage-viewport">
           <div class="stage-scale-box" id="stage-scale-box">
-            <div class="stage-frame theme-${progress.activeTheme || 'sketch'}" id="stage-frame"></div>
+            <div class="stage-frame ${isBossStage ? 'boss-stage-frame' : ''} theme-${
+              progress.activeTheme || 'sketch'
+            }" id="stage-frame"></div>
           </div>
         </div>
 
@@ -1577,6 +1582,12 @@ function renderPlay() {
       toast,
       win
     });
+    if (isBossStage) {
+      const wm = document.createElement('div');
+      wm.className = 'stage-boss-watermark';
+      wm.innerHTML = `${svgBossCrown(14)} BOSS`;
+      stage.appendChild(wm);
+    }
   } catch {
     stage.innerHTML = `
       <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center;">
@@ -1888,6 +1899,19 @@ function renderModal() {
       !lvl.isDaily && !lvl.isInfinity
         ? getNextLevelRef(lvl.chapterId, lvl.levelInChapter)
         : null;
+    const nextBossLvl =
+      !lvl.isDaily && !lvl.isInfinity && !lvl.isDemo
+        ? Math.min(LEVELS_PER_CHAPTER, Math.ceil((lvl.levelInChapter + 1) / 50) * 50)
+        : null;
+    const distToBoss = nextBossLvl ? nextBossLvl - lvl.levelInChapter : 0;
+    const bossTeaserHtml =
+      nextBossLvl && distToBoss > 0 && !isBossStage
+        ? `<div class="next-boss-teaser">${
+            distToBoss === 1
+              ? `🔥 NEXT STAGE: <b>👑 Ch${lvl.chapterId} Boss #${nextBossLvl}</b>!`
+              : `👑 Next Boss Stage: Ch${lvl.chapterId} • #${nextBossLvl} (${distToBoss} away)`
+          }</div>`
+        : '';
 
     root.innerHTML = `
       <div class="modal-backdrop">
@@ -1915,6 +1939,7 @@ function renderModal() {
             <div class="victory-sunburst"></div>
             <div class="star-row" style="position:relative; z-index:2;">${starsHtml}</div>
           </div>
+          ${stars === 3 ? '<div class="perfect-clear-pill">✨ PERFECT 3★ CLEAR!</div>' : ''}
           <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:6px 0;">
             <span class="coin-pill">+${coinsGain} 🪙</span>
             ${iqGain > 0 ? `<span class="iq-pill">+${iqGain} IQ • ${progress.iq}</span>` : ''}
@@ -1935,6 +1960,7 @@ function renderModal() {
               <div class="progress-fill" style="width:${rankInfo.pct}%"></div>
             </div>
           </div>
+          ${bossTeaserHtml}
           <p style="color:var(--muted); font-weight:700; line-height:1.45; margin:6px 0;">${lvl.winLine}</p>
           <div class="modal-actions">
             ${
@@ -2309,9 +2335,9 @@ function renderModal() {
     };
   } else if (m.type === 'shareApk') {
     const shareUrl =
-      state.manifest?.apkDownloadUrl || 'https://santosh823358.github.io/OUTSMART/download.html';
+      state.manifest?.apkDownloadUrl || 'https://santosh823358.github.io/ClueGleam/download.html';
     const apkDirectUrl =
-      state.manifest?.directApkUrl || 'https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk';
+      state.manifest?.directApkUrl || 'https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk';
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">

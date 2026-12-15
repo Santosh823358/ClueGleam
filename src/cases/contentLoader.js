@@ -1,6 +1,6 @@
 const OTA_CACHE_KEY = 'cluegleam_ota_manifest_v1';
 const REMOTE_URL =
-  'https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json';
+  'https://raw.githubusercontent.com/Santosh823358/ClueGleam/main/public/content-manifest.json';
 
 function isValidDailyItem(item) {
   return (
@@ -47,11 +47,11 @@ export function validateManifest(data) {
     apkDownloadUrl:
       typeof data.apkDownloadUrl === 'string'
         ? data.apkDownloadUrl
-        : 'https://santosh823358.github.io/OUTSMART/download.html',
+        : 'https://santosh823358.github.io/ClueGleam/download.html',
     directApkUrl:
       typeof data.directApkUrl === 'string'
         ? data.directApkUrl
-        : 'https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk',
+        : 'https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk',
     liveConfig: {
       skipWaitSeconds: clampNum(rawCfg.skipWaitSeconds, 0, 30, 10),
       skipWaitAdSeconds: clampNum(rawCfg.skipWaitAdSeconds, 2, 15, 4),

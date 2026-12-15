@@ -1,20 +1,20 @@
 {
-  "version": "1.0.14",
-  "apkVersion": "1.0.14",
-  "apkDownloadUrl": "https://santosh823358.github.io/OUTSMART/download.html",
-  "directApkUrl": "https://santosh823358.github.io/OUTSMART/downloads/ClueGleam-v1.0.apk",
-  "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/OUTSMART/main/public/content-manifest.json",
+  "version": "1.0.15",
+  "apkVersion": "1.0.15",
+  "apkDownloadUrl": "https://santosh823358.github.io/ClueGleam/download.html",
+  "directApkUrl": "https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk",
+  "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/ClueGleam/main/public/content-manifest.json",
   "liveConfig": {
     "skipWaitSeconds": 10,
     "skipWaitAdSeconds": 4,
     "hintAdSeconds": 2
   },
-  "liveNotice": "Instant Back button & in-app Share APK modal added!",
+  "liveNotice": "Flagship Polish Update: Multi-Shape Star Confetti, Boss Aura & Pro Demo Lab!",
   "releaseNotes": [
-    "📲 New in-app Share APK / Copy Link popup in Settings (no leaving the game!)",
-    "← Direct Back to Game button added on Download & Privacy Policy pages",
-    "👑 Boss Milestone Stages every 50th level with +35 Coins Boss Clear Bonus",
-    "★ Live 3-Star Pace HUD, Pro Chapters Map Tiles & Custom Vector SVGs"
+    "✨ Flagship Polish: Multi-Shape Star Confetti, Boss Aura & Next-Boss Countdown",
+    "🧪 Upgraded Demo Lab Sandbox with Vector Star/Target & Difficulty Badges",
+    "📲 In-app Share APK / Copy Link modal & direct Back to Game navigation",
+    "👑 Boss Milestone Stages every 50th level + Live 3-Star Pace HUD & Custom SVGs"
   ],
   "bonusDailyBank": [
     {
