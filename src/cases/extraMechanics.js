@@ -8,6 +8,8 @@ import {
   SVG_DIAMOND,
   SVG_GYM_BAG,
   SVG_HEADPHONES,
+  SVG_PEBBLE,
+  SVG_SPONGE,
   svgPotion
 } from '../art/svgArt.js';
 
@@ -1309,17 +1311,17 @@ export function makeDustScrub(rng, chapterId, levelNum) {
               const isGem = idx === secretIdx;
               return `
               <div class="slab-box" data-i="${idx}" style="position:absolute; left:${x}px; top:66px; width:124px; height:150px; background:#f8fafc; border:4px solid #1e293b; border-radius:20px; box-shadow:0 5px 0 #1e293b; overflow:hidden; display:flex; align-items:center; justify-content:center;">
-                <button class="slab-loot" data-gem="${isGem}" style="background:transparent; border:none; cursor:pointer; font-size:2.4rem;">
-                  ${isGem ? SVG_DIAMOND : '🪨'}
+                <button class="slab-loot" data-gem="${isGem}" style="background:transparent; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+                  ${isGem ? SVG_DIAMOND : SVG_PEBBLE}
                 </button>
-                <div class="slab-dust" data-i="${idx}" style="position:absolute; inset:0; background:repeating-radial-gradient(circle,#94a3b8,#64748b 14px); display:flex; align-items:center; justify-content:center; color:#ffffff; font-weight:900; font-size:0.86rem;">
-                  ☁️ DUST
+                <div class="slab-dust" data-i="${idx}" style="position:absolute; inset:0; background:repeating-radial-gradient(circle,#94a3b8,#64748b 14px); display:flex; align-items:center; justify-content:center; color:#ffffff; font-weight:900; font-size:0.86rem; letter-spacing:0.06em;">
+                  GRIME #${idx + 1}
                 </div>
               </div>
             `;
             })
             .join('')}
-          <div id="scrub-sponge" class="prop-item" style="left:222px; top:264px; width:96px; height:64px; background:#fde047; border:4px solid #1e293b; border-radius:18px; box-shadow:0 5px 0 #1e293b; font-size:2.2rem; z-index:9;">🧽</div>
+          <div id="scrub-sponge" class="prop-item" style="left:222px; top:264px; width:96px; height:64px; background:#ffffff; border:3.5px solid #1e293b; border-radius:18px; box-shadow:0 5px 0 #1e293b; display:flex; align-items:center; justify-content:center; z-index:9;">${SVG_SPONGE}</div>
         </div>
       `;
 

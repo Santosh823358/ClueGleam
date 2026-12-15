@@ -175,7 +175,7 @@ export function renderDemoLabScreen(appEl, handlers) {
     const hit = !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
     if (hit) {
       onSoundPop();
-      target.textContent = '🎉 AWESOME!';
+      target.innerHTML = `${SVG_PRACTICE_TARGET}<span>SOLVED!</span>`;
       target.style.background = '#fde047';
       star.style.left = '34px';
       star.style.top = '40px';
@@ -190,50 +190,63 @@ export function renderHowToPlayScreen(appEl, handlers) {
 
   const cards = [
     {
+      num: '01',
+      badgeColor: '#bae6fd',
       icon: '👆',
-      title: '1. Tap & Inspect Everything',
+      title: 'Tap & Inspect Everything',
       body: 'Do not just tap the obvious answer! Tap switches, doors, suspects, buttons, and even suspicious objects to see how the scene reacts.'
     },
     {
+      num: '02',
+      badgeColor: '#fde047',
       icon: '✋',
-      title: '2. Drag, Move & Stretch',
+      title: 'Drag, Move & Stretch',
       body: 'Almost anything can move! Drag hats off suspects, slide paintings off walls, stretch ladders, move finish flags, or even drag words from the question!'
     },
     {
+      num: '03',
+      badgeColor: '#fed7aa',
       icon: '🔦',
-      title: '3. Wipe, Scan & Combine',
-      body: 'Use cloths to scrub away dust, drag UV flashlights or magnifying glasses to uncover hidden lies, and combine items like coins into broken circuits.'
+      title: 'Wipe, Scan & Combine',
+      body: 'Use sponges to scrub away dust, drag UV flashlights or magnifying glasses to uncover hidden lies, and combine items like coins into broken circuits.'
     },
     {
+      num: '04',
+      badgeColor: '#e9d5ff',
       icon: '🧠',
-      title: '4. Read Clues & Deduce',
+      title: 'Read Clues & Deduce',
       body: 'In Chapters 3 & 4, read sticky-note math clues, balance gold coins on scales, pour exact water volumes, and outsmart liar guards.'
     },
     {
+      num: '05',
+      badgeColor: '#bbf7d0',
       icon: '🔑',
-      title: '5. Stuck? Use the Hint Vault',
+      title: 'Stuck? Use the Hint Vault',
       body: 'Tap Hint anytime during a puzzle for a clear nudge. Out of Hints? Claim your 7-Day Daily Reward, solve the Daily IQ, or watch a short Rewarded Ad.'
     },
     {
+      num: '06',
+      badgeColor: '#fbcfe8',
       icon: '🎁',
-      title: '6. Play Daily for Rewards & Updates',
+      title: 'Play Daily for Rewards & Updates',
       body: 'Open the Daily Rewards calendar every day for free Hints & IQ boosts! Future updates will keep adding new 500-level chapters automatically.'
     }
   ];
 
   appEl.innerHTML = `
     <div class="container">
-      <div class="top-controls">
-        <button id="htp-back" class="btn btn-sm">← Home</button>
-        <span class="badge">📖 How to Play Guide</span>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="htp-demo" class="btn btn-blue btn-sm">🧪 Demo Lab</button>
-          <button id="htp-play" class="btn btn-primary btn-sm">▶ Play Now</button>
+      <div class="play-topbar">
+        <button id="htp-back" class="play-icon-btn" title="Home">←</button>
+        <div class="play-level-heading" style="font-size:1.28rem;">Player Guide</div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button id="htp-demo" class="btn btn-blue btn-sm">🧪 Demo</button>
+          <button id="htp-play" class="btn btn-primary btn-sm">▶ Play</button>
         </div>
       </div>
 
-      <div class="hero" style="margin-top:14px;">
-        <h1>HOW TO PLAY CLUEGLEAM</h1>
+      <div class="hero" style="margin-top:12px;">
+        <div class="badge">📖 How to Play ClueGleam</div>
+        <h1 style="font-size:clamp(1.7rem, 4.2vw, 2.3rem);">MASTER EVERY TRAP</h1>
         <p>
           Watch the 19-second walkthrough video below or read the 6 simple tips — anyone can play on Mobile, Laptop, or PC!
         </p>
@@ -255,8 +268,11 @@ export function renderHowToPlayScreen(appEl, handlers) {
           .map(
             (c) => `
           <div class="chapter-card" style="margin-top:0;">
-            <div style="font-size:2rem; line-height:1;">${c.icon}</div>
-            <h3 style="margin:8px 0 6px;">${c.title}</h3>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+              <span class="guide-step-pill" style="background:${c.badgeColor};">STEP ${c.num}</span>
+              <span style="font-size:1.45rem; line-height:1;">${c.icon}</span>
+            </div>
+            <h3 style="margin:0 0 6px;">${c.title}</h3>
             <p style="margin:0; font-size:0.88rem; color:var(--muted); font-weight:700; line-height:1.45;">
               ${c.body}
             </p>
@@ -383,6 +399,7 @@ export function renderLuckyWheelModalHtml(progress, spinState) {
         <div class="wheel-wrap">
           <div class="wheel-pointer">🔻</div>
           <div id="lucky-disc" class="wheel-disc" style="transform:rotate(${spinState.angle}deg);">
+            ${Array.from({ length: 12 }, (_, idx) => `<span class="wheel-peg" style="transform:rotate(${idx * 30}deg) translateY(-105px);"></span>`).join('')}
             ${WHEEL_PRIZES.map((p, idx) => {
               const deg = idx * 60 + 30;
               return `<div class="wheel-slice-label" style="transform:rotate(${deg}deg) translateY(-68px);">${p.label}</div>`;

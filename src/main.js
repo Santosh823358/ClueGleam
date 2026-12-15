@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.0.15';
+const APP_VERSION = '1.0.16';
 import { SVG_YOUTUBE_LOGO, svgBossCrown } from './art/svgArt.js';
 import {
   DUEL_MISTAKE_PENALTY_MS,
@@ -1006,6 +1006,13 @@ function renderChapterBrowser() {
   const currentOpenLvl = Math.max(1, progress.chapterUnlocked[ch.id] || 1);
 
   const chIcons = { 1: '🔍', 2: '🕵️', 3: '⚖️', 4: '👑' };
+  const chCurves = {
+    1: '🟢 Easy → 🟡 Medium',
+    2: '🟡 Medium → 🟠 Hard',
+    3: '🟠 Hard → 🟣 Master',
+    4: '🟣 Mastermind Trials'
+  };
+  const chPct = Math.round((solved / ch.totalLevels) * 100);
 
   appEl.innerHTML = `
     <div class="container app-shell-pad">
@@ -1034,6 +1041,16 @@ function renderChapterBrowser() {
             </button>
           `;
         }).join('')}
+      </div>
+
+      <div class="chapter-mastery-strip">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.74rem; font-weight:900;">
+          <span>${chCurves[ch.id] || 'Brain Trials'}</span>
+          <span>👑 Boss every 50th Lvl • ${chPct}%</span>
+        </div>
+        <div class="progress-wrap" style="height:8px; margin-top:5px;">
+          <div class="progress-fill" style="width:${chPct}%"></div>
+        </div>
       </div>
 
       <div class="daily-banner-pill">

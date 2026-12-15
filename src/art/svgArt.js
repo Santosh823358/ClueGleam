@@ -454,5 +454,47 @@ export function svgMemPadIcon(kind) {
   return `<svg viewBox="0 0 40 40" width="34" height="34" style="pointer-events:none;"><circle cx="20" cy="20" r="13" fill="#dcfce7" stroke="#1e293b" stroke-width="3"/></svg>`;
 }
 
+export const SVG_COOKIE_JAR = `
+<svg viewBox="0 0 64 64" width="44" height="44" style="pointer-events:none; flex-shrink:0;">
+  <rect x="20" y="6" width="24" height="10" rx="4" fill="#b45309" stroke="#1e293b" stroke-width="2.8"/>
+  <rect x="14" y="15" width="36" height="43" rx="12" fill="#e0f2fe" stroke="#1e293b" stroke-width="3"/>
+  <path d="M21 22v28" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="26" cy="49" r="2.2" fill="#d97706"/>
+  <circle cx="34" cy="51" r="1.8" fill="#92400e"/>
+  <circle cx="39" cy="48" r="2" fill="#d97706"/>
+</svg>`;
+
+export function svgBatteryIcon(charged = false) {
+  return charged
+    ? `<svg viewBox="0 0 64 42" width="54" height="36" style="pointer-events:none;"><rect x="6" y="7" width="46" height="28" rx="7" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/><rect x="52" y="14" width="6" height="14" rx="2.5" fill="#94a3b8"/><rect x="11" y="12" width="11" height="18" rx="3" fill="#4ade80"/><rect x="24" y="12" width="11" height="18" rx="3" fill="#4ade80"/><rect x="37" y="12" width="10" height="18" rx="3" fill="#4ade80"/></svg>`
+    : `<svg viewBox="0 0 64 42" width="54" height="36" style="pointer-events:none;"><rect x="6" y="7" width="46" height="28" rx="7" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/><rect x="52" y="14" width="6" height="14" rx="2.5" fill="#94a3b8"/><rect x="11" y="12" width="7" height="18" rx="2.5" fill="#f43f5e"/><polygon points="33,10 26,22 31,22 29,32 37,19 32,19" fill="#fde047"/></svg>`;
+}
+
+export const SVG_PLUG = `
+<svg viewBox="0 0 56 44" width="42" height="34" style="pointer-events:none;">
+  <rect x="6" y="10" width="28" height="24" rx="7" fill="#0284c7" stroke="#1e293b" stroke-width="3"/>
+  <rect x="34" y="14" width="14" height="5" rx="2.2" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.2"/>
+  <rect x="34" y="25" width="14" height="5" rx="2.2" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.2"/>
+  <path d="M12 18h14" stroke="#bae6fd" stroke-width="2.8" stroke-linecap="round"/>
+</svg>`;
+
+export const SVG_SPONGE = `
+<svg viewBox="0 0 84 56" width="72" height="48" style="pointer-events:none;">
+  <rect x="6" y="10" width="72" height="36" rx="14" fill="#facc15" stroke="#1e293b" stroke-width="3.5"/>
+  <rect x="10" y="34" width="64" height="10" rx="5" fill="#ea580c" opacity="0.85"/>
+  <circle cx="24" cy="21" r="4" fill="#ca8a04" opacity="0.55"/>
+  <circle cx="44" cy="25" r="5" fill="#ca8a04" opacity="0.5"/>
+  <circle cx="62" cy="19" r="3.5" fill="#ca8a04" opacity="0.55"/>
+  <circle cx="16" cy="8" r="5" fill="#ffffff" stroke="#38bdf8" stroke-width="2"/>
+  <circle cx="68" cy="7" r="4" fill="#ffffff" stroke="#38bdf8" stroke-width="2"/>
+</svg>`;
+
+export const SVG_PEBBLE = `
+<svg viewBox="0 0 76 62" width="66" height="54" style="pointer-events:none;">
+  <polygon points="16,48 10,30 24,14 52,12 66,30 60,48" fill="#94a3b8" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+  <polygon points="24,14 40,26 52,12" fill="#cbd5e1" opacity="0.8"/>
+  <path d="M26 36l12-6 10 8" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+</svg>`;
+
 
 

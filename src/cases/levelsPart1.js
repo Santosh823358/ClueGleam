@@ -9,6 +9,7 @@ import {
   SVG_CAT,
   SVG_COIN,
   SVG_COMB,
+  SVG_COOKIE_JAR,
   SVG_DIAMOND,
   SVG_ELEPHANT,
   SVG_GOLDFISH,
@@ -16,8 +17,10 @@ import {
   SVG_HAMMER,
   SVG_HEADPHONES,
   SVG_MOUSE,
+  SVG_PLUG,
   SVG_SLEEPER,
   SVG_SUN,
+  svgBatteryIcon,
   svgCloud,
   svgDuck,
   svgFlower,
@@ -137,9 +140,10 @@ export const LEVELS_PART_1 = [
       let proofFound = false;
 
       stage.innerHTML = `
-        <div class="prop" style="left:210px; top:14px; width:120px; text-align:center; pointer-events:none;">
-          <div style="display:inline-block; background:#e0f2fe; border:3px solid #1e293b; border-radius:14px; padding:4px 12px; font-weight:900; font-size:0.8rem;">
-            🫙 Empty Cookie Jar
+        <div class="prop" style="left:175px; top:10px; width:190px; text-align:center; pointer-events:none;">
+          <div style="display:inline-flex; align-items:center; gap:6px; background:#e0f2fe; border:3px solid #1e293b; border-radius:16px; padding:4px 12px 4px 8px; font-weight:900; font-size:0.78rem; box-shadow:0 3px 0 #1e293b;">
+            ${SVG_COOKIE_JAR}
+            <span>Empty Cookie Jar</span>
           </div>
         </div>
 
@@ -314,8 +318,8 @@ export const LEVELS_PART_1 = [
           <span style="font-size:0.7rem; font-weight:900;">OUTLET</span>
         </div>
 
-        <div id="phone-box" style="position:absolute; left:36px; top:66px; width:104px; height:164px; background:#1e293b; border:4px solid #0f172a; border-radius:20px; box-shadow:0 6px 0 #0f172a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:#ffffff;">
-          <div id="phone-emoji" style="font-size:2.3rem;">🪫</div>
+        <div id="phone-box" style="position:absolute; left:36px; top:66px; width:104px; height:164px; background:#1e293b; border:4px solid #0f172a; border-radius:20px; box-shadow:0 6px 0 #0f172a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:#ffffff;">
+          <div id="phone-emoji" style="display:flex; align-items:center; justify-content:center;">${svgBatteryIcon(false)}</div>
           <div id="batt-pct" style="font-weight:900; color:#fb7185; font-size:1.2rem;">0%</div>
         </div>
 
@@ -328,7 +332,7 @@ export const LEVELS_PART_1 = [
           GAP
         </div>
 
-        <div id="plug-item" class="prop-item" style="left:336px; top:124px; background:#ffffff; border:3px solid #1e293b; border-radius:14px; padding:6px 10px; font-size:1.7rem; box-shadow:0 3px 0 #1e293b;">🔌</div>
+        <div id="plug-item" class="prop-item" style="left:336px; top:126px; background:#ffffff; border:3px solid #1e293b; border-radius:14px; padding:6px 8px; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 0 #1e293b;">${SVG_PLUG}</div>
 
         <div id="item-banana" class="prop-item" style="left:76px; top:282px;">${SVG_BANANA}</div>
         <div id="item-comb" class="prop-item" style="left:224px; top:288px;">${SVG_COMB}</div>
@@ -398,7 +402,7 @@ export const LEVELS_PART_1 = [
             }
             el.style.left = '424px';
             el.style.top = '88px';
-            stage.querySelector('#phone-emoji').textContent = '🔋';
+            stage.querySelector('#phone-emoji').innerHTML = svgBatteryIcon(true);
             stage.querySelector('#batt-pct').textContent = '100%';
             stage.querySelector('#batt-pct').style.color = '#4ade80';
             win();
