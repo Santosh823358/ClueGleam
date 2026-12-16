@@ -150,10 +150,13 @@
       </p>
 
       <a class="btn btn-green" href="./downloads/ClueGleam-v1.0.apk" download="ClueGleam-v1.0.apk">
-        ⬇ Download Android APK (16.6 MB)
+        ⬇ Download Android APK (17.4 MB)
       </a>
       <a class="btn btn-blue" href="./index.html">
         ▶ Play Online / Install Web App (Auto-Updates!)
+      </a>
+      <a class="btn" style="background:#fff1f2; color:#881337; box-shadow:0 4px 0 #1e293b;" href="https://sa-ntosh12.itch.io/cluegleam-brain-clue-lab" target="_blank" rel="noopener">
+        🎮 View on itch.io Game Store ↗
       </a>
 
       <div class="steps">
@@ -173,6 +176,9 @@
       </div>
     </main>
     <script>
+      if (location.search.indexOf('fbclid=') !== -1 && window.history && history.replaceState) {
+        history.replaceState(null, '', location.pathname);
+      }
       document.getElementById('btn-back-game').onclick = function (e) {
         if (window.opener && !window.opener.closed) {
           e.preventDefault();
