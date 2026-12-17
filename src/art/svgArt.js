@@ -574,21 +574,112 @@ export function svgMandalaRune(rot = 0, accent = '#0ea5e9', matched = false) {
   </svg>`;
 }
 
-export function svgSagaLandmark(chapterId, variant = 0) {
+export function svgSagaLandmark(chapterId, slot = 'top') {
+  const idx = typeof slot === 'number' ? slot : slot === 'top' ? 0 : slot === 'mid' ? 1 : 2;
   if (chapterId === 1) {
-    return variant % 2 === 0
-      ? `<svg viewBox="0 0 90 90" width="70" height="70" aria-hidden="true"><rect x="38" y="42" width="14" height="38" rx="4" fill="#92400e" stroke="#1e293b" stroke-width="3"/><circle cx="45" cy="30" r="18" fill="#4ade80" stroke="#1e293b" stroke-width="3"/><circle cx="35" cy="24" r="10" fill="#86efac"/><circle cx="56" cy="28" r="9" fill="#22c55e"/></svg>`
-      : `<svg viewBox="0 0 90 90" width="68" height="68" aria-hidden="true"><rect x="26" y="34" width="38" height="44" rx="10" fill="#fef3c7" stroke="#1e293b" stroke-width="3"/><polygon points="20,36 45,14 70,36" fill="#f97316" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/><rect x="38" y="50" width="14" height="28" rx="4" fill="#92400e" stroke="#1e293b" stroke-width="2.5"/><circle cx="45" cy="26" r="5" fill="#fde047"/></svg>`;
+    if (idx === 0) {
+      // Cozy Ancient Grandma Lantern Cottage with smoke curl & warm glow window
+      return `<svg viewBox="0 0 110 105" width="94" height="90" aria-hidden="true">
+        <ellipse cx="55" cy="96" rx="40" ry="7" fill="rgba(21,128,61,0.22)"/>
+        <path d="M68 18c2-6 8-7 6-12" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="4" stroke-linecap="round"/>
+        <rect x="64" y="18" width="11" height="18" rx="3" fill="#b45309" stroke="#1e293b" stroke-width="2.6"/>
+        <rect x="26" y="46" width="58" height="44" rx="10" fill="#fef3c7" stroke="#1e293b" stroke-width="3.2"/>
+        <polygon points="18,48 55,18 92,48" fill="#ea580c" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+        <polygon points="26,44 55,21 84,44" fill="#fb923c" opacity="0.55"/>
+        <rect x="46" y="60" width="18" height="30" rx="6" fill="#78350f" stroke="#1e293b" stroke-width="2.6"/>
+        <circle cx="60" cy="75" r="2.2" fill="#fde047"/>
+        <circle cx="36" cy="65" r="6" fill="#fde047" stroke="#1e293b" stroke-width="2.4"/>
+        <circle cx="74" cy="65" r="6" fill="#fde047" stroke="#1e293b" stroke-width="2.4"/>
+        <circle cx="55" cy="36" r="5" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+        <circle cx="24" cy="87" r="7" fill="#22c55e" stroke="#1e293b" stroke-width="2.2"/>
+        <circle cx="86" cy="87" r="7" fill="#4ade80" stroke="#1e293b" stroke-width="2.2"/>
+        <circle cx="24" cy="84" r="2.5" fill="#fb7185"/>
+        <circle cx="86" cy="84" r="2.5" fill="#facc15"/>
+      </svg>`;
+    }
+    if (idx === 1) {
+      // Glowing Detective Gazebo / Oak Grove
+      return `<svg viewBox="0 0 110 105" width="90" height="86" aria-hidden="true">
+        <ellipse cx="55" cy="94" rx="34" ry="7" fill="rgba(21,128,61,0.2)"/>
+        <rect x="47" y="54" width="16" height="38" rx="5" fill="#92400e" stroke="#1e293b" stroke-width="3"/>
+        <circle cx="55" cy="40" r="24" fill="#22c55e" stroke="#1e293b" stroke-width="3.2"/>
+        <circle cx="38" cy="44" r="15" fill="#4ade80" stroke="#1e293b" stroke-width="2.8"/>
+        <circle cx="72" cy="44" r="15" fill="#16a34a" stroke="#1e293b" stroke-width="2.8"/>
+        <circle cx="46" cy="32" r="4" fill="#fde047"/>
+        <circle cx="64" cy="38" r="3.5" fill="#fde047"/>
+        <circle cx="54" cy="47" r="3.5" fill="#fb7185"/>
+      </svg>`;
+    }
+    // Signpost + Glowing Meadow Lantern
+    return `<svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true">
+      <ellipse cx="50" cy="90" rx="28" ry="6" fill="rgba(21,128,61,0.22)"/>
+      <rect x="46" y="24" width="8" height="64" rx="3" fill="#78350f" stroke="#1e293b" stroke-width="2.8"/>
+      <polygon points="22,30 70,30 78,38 70,46 22,46" fill="#fde047" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/>
+      <polygon points="78,52 32,52 24,60 32,68 78,68" fill="#38bdf8" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/>
+      <circle cx="50" cy="20" r="9" fill="#fef08a" stroke="#1e293b" stroke-width="2.6"/>
+      <circle cx="50" cy="20" r="4" fill="#f59e0b"/>
+    </svg>`;
   }
   if (chapterId === 2) {
-    return variant % 2 === 0
-      ? `<svg viewBox="0 0 90 90" width="70" height="70" aria-hidden="true"><circle cx="45" cy="45" r="26" fill="#fbbf24" stroke="#1e293b" stroke-width="3.5" stroke-dasharray="10 5"/><circle cx="45" cy="45" r="14" fill="#fef3c7" stroke="#1e293b" stroke-width="3"/><circle cx="45" cy="45" r="5" fill="#1e293b"/></svg>`
-      : `<svg viewBox="0 0 90 90" width="68" height="68" aria-hidden="true"><polygon points="32,78 58,78 52,26 38,26" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/><rect x="34" y="14" width="22" height="14" rx="4" fill="#fbbf24" stroke="#1e293b" stroke-width="3"/><polygon points="56,18 82,10 82,28" fill="#fde047" opacity="0.65"/></svg>`;
+    if (idx === 0) {
+      // Brass Clockwork Lighthouse with radiant light beam
+      return `<svg viewBox="0 0 110 105" width="90" height="86" aria-hidden="true">
+        <polygon points="64,22 108,10 108,36" fill="#fef08a" opacity="0.55"/>
+        <ellipse cx="48" cy="94" rx="32" ry="7" fill="rgba(15,23,42,0.18)"/>
+        <polygon points="34,90 62,90 56,34 40,34" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/>
+        <polygon points="37,68 59,68 58,54 38,54" fill="#ef4444" stroke="#1e293b" stroke-width="2"/>
+        <rect x="36" y="18" width="24" height="16" rx="4" fill="#fbbf24" stroke="#1e293b" stroke-width="3"/>
+        <polygon points="33,18 48,7 63,18" fill="#0284c7" stroke="#1e293b" stroke-width="3"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true">
+      <circle cx="50" cy="50" r="30" fill="#fbbf24" stroke="#1e293b" stroke-width="3.4" stroke-dasharray="11 5"/>
+      <circle cx="50" cy="50" r="18" fill="#fef3c7" stroke="#1e293b" stroke-width="3"/>
+      <circle cx="50" cy="50" r="6" fill="#0284c7" stroke="#1e293b" stroke-width="2.2"/>
+    </svg>`;
   }
   if (chapterId === 3) {
-    return `<svg viewBox="0 0 90 90" width="68" height="68" aria-hidden="true"><polygon points="45,10 68,42 56,78 34,78 22,42" fill="#818cf8" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="45,10 56,42 45,78 34,42" fill="#c7d2fe" opacity="0.7"/></svg>`;
+    if (idx === 0) {
+      // Crystal Observatory Dome + Telescope Spire
+      return `<svg viewBox="0 0 110 105" width="90" height="86" aria-hidden="true">
+        <ellipse cx="55" cy="93" rx="34" ry="7" fill="rgba(49,46,129,0.22)"/>
+        <rect x="28" y="54" width="54" height="36" rx="8" fill="#e0e7ff" stroke="#1e293b" stroke-width="3.2"/>
+        <path d="M28 54a27 27 0 0 1 54 0z" fill="#6366f1" stroke="#1e293b" stroke-width="3.2"/>
+        <rect x="64" y="22" width="24" height="10" rx="4" transform="rotate(-32 64 22)" fill="#facc15" stroke="#1e293b" stroke-width="2.6"/>
+        <circle cx="55" cy="72" r="9" fill="#38bdf8" stroke="#1e293b" stroke-width="2.6"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 96 96" width="82" height="82" aria-hidden="true">
+      <polygon points="48,10 74,44 60,84 36,84 22,44" fill="#818cf8" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+      <polygon points="48,10 60,44 48,84 36,44" fill="#c7d2fe" opacity="0.72"/>
+      <polygon points="22,44 48,44 74,44" stroke="#ffffff" stroke-width="2" opacity="0.5"/>
+    </svg>`;
   }
-  return `<svg viewBox="0 0 90 90" width="70" height="70" aria-hidden="true"><rect x="22" y="34" width="46" height="44" rx="8" fill="#fde047" stroke="#1e293b" stroke-width="3.5"/><polygon points="18,34 45,12 72,34" fill="#a855f7" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/><circle cx="45" cy="54" r="9" fill="#f43f5e" stroke="#1e293b" stroke-width="2.5"/></svg>`;
+  // Chapter 4: Grandmaster Citadel Castle Spire
+  return `<svg viewBox="0 0 110 105" width="92" height="88" aria-hidden="true">
+    <ellipse cx="55" cy="95" rx="36" ry="7" fill="rgba(15,23,42,0.35)"/>
+    <rect x="24" y="38" width="62" height="52" rx="8" fill="#fef08a" stroke="#1e293b" stroke-width="3.4"/>
+    <polygon points="18,38 55,12 92,38" fill="#9333ea" stroke="#1e293b" stroke-width="3.4" stroke-linejoin="round"/>
+    <rect x="44" y="58" width="22" height="32" rx="8" fill="#1e1b4b" stroke="#1e293b" stroke-width="2.8"/>
+    <circle cx="55" cy="46" r="7" fill="#f43f5e" stroke="#1e293b" stroke-width="2.4"/>
+    <polygon points="55,4 58,12 52,12" fill="#facc15"/>
+  </svg>`;
+}
+
+export function svgSagaSkyDecor(chapterId) {
+  const cloudFill = chapterId === 4 ? 'rgba(167,139,250,0.22)' : 'rgba(255,255,255,0.68)';
+  const hillBack =
+    chapterId === 1 ? '#86efac' : chapterId === 2 ? '#5eead4' : chapterId === 3 ? '#a5b4fc' : '#4c1d95';
+  const hillFront =
+    chapterId === 1 ? '#4ade80' : chapterId === 2 ? '#2dd4bf' : chapterId === 3 ? '#818cf8' : '#3b0764';
+  return `
+    <svg class="saga-sky-hills" viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M40 34c0-10 9-18 20-18 8 0 15 4 18 11 9 1 16 7 16 15 0 8-7 15-16 15H44c-9 0-16-6-16-14 0-5 5-9 12-9z" fill="${cloudFill}"/>
+      <path d="M275 48c0-9 8-16 18-16 7 0 13 4 16 10 8 1 14 6 14 13 0 7-6 13-14 13h-30c-8 0-14-5-14-12 0-4 4-8 10-8z" fill="${cloudFill}"/>
+      <path d="M0 142 Q100 96 210 134 T400 124 L400 180 L0 180 Z" fill="${hillBack}" opacity="0.55"/>
+      <path d="M0 156 Q130 122 250 152 T400 146 L400 180 L0 180 Z" fill="${hillFront}" opacity="0.48"/>
+    </svg>
+  `;
 }
 
 

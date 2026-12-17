@@ -11,8 +11,8 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.1.0';
-import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark } from './art/svgArt.js';
+const APP_VERSION = '1.1.1';
+import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import { signInWithGoogleLive } from './services/cloudSync.js';
 import {
   DUEL_MISTAKE_PENALTY_MS,
@@ -505,6 +505,168 @@ function startDuelMatch({ mode, seed, diff, p1Name, p2Name, targetChallenge = nu
   startDuelRound(0);
 }
 
+const CHAPTER_BIOMES = {
+  1: { icon: '🔍', name: 'Lantern Meadow', sub: '🟢 Warmup Trails • Ancient Grandma Cottage', cls: 'saga-world-1' },
+  2: { icon: '🕵️', name: 'Clockwork Harbor', sub: '🟡 Brass Piers • Cipher & Logic Docks', cls: 'saga-world-2' },
+  3: { icon: '⚖️', name: 'Crystal Observatory', sub: '🟠 Arcane Star-Vaults • Deep Deduction', cls: 'saga-world-3' },
+  4: { icon: '👑', name: 'Grandmaster Citadel', sub: '🟣 Royal Detective Trials • Summit 2000', cls: 'saga-world-4' }
+};
+
+function buildSagaWorldBoardHtml({ ch, safePage, totalPages, startNum, endNum, currentOpenLvl, dailyDone, isHomeView = false }) {
+  const biome = CHAPTER_BIOMES[ch.id] || CHAPTER_BIOMES[1];
+  const pageCount = Math.max(1, endNum - startNum + 1);
+  const sagaCanvasHeight = Math.max(660, pageCount * 70 + 90);
+
+  const sagaNodes = [];
+  for (let i = 0; i < pageCount; i++) {
+    const num = startNum + i;
+    const progressT = pageCount === 1 ? 0.5 : i / (pageCount - 1);
+    const yPct = 91 - progressT * 82;
+    const wave = Math.sin(i * 0.92 - 0.5);
+    const xPct = Number((50 + wave * 28).toFixed(2));
+    sagaNodes.push({ num, i, xPct, yPct: Number(yPct.toFixed(2)) });
+  }
+
+  const svgPoints = sagaNodes.map((n) => ({ x: n.xPct, y: n.yPct * 10 }));
+  const solvedLastIdx = sagaNodes.reduce(
+    (best, n, idx) => (isLevelUnlocked(progress, ch.id, n.num) ? idx : best),
+    -1
+  );
+  const buildSmoothPath = (pts) => {
+    if (!pts.length) return '';
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let k = 1; k < pts.length; k++) {
+      const p0 = pts[k - 1];
+      const p1 = pts[k];
+      const cy = ((p0.y + p1.y) / 2).toFixed(2);
+      d += ` C ${p0.x} ${cy}, ${p1.x} ${cy}, ${p1.x} ${p1.y}`;
+    }
+    return d;
+  };
+  const pathD = buildSmoothPath(svgPoints);
+  const solvedPathD = solvedLastIdx >= 1 ? buildSmoothPath(svgPoints.slice(0, solvedLastIdx + 1)) : '';
+  const nodeColorClasses = ['saga-gem-emerald', 'saga-gem-sapphire', 'saga-gem-amber', 'saga-gem-berry'];
+
+  return `
+    <div class="saga-world-board ${biome.cls} ${isHomeView ? 'home-saga-board' : ''}">
+      <div class="saga-world-header">
+        <div class="saga-zone-ribbon">${biome.icon} ${biome.name} • ${startNum}–${endNum}</div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          ${
+            isHomeView
+              ? `<button id="home-zone-prev" class="saga-zone-step" ${safePage <= 0 ? 'disabled' : ''} title="Previous 20 Levels">◀</button>
+                 <button id="home-zone-next" class="saga-zone-step" ${safePage >= totalPages - 1 ? 'disabled' : ''} title="Next 20 Levels">▶</button>`
+              : ''
+          }
+          <button id="${isHomeView ? 'home-map-daily' : 'browser-go-daily'}" class="saga-daily-float" title="Play Daily IQ Challenge">
+            <span>📅 Daily</span>
+            <span class="saga-daily-tag">${dailyDone ? '✓' : '+25 IQ'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="saga-world-scroll" id="${isHomeView ? 'home-saga-scroll' : 'chapter-saga-scroll'}">
+        <div class="saga-trail-canvas" style="height:${sagaCanvasHeight}px;">
+          ${svgSagaSkyDecor(ch.id)}
+          <div class="saga-scenery-prop saga-prop-left-top">${svgSagaLandmark(ch.id, 'top')}</div>
+          <div class="saga-scenery-prop saga-prop-right-mid">${svgSagaLandmark(ch.id, 'mid')}</div>
+          <div class="saga-scenery-prop saga-prop-left-bot">${svgSagaLandmark(ch.id, 'bot')}</div>
+
+          <svg class="saga-road-svg" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true">
+            <path d="${pathD}" class="saga-road-outline" />
+            <path d="${pathD}" class="saga-road-base" />
+            <path d="${pathD}" class="saga-road-stitches" />
+            ${solvedPathD ? `<path d="${solvedPathD}" class="saga-road-active" />` : ''}
+          </svg>
+
+          ${sagaNodes
+            .map((node) => {
+              const num = node.num;
+              const labelNum = String(num).padStart(2, '0');
+              const key = getLevelKey(ch.id, num);
+              const val = progress.completed[key];
+              const done = Boolean(val);
+              const starCount = typeof val === 'number' ? val : done ? 3 : 0;
+              const isBoss = num % 50 === 0;
+              const lvlMeta = getLevel(ch.id, num);
+              const isGrandma = Boolean(lvlMeta?.isGrandma);
+              const open = isLevelUnlocked(progress, ch.id, num);
+              const isCurrent = open && !done && num === currentOpenLvl;
+              const gemCls = isBoss
+                ? 'saga-gem-boss'
+                : isGrandma
+                  ? 'saga-gem-grandma'
+                  : nodeColorClasses[(num - 1) % nodeColorClasses.length];
+              const avatarPinHtml = isCurrent
+                ? `<div class="saga-avatar-pin" title="You are here">
+                     <div class="saga-avatar-pin-ring">${renderAvatarHtml(progress.playerAvatar, 30)}</div>
+                   </div>`
+                : '';
+              const badgeHtml = isBoss
+                ? `<span class="saga-node-crest boss" title="Boss Stage (+35 Coins)">${svgBossCrown(16)}</span>`
+                : isGrandma
+                  ? `<span class="saga-node-crest grandma" title="Ancient Grandma Puzzle">👵</span>`
+                  : '';
+              const starsHtml = done
+                ? `<div class="saga-stars" aria-label="${starCount} stars">${[1, 2, 3]
+                    .map((s) => `<span class="saga-star ${s <= starCount ? 'on' : 'dim'}">★</span>`)
+                    .join('')}</div>`
+                : isCurrent
+                  ? `<div class="saga-play-flag">▶ PLAY</div>`
+                  : !open
+                    ? `<div class="saga-lock-tag">🔒</div>`
+                    : `<div class="saga-stars"><span class="saga-star dim">★</span><span class="saga-star dim">★</span><span class="saga-star dim">★</span></div>`;
+              return `
+                <div class="saga-node-wrap ${isCurrent ? 'is-current' : ''}" ${
+                  isCurrent ? 'id="saga-current-node"' : ''
+                } style="left:${node.xPct}%; top:${node.yPct}%;">
+                  ${avatarPinHtml}
+                  <button
+                    class="saga-node ${gemCls} ${done ? 'done' : ''} ${!open ? 'locked' : ''} ${
+                      isBoss ? 'boss-tile' : ''
+                    } ${isGrandma ? 'grandma-tile' : ''} ${isCurrent ? 'current-tile-pulse' : ''}"
+                    data-n="${num}"
+                    title="Level ${labelNum}${isGrandma ? ' • Ancient Grandma' : ''}${isBoss ? ' • Boss' : ''}"
+                  >
+                    ${badgeHtml}
+                    <span class="saga-node-num">${labelNum}</span>
+                  </button>
+                  ${starsHtml}
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function bindSagaNodeClicksAndScroll(chapterId) {
+  appEl.querySelectorAll('.saga-node').forEach((tile) => {
+    tile.onclick = () => {
+      const num = Number(tile.dataset.n);
+      if (!isLevelUnlocked(progress, chapterId, num)) {
+        soundEngine.playBuzz();
+        state.modal = { type: 'locked', chapterId, levelNum: num };
+        renderModal();
+        return;
+      }
+      soundEngine.playTap();
+      startCampaignLevel(chapterId, num);
+    };
+  });
+
+  const curSagaEl = document.getElementById('saga-current-node');
+  if (curSagaEl && typeof curSagaEl.scrollIntoView === 'function') {
+    requestAnimationFrame(() => {
+      try {
+        curSagaEl.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+      } catch {}
+    });
+  }
+}
+
 function renderHome() {
   const todayKey = getTodayDateKey();
   syncDailyMissionsDate(progress, todayKey);
@@ -516,67 +678,94 @@ function renderHome() {
   const hasAlerts = rewardReady || spinReady || claimableMissions > 0;
   const playTarget = getCurrentPlayTarget(progress);
   const rankInfo = getRankProgressInfo(progress.iq);
-  const chSolved = getChapterSolvedCount(playTarget.chapterId);
-  const chPct = Math.round((chSolved / LEVELS_PER_CHAPTER) * 100);
+  const ch = CHAPTERS.find((c) => c.id === playTarget.chapterId) || CHAPTERS[0];
+  const chSolved = getChapterSolvedCount(ch.id);
+  const perPage = 20;
+  const totalPages = Math.ceil(ch.totalLevels / perPage);
+  const currentOpenLvl = Math.max(1, progress.chapterUnlocked[ch.id] || playTarget.levelInChapter || 1);
+  if (state.homeSagaCh !== ch.id || typeof state.homeSagaPage !== 'number') {
+    state.homeSagaCh = ch.id;
+    state.homeSagaPage = Math.floor((currentOpenLvl - 1) / perPage);
+  }
+  const safePage = Math.max(0, Math.min(totalPages - 1, state.homeSagaPage || 0));
+  state.homeSagaPage = safePage;
+  const startNum = safePage * perPage + 1;
+  const endNum = Math.min(ch.totalLevels, startNum + perPage - 1);
   const googleLinked = Boolean(progress.googleAccount?.linked);
-  const showGoogleBanner = !googleLinked && !progress.googlePromptDismissed;
 
   appEl.innerHTML = `
-    <div class="home-lobby-shell">
-      <div class="home-header-cluster">
-        <div class="home-top-strip">
-          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-            <button id="btn-menu-lines" class="menu-trigger-btn" title="All Menus & Options (☰)" aria-label="Menu">
-              <span class="menu-lines-ico">☰</span>
-              ${hasAlerts ? '<span class="notify-dot"></span>' : ''}
-            </button>
-            <button id="home-profile-btn" class="home-hud-profile" title="Edit Name & Avatar">
-              ${renderAvatarHtml(progress.playerAvatar, 32)}
-              <div class="home-hud-profile-txt">
-                <span class="home-profile-name">${escapeHtml(progress.playerName || 'Player')}</span>
-                <span class="home-hud-sub">🧠 ${progress.iq} • 🏆 ${totalSolved}</span>
-              </div>
-            </button>
-          </div>
+    <div class="container app-shell-pad home-saga-shell">
+      <div class="home-top-strip">
+        <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+          <button id="btn-menu-lines" class="menu-trigger-btn" title="All Menus & Options (☰)" aria-label="Menu">
+            <span class="menu-lines-ico">☰</span>
+            ${hasAlerts ? '<span class="notify-dot"></span>' : ''}
+          </button>
+          <button id="home-profile-btn" class="home-hud-profile" title="Edit Name & Avatar">
+            ${renderAvatarHtml(progress.playerAvatar, 30)}
+            <div class="home-hud-profile-txt">
+              <span class="home-profile-name">${escapeHtml(progress.playerName || 'Player')}</span>
+              <span class="home-hud-sub">🧠 ${progress.iq} • 🏆 ${totalSolved}</span>
+            </div>
+          </button>
+        </div>
 
-          <div class="home-currency-row">
-            <span class="coin-pill">🪙 ${progress.coins}</span>
-            <button id="btn-menu-dots" class="menu-trigger-btn" title="Quick Options (⋮)" aria-label="More Options">
-              <span class="menu-dots-ico">⋮</span>
-            </button>
-          </div>
+        <div class="home-currency-row">
+          <span class="coin-pill">🪙 ${progress.coins}</span>
+          <button
+            id="btn-home-google"
+            class="home-google-chip ${googleLinked ? 'linked' : ''}"
+            title="${googleLinked ? `Google Synced (${escapeHtml(progress.googleAccount.email || 'Cloud')})` : 'Continue with Google (Optional Cloud Backup)'}"
+            aria-label="Google Cloud Save"
+          >
+            ${
+              googleLinked
+                ? '☁️✓'
+                : `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                    <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.2-2.08H12z"/>
+                    <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.3-2.56c-.9.61-2.06.98-3.32.98-2.55 0-4.72-1.72-5.49-4.04H3.1v2.64A10 10 0 0 0 12 22z"/>
+                    <path fill="#FBBC05" d="M6.51 13.96A5.97 5.97 0 0 1 6.2 12c0-.68.12-1.35.31-1.96V7.4H3.1A10 10 0 0 0 2 12c0 1.61.39 3.13 1.1 4.6l3.41-2.64z"/>
+                    <path fill="#4285F4" d="M12 6c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.99 14.7 2 12 2a10 10 0 0 0-8.9 5.4l3.41 2.64C7.28 7.72 9.45 6 12 6z"/>
+                  </svg>`
+            }
+          </button>
+          <button id="btn-menu-dots" class="menu-trigger-btn" title="Quick Options (⋮)" aria-label="More Options">
+            <span class="menu-dots-ico">⋮</span>
+          </button>
         </div>
       </div>
 
-      <div class="home-stage-center">
-        <div class="home-hero-emblem">
-          <div class="home-logo-badge">
-            <img src="./cluegleam-logo.png" alt="ClueGleam Logo" />
-          </div>
-          <div class="home-title-lockup">
-            <h1 class="home-brand-title">ClueGleam</h1>
-            <div class="home-tagline">Brain &amp; Clue Lab • ${rankInfo.rank}${
+      <div class="home-saga-brandbar">
+        <div class="home-saga-brand-left">
+          <img src="./cluegleam-logo.png" alt="ClueGleam" class="home-mini-logo" />
+          <div style="min-width:0;">
+            <h1 class="home-brand-title home-brand-compact">ClueGleam</h1>
+            <div class="home-tagline home-tagline-compact">${rankInfo.rank} • Ch${ch.id} (${chSolved}/500)${
               progress.winStreak >= 2 ? ` • 🔥 ${progress.winStreak}x` : ''
             }</div>
           </div>
         </div>
+        <button id="home-jump-active" class="btn btn-gold btn-sm home-target-pill" title="Jump to current level">
+          🎯 #${currentOpenLvl}
+        </button>
+      </div>
 
-        <div class="home-play-deck">
-          <button id="btn-continue" class="btn btn-primary home-play-cta">
-            <span class="play-cta-main">▶ PLAY</span>
-            <span class="play-cta-level">Ch${playTarget.chapterId} • No.${playTarget.levelInChapter}</span>
-          </button>
-          <div class="home-deck-progress">
-            <div class="home-mastery-meta">
-              <span>Chapter ${playTarget.chapterId} Saga Progress</span>
-              <span>${chSolved} / ${LEVELS_PER_CHAPTER} (${chPct}%)</span>
-            </div>
-            <div class="progress-wrap" style="height:6px; margin-top:4px;">
-              <div class="progress-fill" style="width:${chPct}%"></div>
-            </div>
-          </div>
-        </div>
+      ${buildSagaWorldBoardHtml({
+        ch,
+        safePage,
+        totalPages,
+        startNum,
+        endNum,
+        currentOpenLvl,
+        dailyDone,
+        isHomeView: true
+      })}
 
+      <div class="home-floating-controls">
+        <button id="btn-continue" class="btn btn-primary home-play-cta home-play-cta-compact">
+          <span class="play-cta-main">▶ PLAY</span>
+          <span class="play-cta-level">Ch${playTarget.chapterId} • No.${playTarget.levelInChapter}</span>
+        </button>
         <div class="home-sub-cta-row">
           <button id="btn-daily" class="btn btn-blue home-mode-card">
             <span class="mode-card-ico">📅</span>
@@ -594,40 +783,13 @@ function renderHome() {
             <span class="mode-card-sub">Endless Run</span>
           </button>
         </div>
-
-        ${
-          showGoogleBanner
-            ? `<div class="google-cta-card">
-                <button id="btn-home-google" class="btn-google" title="Optional: Save progress across reinstalls">
-                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                    <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.2-2.08H12z"/>
-                    <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.3-2.56c-.9.61-2.06.98-3.32.98-2.55 0-4.72-1.72-5.49-4.04H3.1v2.64A10 10 0 0 0 12 22z"/>
-                    <path fill="#FBBC05" d="M6.51 13.96A5.97 5.97 0 0 1 6.2 12c0-.68.12-1.35.31-1.96V7.4H3.1A10 10 0 0 0 2 12c0 1.61.39 3.13 1.1 4.6l3.41-2.64z"/>
-                    <path fill="#4285F4" d="M12 6c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.99 14.7 2 12 2a10 10 0 0 0-8.9 5.4l3.41 2.64C7.28 7.72 9.45 6 12 6z"/>
-                  </svg>
-                  <span>Continue with Google</span>
-                </button>
-                <span class="google-opt-hint">Optional cloud backup • Play as Guest anytime</span>
-                <button id="btn-home-google-dismiss" class="google-dismiss-btn" title="Hide (still in ☰ & Settings)">✕</button>
-              </div>`
-            : googleLinked
-              ? `<button id="btn-home-google-linked" class="google-linked-pill">
-                  <span>☁️ Google Cloud Saved • ${escapeHtml(progress.googleAccount.email || 'Synced')}</span>
-                </button>`
-              : ''
-        }
-      </div>
-
-      <div class="home-credit-line">
-        <span>by <b>Santosh Kumar Gupta</b></span>
-        <span>•</span>
-        <button id="btn-about-footer" class="home-credit-link">About &amp; v${APP_VERSION}</button>
       </div>
     </div>
     ${renderGameDockHtml('home')}
   `;
 
   bindGameDockHandlers();
+  bindSagaNodeClicksAndScroll(ch.id);
 
   document.getElementById('btn-menu-lines').onclick = () => {
     soundEngine.playTap();
@@ -648,6 +810,34 @@ function renderHome() {
       uploadError: ''
     };
     renderModal();
+  };
+  document.getElementById('btn-home-google').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'googleSync', statusMsg: '', errorMsg: '', busy: false };
+    renderModal();
+  };
+  document.getElementById('home-jump-active').onclick = () => {
+    soundEngine.playTap();
+    state.homeSagaPage = Math.floor((currentOpenLvl - 1) / perPage);
+    renderHome();
+  };
+  document.getElementById('home-zone-prev').onclick = () => {
+    if (safePage <= 0) return;
+    soundEngine.playTap();
+    state.homeSagaPage = safePage - 1;
+    renderHome();
+  };
+  document.getElementById('home-zone-next').onclick = () => {
+    if (safePage >= totalPages - 1) return;
+    soundEngine.playTap();
+    state.homeSagaPage = safePage + 1;
+    renderHome();
+  };
+  document.getElementById('home-map-daily').onclick = () => {
+    soundEngine.playTap();
+    state.activeLevel = buildDailyPuzzle(todayKey, state.manifest?.bonusDailyBank || []);
+    state.screen = 'play';
+    renderScreen();
   };
   document.getElementById('btn-continue').onclick = () => {
     soundEngine.playPop();
@@ -676,36 +866,6 @@ function renderHome() {
     state.activeLevel = buildDailyPuzzle(todayKey, state.manifest?.bonusDailyBank || []);
     state.screen = 'play';
     renderScreen();
-  };
-  const googleBtn = document.getElementById('btn-home-google');
-  if (googleBtn) {
-    googleBtn.onclick = () => {
-      soundEngine.playTap();
-      state.modal = { type: 'googleSync', statusMsg: '', errorMsg: '', busy: false };
-      renderModal();
-    };
-  }
-  const googleDismiss = document.getElementById('btn-home-google-dismiss');
-  if (googleDismiss) {
-    googleDismiss.onclick = () => {
-      soundEngine.playTap();
-      progress.googlePromptDismissed = true;
-      saveProgress(progress);
-      renderHome();
-    };
-  }
-  const googleLinkedBtn = document.getElementById('btn-home-google-linked');
-  if (googleLinkedBtn) {
-    googleLinkedBtn.onclick = () => {
-      soundEngine.playTap();
-      state.modal = { type: 'googleSync', statusMsg: '', errorMsg: '', busy: false };
-      renderModal();
-    };
-  }
-  document.getElementById('btn-about-footer').onclick = () => {
-    soundEngine.playTap();
-    state.modal = { type: 'about' };
-    renderModal();
   };
 }
 
@@ -1081,54 +1241,8 @@ function renderChapterBrowser() {
   const todayKey = getTodayDateKey();
   const dailyDone = Boolean(progress.dailyCompleted[todayKey]);
   const currentOpenLvl = Math.max(1, progress.chapterUnlocked[ch.id] || 1);
-
-  const chBiomes = {
-    1: { icon: '🔍', name: 'Lantern Meadow', sub: '🟢 Warmup Trails • Ancient Grandma Cottage', cls: 'saga-world-1' },
-    2: { icon: '🕵️', name: 'Clockwork Harbor', sub: '🟡 Brass Piers • Cipher & Logic Docks', cls: 'saga-world-2' },
-    3: { icon: '⚖️', name: 'Crystal Observatory', sub: '🟠 Arcane Star-Vaults • Deep Deduction', cls: 'saga-world-3' },
-    4: { icon: '👑', name: 'Grandmaster Citadel', sub: '🟣 Royal Detective Trials • Summit 2000', cls: 'saga-world-4' }
-  };
-  const biome = chBiomes[ch.id] || chBiomes[1];
+  const biome = CHAPTER_BIOMES[ch.id] || CHAPTER_BIOMES[1];
   const chPct = Math.round((solved / ch.totalLevels) * 100);
-  const pageCount = Math.max(1, endNum - startNum + 1);
-  const sagaCanvasHeight = Math.max(660, pageCount * 70 + 90);
-
-  // Build bottom-to-top winding S-curve node layout (unique Detective World map)
-  const sagaNodes = [];
-  for (let i = 0; i < pageCount; i++) {
-    const num = startNum + i;
-    const progressT = pageCount === 1 ? 0.5 : i / (pageCount - 1);
-    const yPct = 91 - progressT * 82;
-    const wave = Math.sin(i * 0.92 - 0.5);
-    const xPct = Number((50 + wave * 28).toFixed(2));
-    sagaNodes.push({ num, i, xPct, yPct: Number(yPct.toFixed(2)) });
-  }
-
-  // Smooth SVG S-curve path connecting nodes (viewBox 0..100 x 0..1000)
-  const svgPoints = sagaNodes.map((n) => ({ x: n.xPct, y: n.yPct * 10 }));
-  let pathD = '';
-  let solvedPathD = '';
-  const solvedLastIdx = sagaNodes.reduce(
-    (best, n, idx) => (isLevelUnlocked(progress, ch.id, n.num) ? idx : best),
-    -1
-  );
-  const buildSmoothPath = (pts) => {
-    if (!pts.length) return '';
-    let d = `M ${pts[0].x} ${pts[0].y}`;
-    for (let k = 1; k < pts.length; k++) {
-      const p0 = pts[k - 1];
-      const p1 = pts[k];
-      const cy = ((p0.y + p1.y) / 2).toFixed(2);
-      d += ` C ${p0.x} ${cy}, ${p1.x} ${cy}, ${p1.x} ${p1.y}`;
-    }
-    return d;
-  };
-  pathD = buildSmoothPath(svgPoints);
-  if (solvedLastIdx >= 1) {
-    solvedPathD = buildSmoothPath(svgPoints.slice(0, solvedLastIdx + 1));
-  }
-
-  const nodeColorClasses = ['saga-gem-emerald', 'saga-gem-sapphire', 'saga-gem-amber', 'saga-gem-berry'];
 
   appEl.innerHTML = `
     <div class="container app-shell-pad">
@@ -1156,7 +1270,7 @@ function renderChapterBrowser() {
           const isAct = c.id === ch.id;
           return `
             <button class="chapter-pill-btn ${isAct ? 'active' : ''} ${!openCh ? 'locked' : ''}" data-ch="${c.id}">
-              <span>${openCh ? (doneCh ? '✅' : (chBiomes[c.id]?.icon || '📘')) : '🔒'} Ch${c.id}</span>
+              <span>${openCh ? (doneCh ? '✅' : (CHAPTER_BIOMES[c.id]?.icon || '📘')) : '🔒'} Ch${c.id}</span>
               <span style="font-size:0.65rem; opacity:0.85;">${openCh ? `${getChapterSolvedCount(c.id)}/500` : 'Locked'}</span>
             </button>
           `;
@@ -1182,86 +1296,16 @@ function renderChapterBrowser() {
         }).join('')}
       </div>
 
-      <div class="saga-world-board ${biome.cls}">
-        <div class="saga-world-header">
-          <div class="saga-zone-ribbon">${biome.icon} ${biome.name} • Zone ${safePage + 1} (${startNum}–${endNum})</div>
-          <button id="browser-go-daily" class="saga-daily-float" title="Play Daily IQ Challenge">
-            <span>📅 Daily IQ</span>
-            <span class="saga-daily-tag">${dailyDone ? '✓ Done' : '+25 IQ'}</span>
-          </button>
-        </div>
-
-        <div class="saga-trail-canvas" style="height:${sagaCanvasHeight}px;">
-          <div class="saga-scenery-prop saga-prop-left-top">${svgSagaLandmark(ch.id, 'top')}</div>
-          <div class="saga-scenery-prop saga-prop-right-mid">${svgSagaLandmark(ch.id, 'mid')}</div>
-          <div class="saga-scenery-prop saga-prop-left-bot">${svgSagaLandmark(ch.id, 'bot')}</div>
-
-          <svg class="saga-road-svg" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true">
-            <path d="${pathD}" class="saga-road-outline" />
-            <path d="${pathD}" class="saga-road-base" />
-            <path d="${pathD}" class="saga-road-stitches" />
-            ${solvedPathD ? `<path d="${solvedPathD}" class="saga-road-active" />` : ''}
-          </svg>
-
-          ${sagaNodes
-            .map((node) => {
-              const num = node.num;
-              const labelNum = String(num).padStart(2, '0');
-              const key = getLevelKey(ch.id, num);
-              const val = progress.completed[key];
-              const done = Boolean(val);
-              const starCount = typeof val === 'number' ? val : done ? 3 : 0;
-              const isBoss = num % 50 === 0;
-              const lvlMeta = getLevel(ch.id, num);
-              const isGrandma = Boolean(lvlMeta?.isGrandma);
-              const open = isLevelUnlocked(progress, ch.id, num);
-              const isCurrent = open && !done && num === currentOpenLvl;
-              const gemCls = isBoss
-                ? 'saga-gem-boss'
-                : isGrandma
-                  ? 'saga-gem-grandma'
-                  : nodeColorClasses[(num - 1) % nodeColorClasses.length];
-              const avatarPinHtml = isCurrent
-                ? `<div class="saga-avatar-pin" title="You are here">
-                     <div class="saga-avatar-pin-ring">${renderAvatarHtml(progress.playerAvatar, 30)}</div>
-                   </div>`
-                : '';
-              const badgeHtml = isBoss
-                ? `<span class="saga-node-crest boss" title="Boss Stage (+35 Coins)">${svgBossCrown(16)}</span>`
-                : isGrandma
-                  ? `<span class="saga-node-crest grandma" title="Ancient Grandma Puzzle">👵</span>`
-                  : '';
-              const starsHtml = done
-                ? `<div class="saga-stars" aria-label="${starCount} stars">${[1, 2, 3]
-                    .map((s) => `<span class="saga-star ${s <= starCount ? 'on' : 'dim'}">★</span>`)
-                    .join('')}</div>`
-                : isCurrent
-                  ? `<div class="saga-play-flag">▶ PLAY</div>`
-                  : !open
-                    ? `<div class="saga-lock-tag">🔒</div>`
-                    : `<div class="saga-stars"><span class="saga-star dim">★</span><span class="saga-star dim">★</span><span class="saga-star dim">★</span></div>`;
-              return `
-                <div class="saga-node-wrap ${isCurrent ? 'is-current' : ''}" ${
-                  isCurrent ? 'id="saga-current-node"' : ''
-                } style="left:${node.xPct}%; top:${node.yPct}%;">
-                  ${avatarPinHtml}
-                  <button
-                    class="saga-node ${gemCls} ${done ? 'done' : ''} ${!open ? 'locked' : ''} ${
-                      isBoss ? 'boss-tile' : ''
-                    } ${isGrandma ? 'grandma-tile' : ''} ${isCurrent ? 'current-tile-pulse' : ''}"
-                    data-n="${num}"
-                    title="Level ${labelNum}${isGrandma ? ' • Ancient Grandma' : ''}${isBoss ? ' • Boss' : ''}"
-                  >
-                    ${badgeHtml}
-                    <span class="saga-node-num">${labelNum}</span>
-                  </button>
-                  ${starsHtml}
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-      </div>
+      ${buildSagaWorldBoardHtml({
+        ch,
+        safePage,
+        totalPages,
+        startNum,
+        endNum,
+        currentOpenLvl,
+        dailyDone,
+        isHomeView: false
+      })}
     </div>
     ${renderGameDockHtml('chapters')}
   `;
@@ -1326,28 +1370,7 @@ function renderChapterBrowser() {
     };
   });
 
-  appEl.querySelectorAll('.saga-node').forEach((tile) => {
-    tile.onclick = () => {
-      const num = Number(tile.dataset.n);
-      if (!isLevelUnlocked(progress, ch.id, num)) {
-        soundEngine.playBuzz();
-        state.modal = { type: 'locked', chapterId: ch.id, levelNum: num };
-        renderModal();
-        return;
-      }
-      soundEngine.playTap();
-      startCampaignLevel(ch.id, num);
-    };
-  });
-
-  const curSagaEl = document.getElementById('saga-current-node');
-  if (curSagaEl && typeof curSagaEl.scrollIntoView === 'function') {
-    requestAnimationFrame(() => {
-      try {
-        curSagaEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      } catch {}
-    });
-  }
+  bindSagaNodeClicksAndScroll(ch.id);
 }
 
 function renderPlayProfileInner() {
