@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import { signInWithGoogleLive } from './services/cloudSync.js';
 import {
@@ -738,11 +738,11 @@ function renderHome() {
       <div class="home-saga-brandbar">
         <div class="home-saga-brand-left">
           <img src="./cluegleam-logo.png" alt="ClueGleam" class="home-mini-logo" />
-          <div style="min-width:0;">
+          <div style="display:flex; align-items:baseline; gap:7px; flex-wrap:wrap; min-width:0;">
             <h1 class="home-brand-title home-brand-compact">ClueGleam</h1>
-            <div class="home-tagline home-tagline-compact">${rankInfo.rank} • Ch${ch.id} (${chSolved}/500)${
+            <span class="home-tagline home-tagline-compact">${rankInfo.rank} • Ch${ch.id} (${chSolved}/500)${
               progress.winStreak >= 2 ? ` • 🔥 ${progress.winStreak}x` : ''
-            }</div>
+            }</span>
           </div>
         </div>
         <button id="home-jump-active" class="btn btn-gold btn-sm home-target-pill" title="Jump to current level">
