@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import {
   getEffectiveGoogleClientId,
@@ -185,8 +185,13 @@ fetchContentManifest().then(({ manifest, source }) => {
   if (manifest) {
     state.manifest = manifest;
     state.manifestSource = source;
-    if (isNewerVersion(manifest.apkVersion, APP_VERSION) && !state.modal && state.screen === 'home') {
-      state.modal = { type: 'updates' };
+    if (isNewerVersion(manifest.apkVersion, APP_VERSION)) {
+      if (!state.modal && state.screen === 'home') {
+        state.modal = { type: 'updates' };
+        renderModal();
+      } else {
+        state.pendingUpdateNotice = true;
+      }
     }
     if (state.screen === 'home') renderHome();
   }
@@ -257,18 +262,22 @@ function renderSplash() {
       clearTimeout(state.splashTimer);
       state.splashTimer = null;
     }
+    const enterHome = () => {
+      if (state.screen === 'splash') {
+        state.screen = 'home';
+        if (state.pendingUpdateNotice && !state.modal) {
+          state.modal = { type: 'updates' };
+          state.pendingUpdateNotice = false;
+        }
+        renderScreen();
+      }
+    };
     const el = document.getElementById('cinematic-splash');
     if (el) {
       el.classList.add('fade-out');
-      setTimeout(() => {
-        if (state.screen === 'splash') {
-          state.screen = 'home';
-          renderScreen();
-        }
-      }, 260);
+      setTimeout(enterHome, 260);
     } else {
-      state.screen = 'home';
-      renderScreen();
+      enterHome();
     }
   };
 
@@ -2472,6 +2481,9 @@ function renderModal() {
     const remoteApkVer = state.manifest?.apkVersion || APP_VERSION;
     const hasAppUpdate = isNewerVersion(remoteApkVer, APP_VERSION);
     const updateUrl = state.manifest?.apkDownloadUrl || './download.html';
+    const directApkUrl =
+      state.manifest?.directApkUrl ||
+      `https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk?v=${encodeURIComponent(remoteApkVer)}`;
 
     root.innerHTML = `
       <div class="modal-backdrop">
@@ -2491,14 +2503,15 @@ function renderModal() {
           <p style="font-size:0.82rem; color:#0284c7; font-weight:800;">
             ${
               hasAppUpdate
-                ? 'Install the new update now — your unlocked levels, IQ, coins &amp; profile stay 100% saved!'
+                ? 'Tap Direct Download APK below &amp; install — your unlocked levels, IQ, coins &amp; profile stay 100% saved!'
                 : 'New daily riddles sync automatically over-the-air, and APK updates keep all your saved progress safe!'
             }
           </p>
           <div class="modal-actions">
             ${
               hasAppUpdate
-                ? `<a href="${escapeHtml(updateUrl)}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Download Update v${remoteApkVer}</a>`
+                ? `<a href="${escapeHtml(directApkUrl)}" download="ClueGleam-v${escapeHtml(remoteApkVer)}.apk" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Direct Download APK v${remoteApkVer}</a>
+                   <a href="${escapeHtml(updateUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">🌐 Open Download Page</a>`
                 : ''
             }
             <button id="btn-check-ota" class="btn btn-blue">🔄 Check for Live Updates</button>
@@ -3976,9 +3989,15 @@ renderScreen();
 
 if ('serviceWorker' in navigator) {
   if (import.meta.env.PROD) {
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloading) return;
+      swReloading = true;
+      window.location.reload();
+    });
     window.addEventListener('load', () => {
       navigator.serviceWorker
-        .register('./sw.js')
+        .register(`./sw.js?v=${encodeURIComponent(APP_VERSION)}`)
         .then((reg) => {
           reg.update().catch(() => {});
         })

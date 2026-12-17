@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cluegleam-cache-v8';
+const CACHE_NAME = 'cluegleam-cache-v13';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -35,11 +35,11 @@ function fetchWithTimeout(request, ms = 2500) {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  if (event.request.url.endsWith('.apk') || event.request.url.endsWith('.mp4')) return;
+  if (event.request.url.includes('.apk') || event.request.url.includes('.mp4')) return;
 
   if (event.request.url.includes('content-manifest.json')) {
     event.respondWith(
-      fetchWithTimeout(event.request, 2500)
+      fetchWithTimeout(new Request(event.request, { cache: 'no-store' }), 2500)
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetchWithTimeout(event.request, 2500)
+      fetchWithTimeout(new Request(event.request, { cache: 'no-store' }), 2500)
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
