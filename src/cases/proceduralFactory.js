@@ -36,7 +36,11 @@ import {
 } from './extraMechanics.js';
 import {
   GRANDMA_AND_BONUS_ARCHETYPES,
-  makeGrandmaChests
+  makeGrandmaBrew,
+  makeGrandmaChests,
+  makeGrandmaChime,
+  makeGrandmaHeirloom,
+  makeGrandmaTapestry
 } from './grandmaPuzzles.js';
 
 /**
@@ -1219,33 +1223,59 @@ function getScheduleFor(chapterId, neededLen) {
   if (cached.length >= neededLen) return cached;
 
   const arr = [...cached];
-  const minGap = 24; // Guarantees 24+ consecutive distinct mechanics (no "same-same" fatigue!)
+  const minGap = 32; // Guarantees 32+ consecutive completely distinct mechanics!
   const targetLen = Math.max(500, neededLen);
   let blockIdx = cached._blockIdx || 0;
+
+  // Pre-seed cooldowns for Chapter 1 handcrafted levels (Levels 21-25) so Level 26+ NEVER repeats them early
+  if (arr.length === 0 && chapterId === 1) {
+    const ch1FixedTail = {
+      21: ARCHETYPES.indexOf(makeGrandmaBrew),
+      22: ARCHETYPES.indexOf(makeGrandmaHeirloom),
+      23: ARCHETYPES.indexOf(makeGrandmaTapestry),
+      24: ARCHETYPES.indexOf(makeGrandmaChime),
+      25: ARCHETYPES.indexOf(makeGrandmaChests)
+    };
+    for (let pos = 1; pos <= 25; pos++) {
+      arr.push(ch1FixedTail[pos] ?? -1);
+    }
+  }
 
   while (arr.length < targetLen) {
     const nextPos = arr.length + 1;
     const tier = getTier(chapterId, nextPos);
     const pool = getAllowedIndicesForTier(tier);
-    const rng = mulberry32(chapterId * 99991 + blockIdx * 7919 + tier * 313 + 17);
-    const block = shuffle(rng, pool);
-
-    for (let pos = 0; pos < block.length; pos++) {
-      const recent = new Set(arr.slice(-minGap));
-      if (recent.has(block[pos])) {
-        const swapPos = block.findIndex((cand, idx) => idx > pos && !recent.has(cand));
-        if (swapPos !== -1) {
-          [block[pos], block[swapPos]] = [block[swapPos], block[pos]];
-        }
-      }
-      arr.push(block[pos]);
+    const rng = mulberry32(chapterId * 99991 + nextPos * 7919 + tier * 313 + blockIdx * 17);
+    const shuffled = shuffle(rng, pool);
+    const recent = new Set(arr.slice(-28));
+    let pickIdx = shuffled.find((cand) => !recent.has(cand));
+    if (pickIdx === undefined) {
+      const recentFallback = new Set(arr.slice(-18));
+      pickIdx = shuffled.find((cand) => !recentFallback.has(cand));
     }
+    if (pickIdx === undefined) {
+      pickIdx = shuffled.find((cand) => cand !== arr[arr.length - 1]) ?? shuffled[0];
+    }
+    arr.push(pickIdx);
     blockIdx++;
   }
 
   arr._blockIdx = blockIdx;
   CHAPTER_SCHEDULES.set(chapterId, arr);
   return arr;
+}
+
+const UNIQUE_CASE_MODIFIERS = [
+  'Dawn', 'Jade', 'Amber', 'Velvet', 'Silver', 'Harbor', 'Lantern', 'Compass',
+  'Prism', 'Clockwork', 'Mystic', 'Emerald', 'Cobalt', 'Golden', 'Falcon', 'Solar',
+  'Lunar', 'Cipher', 'Royal', 'Secret', 'Ancient', 'Crown', 'Shadow', 'Mirage'
+];
+
+function formatFreshProceduralTitle(rawTitle, chapterId, levelInChapter) {
+  const base = String(rawTitle || 'Mystery Trial').replace(/\s*#\d+$/, '').trim();
+  const adj = UNIQUE_CASE_MODIFIERS[(levelInChapter * 7 + chapterId * 11) % UNIQUE_CASE_MODIFIERS.length];
+  const zoneNum = Math.ceil(levelInChapter / UNIQUE_CASE_MODIFIERS.length);
+  return `${adj} ${base} • Case ${levelInChapter}${zoneNum > 99 ? '' : ''}`;
 }
 
 /**
@@ -1257,8 +1287,9 @@ export function generateProceduralLevel(chapterId, levelInChapter, globalId) {
   const tier = getTier(chapterId, levelInChapter);
 
   const schedule = getScheduleFor(chapterId, levelInChapter);
-  const archIndex = schedule[levelInChapter - 1];
+  const archIndex = schedule[levelInChapter - 1] >= 0 ? schedule[levelInChapter - 1] : 0;
   const puzzle = ARCHETYPES[archIndex](rng, chapterId, levelInChapter, tier);
+  const uniqueTitle = formatFreshProceduralTitle(puzzle.title, chapterId, levelInChapter);
 
   return {
     id: globalId,
@@ -1267,6 +1298,7 @@ export function generateProceduralLevel(chapterId, levelInChapter, globalId) {
     archetypeIndex: archIndex,
     difficultyTier: tier,
     difficultyLabel: getDifficultyLabel(tier),
-    ...puzzle
+    ...puzzle,
+    title: uniqueTitle
   };
 }

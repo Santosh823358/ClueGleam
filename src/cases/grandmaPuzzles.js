@@ -545,6 +545,342 @@ export function makeAscendingChain(rng, chapterId, levelNum, tier = 1) {
   };
 }
 
+/** N1. Ancient Signal Telegraph (Tap the dot/dash sequence shown on the brass telegraph lamp!) */
+export function makeMorseRelay(rng, chapterId, levelNum, tier = 1) {
+  const letters = [
+    { ch: 'SOS', seq: ['•', '•', '•', '—', '—', '—'] },
+    { ch: 'KEY', seq: ['—', '•', '—', '•'] },
+    { ch: 'GOLD', seq: ['—', '—', '•', '—'] },
+    { ch: 'SUN', seq: ['•', '•', '—', '•'] }
+  ];
+  const chosen = letters[(levelNum + chapterId) % letters.length];
+  const seq = chosen.seq;
+
+  return {
+    tag: 'Telegraph Code',
+    title: `Signal Relay #${levelNum}`,
+    prompt: `Transmit the secret brass signal pattern strictly using DOT (•) and DASH (—)!`,
+    hint: `Tap buttons in this exact order: ${seq.join(' ')}!`,
+    winLine: `Signal "${chosen.ch}" decoded loud and clear!`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      let idx = 0;
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; background:linear-gradient(180deg, #0f172a 0%, #1e293b 100%); color:#f8fafc;">
+          <div style="text-align:center;">
+            <div style="font-size:0.74rem; color:#fde047; font-weight:900; letter-spacing:0.06em;">TELEGRAPH CODE: "${chosen.ch}"</div>
+            <div id="mr-pattern" style="display:flex; gap:8px; justify-content:center; margin-top:10px;">
+              ${seq
+                .map(
+                  (sym, i) => `<div class="mr-slot" data-i="${i}" style="width:42px; height:42px; border-radius:12px; border:2px solid #475569; background:rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:center; font-size:1.35rem; font-weight:900; color:#38bdf8;">${sym}</div>`
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <div style="display:flex; gap:14px;">
+            <button id="mr-dot" class="btn btn-blue" style="width:136px; height:76px; font-size:1.3rem;">• DOT</button>
+            <button id="mr-dash" class="btn btn-gold" style="width:136px; height:76px; font-size:1.3rem;">— DASH</button>
+          </div>
+
+          <div style="font-size:0.76rem; color:#94a3b8; font-weight:800;">Matched <span id="mr-prog">0</span> / ${seq.length}</div>
+        </div>
+      `;
+
+      const prog = stage.querySelector('#mr-prog');
+      const handleTap = (sym) => {
+        if (seq[idx] === sym) {
+          const slot = stage.querySelector(`.mr-slot[data-i="${idx}"]`);
+          if (slot) {
+            slot.style.background = '#22c55e';
+            slot.style.color = '#052e16';
+          }
+          idx++;
+          prog.textContent = String(idx);
+          sound.playPop();
+          if (idx >= seq.length) win();
+        } else {
+          sound.playBuzz();
+          toast(`📡 Next pulse is ${seq[idx] === '•' ? 'DOT (•)' : 'DASH (—)'}!`);
+        }
+      };
+
+      stage.querySelector('#mr-dot').onclick = () => handleTap('•');
+      stage.querySelector('#mr-dash').onclick = () => handleTap('—');
+    }
+  };
+}
+
+/** N2. Ancient Mirror Mosaic (Reconstruct left-to-right vertical symmetry on the right grid) */
+export function makeSymmetryPaint(rng, chapterId, levelNum, tier = 1) {
+  const rows = 3;
+  const halfCols = 2;
+  const pattern = [];
+  let filled = 0;
+  for (let r = 0; r < rows; r++) {
+    const row = [];
+    for (let c = 0; c < halfCols; c++) {
+      const bit = rng() > 0.45 ? 1 : 0;
+      row.push(bit);
+      if (bit) filled++;
+    }
+    pattern.push(row);
+  }
+  if (filled < 2) {
+    pattern[0][1] = 1;
+    pattern[1][0] = 1;
+  }
+
+  return {
+    tag: 'Mirror Mosaic',
+    title: `Mirror Glyph #${levelNum}`,
+    prompt: `Tap tiles on the RIGHT grid to mirror the LEFT golden mosaic symmetrically!`,
+    hint: `Flip each row horizontally (left-to-right mirror image of the left side)!`,
+    winLine: `Perfect reflection! Ancient symmetry seal opened.`,
+    mount(ctx) {
+      const { stage, sound, win } = ctx;
+      const rightState = Array.from({ length: rows }, () => Array(halfCols).fill(0));
+
+      const isMirrored = () => {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < halfCols; c++) {
+            const mirrorC = halfCols - 1 - c;
+            if (rightState[r][c] !== pattern[r][mirrorC]) return false;
+          }
+        }
+        return true;
+      };
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;">
+          <div style="display:flex; align-items:center; gap:14px;">
+            <div style="display:grid; grid-template-columns:repeat(2, 54px); gap:6px;">
+              ${pattern
+                .flatMap((row) =>
+                  row.map(
+                    (v) => `<div style="height:54px; border-radius:12px; border:3px solid #1e293b; background:${
+                      v ? '#facc15' : '#e2e8f0'
+                    }; display:flex; align-items:center; justify-content:center; font-size:1.3rem;">${v ? '✦' : ''}</div>`
+                  )
+                )
+                .join('')}
+            </div>
+            <div style="width:4px; height:176px; border-radius:99px; background:#0284c7;"></div>
+            <div id="sym-right" style="display:grid; grid-template-columns:repeat(2, 54px); gap:6px;">
+              ${rightState
+                .flatMap((row, r) =>
+                  row.map(
+                    (_v, c) => `<button class="btn sym-cell" data-r="${r}" data-c="${c}" style="height:54px; padding:0; font-size:1.3rem; background:#ffffff;"></button>`
+                  )
+                )
+                .join('')}
+            </div>
+          </div>
+          <div style="font-size:0.78rem; font-weight:800; color:#475569;">Blue line = Mirror Axis • Tap right tiles to match</div>
+        </div>
+      `;
+
+      stage.querySelectorAll('.sym-cell').forEach((btn) => {
+        btn.onclick = () => {
+          const r = Number(btn.dataset.r);
+          const c = Number(btn.dataset.c);
+          rightState[r][c] = rightState[r][c] ? 0 : 1;
+          btn.style.background = rightState[r][c] ? '#facc15' : '#ffffff';
+          btn.textContent = rightState[r][c] ? '✦' : '';
+          sound.playTap();
+          if (isMirrored()) win();
+        };
+      });
+    }
+  };
+}
+
+/** N3. Weight Ranking Deduction (Tap Lightest -> Medium -> Heaviest from 2 clue cards) */
+export function makeScaleRank(rng, chapterId, levelNum, tier = 1) {
+  const relics = shuffle(rng, [
+    { id: 'crown', icon: '👑', label: 'Crown' },
+    { id: 'urn', icon: '🏺', label: 'Urn' },
+    { id: 'gem', icon: '💎', label: 'Crystal' },
+    { id: 'key', icon: '🗝️', label: 'Relic Key' }
+  ]).slice(0, 3);
+  const light = relics[0];
+  const mid = relics[1];
+  const heavy = relics[2];
+  const display = shuffle(rng, [light, mid, heavy]);
+
+  return {
+    tag: 'Weight Order',
+    title: `Relic Balance #${levelNum}`,
+    prompt: `Tap relics from LIGHTEST → HEAVIEST! Clues: ${mid.icon} is heavier than ${light.icon}, and ${heavy.icon} is heavier than ${mid.icon}.`,
+    hint: `Correct order from Lightest to Heaviest: ${light.label} → ${mid.label} → ${heavy.label}!`,
+    winLine: `Master deduction! Ranked ${light.label} < ${mid.label} < ${heavy.label}.`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      const expected = [light.id, mid.id, heavy.id];
+      let step = 0;
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;">
+          <div style="width:100%; max-width:450px; background:#fef9c3; border:3px solid #1e293b; border-radius:16px; padding:10px 14px; font-weight:800; font-size:0.84rem; color:#1e293b; text-align:center;">
+            ⚖️ ${mid.icon} <b>${mid.label}</b> &gt; ${light.icon} <b>${light.label}</b> &nbsp;|&nbsp; ${heavy.icon} <b>${heavy.label}</b> &gt; ${mid.icon} <b>${mid.label}</b>
+          </div>
+          <div class="badge">PICK #${'<span id="sr-step">1 (LIGHTEST)</span>'}</div>
+          <div style="display:flex; gap:12px; justify-content:center;">
+            ${display
+              .map(
+                (item) => `<button class="btn sr-item" data-id="${item.id}" style="width:120px; height:118px; flex-direction:column; font-size:2.3rem;">
+                  <span>${item.icon}</span>
+                  <span style="font-size:0.8rem;">${item.label}</span>
+                </button>`
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+
+      const stepLbl = stage.querySelector('#sr-step');
+      const labels = ['1 (LIGHTEST)', '2 (MEDIUM)', '3 (HEAVIEST)'];
+      stage.querySelectorAll('.sr-item').forEach((b) => {
+        b.onclick = () => {
+          if (b.dataset.id === expected[step]) {
+            b.disabled = true;
+            b.style.background = '#bbf7d0';
+            step++;
+            sound.playPop();
+            if (step >= 3) win();
+            else stepLbl.textContent = labels[step];
+          } else {
+            sound.playBuzz();
+            toast(`⚖️ Check which item is lighter!`);
+          }
+        };
+      });
+    }
+  };
+}
+
+/** N4. Clockwork Time Shift (Interactive rotating analog clock dial!) */
+export function makeClockShift(rng, chapterId, levelNum, tier = 1) {
+  const baseHr = randInt(rng, 1, 9);
+  const delta = randInt(rng, 2, 4);
+  const targetHr = ((baseHr + delta - 1) % 12) + 1;
+  const targetMin = pick(rng, [0, 30]);
+  const startHr = ((baseHr - 1) % 12) + 1;
+
+  return {
+    tag: 'Clockwork Dial',
+    title: `Time Shift #${levelNum}`,
+    prompt: `Clock starts at ${startHr}:00. Move hands FORWARD by ${delta} hours${targetMin ? ' & 30 minutes' : ''}!`,
+    hint: `Set the clock dial to ${targetHr}:${targetMin ? '30' : '00'} and tap SET!`,
+    winLine: `Tick-tock right on time (${targetHr}:${targetMin ? '30' : '00'})!`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      let curHr = startHr;
+      let curMin = 0;
+
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:14px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;">
+          <div id="cs-clock-wrap"></div>
+          <div id="cs-readout" style="font-size:1.3rem; font-weight:900; color:#0f172a; background:#fef08a; border:2.5px solid #1e293b; border-radius:999px; padding:4px 18px;">${curHr}:00</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button id="cs-hr" class="btn btn-blue btn-sm">+1 Hour</button>
+            <button id="cs-min" class="btn btn-gold btn-sm">+30 Min</button>
+            <button id="cs-set" class="btn btn-primary btn-sm">✓ Lock Time</button>
+          </div>
+        </div>
+      `;
+
+      const wrap = stage.querySelector('#cs-clock-wrap');
+      const readout = stage.querySelector('#cs-readout');
+      const draw = () => {
+        const hDeg = (curHr % 12) * 30 + curMin * 0.5;
+        const mDeg = curMin * 6;
+        wrap.innerHTML = `
+          <svg viewBox="0 0 160 160" width="150" height="150">
+            <circle cx="80" cy="80" r="70" fill="#ffffff" stroke="#1e293b" stroke-width="5"/>
+            <text x="80" y="27" text-anchor="middle" font-size="14" font-weight="900" fill="#1e293b">12</text>
+            <text x="136" y="85" text-anchor="middle" font-size="14" font-weight="900" fill="#1e293b">3</text>
+            <text x="80" y="143" text-anchor="middle" font-size="14" font-weight="900" fill="#1e293b">6</text>
+            <text x="24" y="85" text-anchor="middle" font-size="14" font-weight="900" fill="#1e293b">9</text>
+            <line x1="80" y1="80" x2="80" y2="38" stroke="#1e293b" stroke-width="6" stroke-linecap="round" transform="rotate(${hDeg} 80 80)"/>
+            <line x1="80" y1="80" x2="80" y2="24" stroke="#0284c7" stroke-width="4" stroke-linecap="round" transform="rotate(${mDeg} 80 80)"/>
+            <circle cx="80" cy="80" r="6" fill="#f59e0b" stroke="#1e293b" stroke-width="2.5"/>
+          </svg>
+        `;
+        readout.textContent = `${curHr}:${curMin ? '30' : '00'}`;
+      };
+      draw();
+
+      stage.querySelector('#cs-hr').onclick = () => {
+        curHr = (curHr % 12) + 1;
+        sound.playTap();
+        draw();
+      };
+      stage.querySelector('#cs-min').onclick = () => {
+        curMin = curMin === 0 ? 30 : 0;
+        sound.playTap();
+        draw();
+      };
+      stage.querySelector('#cs-set').onclick = () => {
+        if (curHr === targetHr && curMin === targetMin) win();
+        else {
+          sound.playBuzz();
+          toast(`⏰ Add ${delta} hours${targetMin ? ' and 30 min' : ''} from ${startHr}:00!`);
+        }
+      };
+    }
+  };
+}
+
+/** N5. Cipher Shift Decoder (Rotate Caesar letter shift to decode the secret clue word) */
+export function makeWordCipherRing(rng, chapterId, levelNum, tier = 1) {
+  const words = ['CLUE', 'GOLD', 'STAR', 'KEY', 'MIND', 'HERO'];
+  const answer = words[(levelNum + chapterId) % words.length];
+  const shift = randInt(rng, 1, 3);
+  const encode = (w, s) =>
+    w
+      .split('')
+      .map((ch) => String.fromCharCode(((ch.charCodeAt(0) - 65 + s) % 26) + 65))
+      .join('');
+  const scrambled = encode(answer, shift);
+  const decoys = shuffle(rng, words.filter((w) => w !== answer)).slice(0, 3);
+  const choices = shuffle(rng, [answer, ...decoys]);
+
+  return {
+    tag: 'Cipher Decoder',
+    title: `Shift Cipher #${levelNum}`,
+    prompt: `Each letter in "${scrambled}" was shifted FORWARD by +${shift}. Decode the REAL word!`,
+    hint: `Move each letter backward ${shift} step(s) in the alphabet → "${answer}"!`,
+    winLine: `Cipher cracked! "${scrambled}" minus ${shift} spells "${answer}".`,
+    mount(ctx) {
+      const { stage, sound, toast, win } = ctx;
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0; padding:18px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;">
+          <div style="background:#0f172a; color:#38bdf8; border:3px solid #1e293b; border-radius:18px; padding:14px 28px; text-align:center;">
+            <div style="font-size:0.72rem; color:#fde047; font-weight:900;">ENCRYPTED CODE (SHIFT -${shift})</div>
+            <div style="font-size:2.2rem; font-weight:900; letter-spacing:8px; margin-top:4px;">${scrambled}</div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2, 165px); gap:12px;">
+            ${choices
+              .map((w) => `<button class="btn btn-gold wc-opt" data-w="${w}" style="height:60px; font-size:1.15rem;">${w}</button>`)
+              .join('')}
+          </div>
+        </div>
+      `;
+      stage.querySelectorAll('.wc-opt').forEach((b) => {
+        b.onclick = () => {
+          if (b.dataset.w === answer) win();
+          else {
+            sound.playBuzz();
+            toast(`🔤 Shift every letter of ${scrambled} back by ${shift}!`);
+          }
+        };
+      });
+    }
+  };
+}
+
 export const GRANDMA_AND_BONUS_ARCHETYPES = [
   makeGrandmaBrew,
   makeGrandmaChests,
@@ -553,5 +889,10 @@ export const GRANDMA_AND_BONUS_ARCHETYPES = [
   makeGrandmaHeirloom,
   makeVisualAlgebra,
   makeShadowMatch,
-  makeAscendingChain
+  makeAscendingChain,
+  makeMorseRelay,
+  makeSymmetryPaint,
+  makeScaleRank,
+  makeClockShift,
+  makeWordCipherRing
 ];

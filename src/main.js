@@ -11,9 +11,13 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
-import { signInWithGoogleLive } from './services/cloudSync.js';
+import {
+  getEffectiveGoogleClientId,
+  setLocalGoogleClientId,
+  signInWithGoogleLive
+} from './services/cloudSync.js';
 import {
   DUEL_MISTAKE_PENALTY_MS,
   DUEL_SKIP_PENALTY_MS,
@@ -513,27 +517,41 @@ const CHAPTER_BIOMES = {
   4: { icon: '👑', name: 'Grandmaster Citadel', sub: '🟣 Royal Detective Trials • Summit 2000', cls: 'saga-world-4' }
 };
 
-function buildSagaWorldBoardHtml({ ch, safePage, totalPages, startNum, endNum, currentOpenLvl, dailyDone, isHomeView = false, rankLabel = '' }) {
-  const biome = CHAPTER_BIOMES[ch.id] || CHAPTER_BIOMES[1];
-  const pageCount = Math.max(1, endNum - startNum + 1);
-  const sagaCanvasHeight = Math.max(660, pageCount * 70 + 90);
+const SAGA_SEG_LEVELS = 25;
+const SAGA_SEG_HEIGHT = 1750; // 70px per level across all 20 continuous segments (35,000px total)
 
-  // Top-to-bottom winding S-curve path (Level 01 at top -> descends gracefully to Level 20)
-  const sagaNodes = [];
-  for (let i = 0; i < pageCount; i++) {
+function getSagaNodeX(num) {
+  return Number((50 + Math.sin((num - 1) * 0.85 - 0.5) * 28).toFixed(2));
+}
+
+function getSagaNodeLocalYPct(idxInSeg, countInSeg) {
+  return Number(((idxInSeg + 0.5) * (100 / countInSeg)).toFixed(2));
+}
+
+function buildSagaSegmentHtml({ ch, segIdx, totalLevels, currentOpenLvl }) {
+  const startNum = segIdx * SAGA_SEG_LEVELS + 1;
+  const endNum = Math.min(totalLevels, startNum + SAGA_SEG_LEVELS - 1);
+  const segCount = Math.max(1, endNum - startNum + 1);
+  const nodes = [];
+  for (let i = 0; i < segCount; i++) {
     const num = startNum + i;
-    const progressT = pageCount === 1 ? 0.5 : i / (pageCount - 1);
-    const yPct = 8 + progressT * 83;
-    const wave = Math.sin(i * 0.88 - 0.5);
-    const xPct = Number((50 + wave * 28).toFixed(2));
-    sagaNodes.push({ num, i, xPct, yPct: Number(yPct.toFixed(2)) });
+    nodes.push({
+      num,
+      xPct: getSagaNodeX(num),
+      yPct: getSagaNodeLocalYPct(i, segCount)
+    });
   }
 
-  const svgPoints = sagaNodes.map((n) => ({ x: n.xPct, y: n.yPct * 10 }));
-  const solvedLastIdx = sagaNodes.reduce(
-    (best, n, idx) => (isLevelUnlocked(progress, ch.id, n.num) ? idx : best),
-    -1
-  );
+  // Seamless bridge points at top & bottom boundaries so road flows uninterrupted across 1..500
+  const svgPts = [];
+  if (segIdx > 0) {
+    svgPts.push({ x: getSagaNodeX(startNum - 1), y: -((0.5 * 100) / SAGA_SEG_LEVELS) * 10 });
+  }
+  nodes.forEach((n) => svgPts.push({ x: n.xPct, y: n.yPct * 10 }));
+  if (endNum < totalLevels) {
+    svgPts.push({ x: getSagaNodeX(endNum + 1), y: 1000 + ((0.5 * 100) / SAGA_SEG_LEVELS) * 10 });
+  }
+
   const buildSmoothPath = (pts) => {
     if (!pts.length) return '';
     let d = `M ${pts[0].x} ${pts[0].y}`;
@@ -545,13 +563,101 @@ function buildSagaWorldBoardHtml({ ch, safePage, totalPages, startNum, endNum, c
     }
     return d;
   };
-  const pathD = buildSmoothPath(svgPoints);
-  const solvedPathD = solvedLastIdx >= 1 ? buildSmoothPath(svgPoints.slice(0, solvedLastIdx + 1)) : '';
+  const pathD = buildSmoothPath(svgPts);
+  const lastUnlockedIdx = svgPts.reduce((best, _, idx) => {
+    const approxNum = segIdx > 0 ? startNum - 1 + idx : startNum + idx;
+    return approxNum <= totalLevels && isLevelUnlocked(progress, ch.id, approxNum) ? idx : best;
+  }, -1);
+  const solvedPathD = lastUnlockedIdx >= 1 ? buildSmoothPath(svgPts.slice(0, lastUnlockedIdx + 1)) : '';
   const nodeColorClasses = ['saga-gem-emerald', 'saga-gem-sapphire', 'saga-gem-amber', 'saga-gem-berry'];
+
+  return `
+    ${svgSagaSkyDecor(ch.id)}
+    <div class="saga-scenery-prop saga-prop-left-top">${svgSagaLandmark(ch.id, segIdx % 3 === 0 ? 'top' : 'mid')}</div>
+    <div class="saga-scenery-prop saga-prop-right-mid">${svgSagaLandmark(ch.id, segIdx % 2 === 0 ? 'mid' : 'bot')}</div>
+    <div class="saga-scenery-prop saga-prop-left-bot">${svgSagaLandmark(ch.id, 'bot')}</div>
+
+    <div class="saga-zone-milestone" style="${
+      nodes[0].xPct > 50 ? 'left:10px; right:auto;' : 'right:10px; left:auto;'
+    }">Zone ${segIdx + 1} • Levels ${startNum}–${endNum}</div>
+
+    <svg class="saga-road-svg" viewBox="0 0 100 1000" preserveAspectRatio="none" style="overflow:visible;" aria-hidden="true">
+      <path d="${pathD}" class="saga-road-outline" />
+      <path d="${pathD}" class="saga-road-base" />
+      <path d="${pathD}" class="saga-road-stitches" />
+      ${solvedPathD ? `<path d="${solvedPathD}" class="saga-road-active" />` : ''}
+    </svg>
+
+    ${nodes
+      .map((node) => {
+        const num = node.num;
+        const labelNum = String(num).padStart(2, '0');
+        const key = getLevelKey(ch.id, num);
+        const val = progress.completed[key];
+        const done = Boolean(val);
+        const starCount = typeof val === 'number' ? val : done ? 3 : 0;
+        const isBoss = num % 50 === 0;
+        const isChest = !isBoss && num % 10 === 0;
+        const lvlMeta = getLevel(ch.id, num);
+        const isGrandma = Boolean(lvlMeta?.isGrandma);
+        const open = isLevelUnlocked(progress, ch.id, num);
+        const isCurrent = open && !done && num === currentOpenLvl;
+        const gemCls = isBoss
+          ? 'saga-gem-boss'
+          : isGrandma
+            ? 'saga-gem-grandma'
+            : nodeColorClasses[(num - 1) % nodeColorClasses.length];
+        const avatarPinHtml = isCurrent
+          ? `<div class="saga-avatar-pin" title="You are here">
+               <div class="saga-avatar-pin-ring">${renderAvatarHtml(progress.playerAvatar, 30)}</div>
+             </div>`
+          : '';
+        const badgeHtml = isBoss
+          ? `<span class="saga-node-crest boss" title="Boss Stage (+35 Coins)">${svgBossCrown(16)}</span>`
+          : isGrandma
+            ? `<span class="saga-node-crest grandma" title="Ancient Grandma Puzzle">👵</span>`
+            : isChest
+              ? `<span class="saga-node-crest chest" title="Milestone Bonus (+25 Coins)">🎁</span>`
+              : '';
+        const starsHtml = done
+          ? `<div class="saga-stars" aria-label="${starCount} stars">${[1, 2, 3]
+              .map((s) => `<span class="saga-star ${s <= starCount ? 'on' : 'dim'}">★</span>`)
+              .join('')}</div>`
+          : isCurrent
+            ? `<div class="saga-play-flag">▶ PLAY</div>`
+            : !open
+              ? `<div class="saga-lock-tag">🔒</div>`
+              : `<div class="saga-stars"><span class="saga-star dim">★</span><span class="saga-star dim">★</span><span class="saga-star dim">★</span></div>`;
+        return `
+          <div class="saga-node-wrap ${isCurrent ? 'is-current' : ''}" ${
+            isCurrent ? 'id="saga-current-node"' : ''
+          } style="left:${node.xPct}%; top:${node.yPct}%;">
+            ${avatarPinHtml}
+            <button
+              class="saga-node ${gemCls} ${done ? 'done' : ''} ${!open ? 'locked' : ''} ${
+                isBoss ? 'boss-tile' : ''
+              } ${isGrandma ? 'grandma-tile' : ''} ${isCurrent ? 'current-tile-pulse' : ''}"
+              data-n="${num}"
+              title="Level ${labelNum}${isGrandma ? ' • Ancient Grandma' : ''}${isBoss ? ' • Boss (+35 Coins)' : isChest ? ' • Milestone Chest (+25 Coins)' : ''}"
+            >
+              ${badgeHtml}
+              <span class="saga-node-num">${labelNum}</span>
+            </button>
+            ${starsHtml}
+          </div>
+        `;
+      })
+      .join('')}
+  `;
+}
+
+function buildSagaWorldBoardHtml({ ch, currentOpenLvl, dailyDone, isHomeView = false, rankLabel = '' }) {
+  const biome = CHAPTER_BIOMES[ch.id] || CHAPTER_BIOMES[1];
+  const segCount = Math.ceil(ch.totalLevels / SAGA_SEG_LEVELS);
   const chSolvedCount = getChapterSolvedCount(ch.id);
 
   return `
-    <div class="saga-world-board ${biome.cls} ${isHomeView ? 'home-saga-board' : ''}">
+    <div class="saga-world-board ${biome.cls} ${isHomeView ? 'home-saga-board' : 'chapter-saga-board'}">
       <div class="saga-world-header">
         ${
           isHomeView
@@ -562,125 +668,117 @@ function buildSagaWorldBoardHtml({ ch, safePage, totalPages, startNum, endNum, c
                      <h1 class="home-brand-title home-brand-compact">ClueGleam</h1>
                      <span class="home-tagline home-tagline-compact">${escapeHtml(rankLabel || 'Sleuth')} • Ch${ch.id} (${chSolvedCount}/500)</span>
                    </div>
-                   <div class="saga-sub-zone-text">${biome.icon} ${biome.name} • ${startNum}–${endNum}</div>
+                   <div class="saga-sub-zone-text" id="saga-live-range">${biome.icon} ${biome.name} • 1–500 Continuous</div>
                  </div>
                </div>
-               <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
-                 <button id="home-zone-prev" class="saga-zone-step" ${safePage <= 0 ? 'disabled' : ''} title="Previous 20 Levels">◀</button>
-                 <button id="home-zone-next" class="saga-zone-step" ${safePage >= totalPages - 1 ? 'disabled' : ''} title="Next 20 Levels">▶</button>
-                 <button id="home-jump-active" class="btn btn-gold btn-sm home-target-pill" title="Jump to current level">🎯 #${currentOpenLvl}</button>
+               <button id="home-jump-active" class="btn btn-gold btn-sm home-target-pill" title="Jump to current level">🎯 #${currentOpenLvl}</button>`
+            : `<div class="saga-zone-ribbon" id="saga-live-range">${biome.icon} ${biome.name} • Levels 1–500</div>
+               <div style="display:flex; align-items:center; gap:6px;">
+                 <button id="browser-jump-current" class="btn btn-gold btn-sm" style="padding:4px 9px;">🎯 #${currentOpenLvl}</button>
+                 <button id="browser-go-daily" class="saga-daily-float" title="Play Daily IQ Challenge">
+                   <span>📅 Daily</span>
+                   <span class="saga-daily-tag">${dailyDone ? '✓' : '+25 IQ'}</span>
+                 </button>
                </div>`
-            : `<div class="saga-zone-ribbon">${biome.icon} ${biome.name} • ${startNum}–${endNum}</div>
-               <button id="browser-go-daily" class="saga-daily-float" title="Play Daily IQ Challenge">
-                 <span>📅 Daily</span>
-                 <span class="saga-daily-tag">${dailyDone ? '✓' : '+25 IQ'}</span>
-               </button>`
         }
       </div>
 
-      <div class="saga-world-scroll" id="${isHomeView ? 'home-saga-scroll' : 'chapter-saga-scroll'}">
-        <div class="saga-trail-canvas" style="height:${sagaCanvasHeight}px;">
-          ${svgSagaSkyDecor(ch.id)}
-          <div class="saga-scenery-prop saga-prop-left-top">${svgSagaLandmark(ch.id, 'top')}</div>
-          <div class="saga-scenery-prop saga-prop-right-mid">${svgSagaLandmark(ch.id, 'mid')}</div>
-          <div class="saga-scenery-prop saga-prop-left-bot">${svgSagaLandmark(ch.id, 'bot')}</div>
-
-          <svg class="saga-road-svg" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true">
-            <path d="${pathD}" class="saga-road-outline" />
-            <path d="${pathD}" class="saga-road-base" />
-            <path d="${pathD}" class="saga-road-stitches" />
-            ${solvedPathD ? `<path d="${solvedPathD}" class="saga-road-active" />` : ''}
-          </svg>
-
-          ${sagaNodes
-            .map((node) => {
-              const num = node.num;
-              const labelNum = String(num).padStart(2, '0');
-              const key = getLevelKey(ch.id, num);
-              const val = progress.completed[key];
-              const done = Boolean(val);
-              const starCount = typeof val === 'number' ? val : done ? 3 : 0;
-              const isBoss = num % 50 === 0;
-              const isChest = !isBoss && num % 10 === 0;
-              const lvlMeta = getLevel(ch.id, num);
-              const isGrandma = Boolean(lvlMeta?.isGrandma);
-              const open = isLevelUnlocked(progress, ch.id, num);
-              const isCurrent = open && !done && num === currentOpenLvl;
-              const gemCls = isBoss
-                ? 'saga-gem-boss'
-                : isGrandma
-                  ? 'saga-gem-grandma'
-                  : nodeColorClasses[(num - 1) % nodeColorClasses.length];
-              const avatarPinHtml = isCurrent
-                ? `<div class="saga-avatar-pin" title="You are here">
-                     <div class="saga-avatar-pin-ring">${renderAvatarHtml(progress.playerAvatar, 30)}</div>
-                   </div>`
-                : '';
-              const badgeHtml = isBoss
-                ? `<span class="saga-node-crest boss" title="Boss Stage (+35 Coins)">${svgBossCrown(16)}</span>`
-                : isGrandma
-                  ? `<span class="saga-node-crest grandma" title="Ancient Grandma Puzzle">👵</span>`
-                  : isChest
-                    ? `<span class="saga-node-crest chest" title="Milestone Bonus (+25 Coins)">🎁</span>`
-                    : '';
-              const starsHtml = done
-                ? `<div class="saga-stars" aria-label="${starCount} stars">${[1, 2, 3]
-                    .map((s) => `<span class="saga-star ${s <= starCount ? 'on' : 'dim'}">★</span>`)
-                    .join('')}</div>`
-                : isCurrent
-                  ? `<div class="saga-play-flag">▶ PLAY</div>`
-                  : !open
-                    ? `<div class="saga-lock-tag">🔒</div>`
-                    : `<div class="saga-stars"><span class="saga-star dim">★</span><span class="saga-star dim">★</span><span class="saga-star dim">★</span></div>`;
-              return `
-                <div class="saga-node-wrap ${isCurrent ? 'is-current' : ''}" ${
-                  isCurrent ? 'id="saga-current-node"' : ''
-                } style="left:${node.xPct}%; top:${node.yPct}%;">
-                  ${avatarPinHtml}
-                  <button
-                    class="saga-node ${gemCls} ${done ? 'done' : ''} ${!open ? 'locked' : ''} ${
-                      isBoss ? 'boss-tile' : ''
-                    } ${isGrandma ? 'grandma-tile' : ''} ${isCurrent ? 'current-tile-pulse' : ''}"
-                    data-n="${num}"
-                    title="Level ${labelNum}${isGrandma ? ' • Ancient Grandma' : ''}${isBoss ? ' • Boss (+35 Coins)' : isChest ? ' • Milestone Chest (+25 Coins)' : ''}"
-                  >
-                    ${badgeHtml}
-                    <span class="saga-node-num">${labelNum}</span>
-                  </button>
-                  ${starsHtml}
-                </div>
-              `;
-            })
-            .join('')}
+      <div class="saga-world-scroll" id="active-saga-scroll">
+        <div class="saga-continuous-stack">
+          ${Array.from({ length: segCount }, (_, s) => {
+            const startN = s * SAGA_SEG_LEVELS + 1;
+            const endN = Math.min(ch.totalLevels, startN + SAGA_SEG_LEVELS - 1);
+            const h = Math.round(((endN - startN + 1) / SAGA_SEG_LEVELS) * SAGA_SEG_HEIGHT);
+            return `<div class="saga-segment" data-seg="${s}" style="height:${h}px;"></div>`;
+          }).join('')}
         </div>
       </div>
     </div>
   `;
 }
 
-function bindSagaNodeClicksAndScroll(chapterId) {
-  appEl.querySelectorAll('.saga-node').forEach((tile) => {
-    tile.onclick = () => {
-      const num = Number(tile.dataset.n);
-      if (!isLevelUnlocked(progress, chapterId, num)) {
-        soundEngine.playBuzz();
-        state.modal = { type: 'locked', chapterId, levelNum: num };
-        renderModal();
-        return;
-      }
-      soundEngine.playTap();
-      startCampaignLevel(chapterId, num);
-    };
-  });
+function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
+  const scroller = document.getElementById('active-saga-scroll');
+  if (!scroller) return;
 
-  const curSagaEl = document.getElementById('saga-current-node');
-  if (curSagaEl && typeof curSagaEl.scrollIntoView === 'function') {
-    requestAnimationFrame(() => {
-      try {
-        curSagaEl.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
-      } catch {}
-    });
-  }
+  const segEls = [...scroller.querySelectorAll('.saga-segment')];
+  const renderedSet = new Set();
+  const liveRangeEl = document.getElementById('saga-live-range');
+  const biome = CHAPTER_BIOMES[ch.id] || CHAPTER_BIOMES[1];
+
+  const handleNodeClick = (e) => {
+    const btn = e.target.closest('.saga-node');
+    if (!btn) return;
+    const num = Number(btn.dataset.n);
+    if (!isLevelUnlocked(progress, ch.id, num)) {
+      soundEngine.playBuzz();
+      state.modal = { type: 'locked', chapterId: ch.id, levelNum: num };
+      renderModal();
+      return;
+    }
+    soundEngine.playTap();
+    startCampaignLevel(ch.id, num);
+  };
+  scroller.addEventListener('click', handleNodeClick);
+
+  const hydrateAroundViewport = () => {
+    const st = scroller.scrollTop;
+    const vh = scroller.clientHeight || 600;
+    const centerSeg = Math.max(0, Math.min(segEls.length - 1, Math.floor((st + vh * 0.45) / SAGA_SEG_HEIGHT)));
+    const minSeg = Math.max(0, centerSeg - 1);
+    const maxSeg = Math.min(segEls.length - 1, centerSeg + 1);
+
+    for (let s = 0; s < segEls.length; s++) {
+      const segEl = segEls[s];
+      if (s >= minSeg && s <= maxSeg) {
+        if (!renderedSet.has(s)) {
+          segEl.innerHTML = buildSagaSegmentHtml({
+            ch,
+            segIdx: s,
+            totalLevels: ch.totalLevels,
+            currentOpenLvl
+          });
+          renderedSet.add(s);
+        }
+      } else if (renderedSet.has(s)) {
+        segEl.innerHTML = '';
+        renderedSet.delete(s);
+      }
+    }
+
+    if (liveRangeEl) {
+      const sNum = centerSeg * SAGA_SEG_LEVELS + 1;
+      const eNum = Math.min(ch.totalLevels, sNum + SAGA_SEG_LEVELS - 1);
+      liveRangeEl.textContent = isHomeView
+        ? `${biome.icon} ${biome.name} • #${sNum}–${eNum} of 500`
+        : `${biome.icon} ${biome.name} • Levels ${sNum}–${eNum} (1–500)`;
+    }
+  };
+
+  let rafPending = false;
+  scroller.addEventListener(
+    'scroll',
+    () => {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        hydrateAroundViewport();
+      });
+    },
+    { passive: true }
+  );
+
+  const scrollToLevel = (lvlNum, smooth = false) => {
+    const perPx = SAGA_SEG_HEIGHT / SAGA_SEG_LEVELS;
+    const vh = scroller.clientHeight || 480;
+    const targetY = Math.max(0, Math.round((lvlNum - 0.5) * perPx - vh * 0.46));
+    scroller.scrollTo({ top: targetY, behavior: smooth ? 'smooth' : 'auto' });
+    hydrateAroundViewport();
+  };
+
+  scrollToLevel(currentOpenLvl, false);
+  return { scrollToLevel };
 }
 
 function renderHome() {
@@ -695,17 +793,7 @@ function renderHome() {
   const playTarget = getCurrentPlayTarget(progress);
   const rankInfo = getRankProgressInfo(progress.iq);
   const ch = CHAPTERS.find((c) => c.id === playTarget.chapterId) || CHAPTERS[0];
-  const perPage = 20;
-  const totalPages = Math.ceil(ch.totalLevels / perPage);
   const currentOpenLvl = Math.max(1, progress.chapterUnlocked[ch.id] || playTarget.levelInChapter || 1);
-  if (!state.homeSagaManual || state.homeSagaCh !== ch.id || typeof state.homeSagaPage !== 'number') {
-    state.homeSagaCh = ch.id;
-    state.homeSagaPage = Math.floor((currentOpenLvl - 1) / perPage);
-  }
-  const safePage = Math.max(0, Math.min(totalPages - 1, state.homeSagaPage || 0));
-  state.homeSagaPage = safePage;
-  const startNum = safePage * perPage + 1;
-  const endNum = Math.min(ch.totalLevels, startNum + perPage - 1);
   const googleLinked = Boolean(progress.googleAccount?.linked);
 
   appEl.innerHTML = `
@@ -732,8 +820,8 @@ function renderHome() {
           <button
             id="btn-home-google"
             class="home-google-chip ${googleLinked ? 'linked' : ''}"
-            title="${googleLinked ? `Cloud Save Active (${escapeHtml(progress.googleAccount.email || 'Linked')})` : 'Cloud Save & Backup (Google / Drive)'}"
-            aria-label="Cloud Save & Backup"
+            title="${googleLinked ? `Google Connected (${escapeHtml(progress.googleAccount.email || 'Synced')})` : 'Continue with Google (Cloud Sync)'}"
+            aria-label="Continue with Google"
           >
             ${
               googleLinked
@@ -746,7 +834,7 @@ function renderHome() {
                   </svg>`
             }
           </button>
-          <button id="btn-menu-dots" class="menu-trigger-btn" title="Quick Options (⋮)" aria-label="More Options">
+          <button id="btn-menu-dots" class="menu-trigger-btn" title="Quick Options, Daily IQ, Duel & Infinity (⋮)" aria-label="More Options">
             <span class="menu-dots-ico">⋮</span>
           </button>
         </div>
@@ -754,10 +842,6 @@ function renderHome() {
 
       ${buildSagaWorldBoardHtml({
         ch,
-        safePage,
-        totalPages,
-        startNum,
-        endNum,
         currentOpenLvl,
         dailyDone,
         isHomeView: true,
@@ -769,30 +853,13 @@ function renderHome() {
           <span class="play-cta-main">▶ PLAY</span>
           <span class="play-cta-level">Ch${playTarget.chapterId} • No.${playTarget.levelInChapter}</span>
         </button>
-        <div class="home-sub-cta-row">
-          <button id="btn-daily" class="btn btn-blue home-mode-card">
-            <span class="mode-card-ico">📅</span>
-            <span class="mode-card-title">Daily IQ</span>
-            <span class="mode-card-sub">${dailyDone ? 'Solved ✓' : '+25 IQ'}</span>
-          </button>
-          <button id="btn-duel" class="btn btn-duel home-mode-card">
-            <span class="mode-card-ico">⚔️</span>
-            <span class="mode-card-title">1v1 Duel</span>
-            <span class="mode-card-sub">VS Friend</span>
-          </button>
-          <button id="btn-infinity" class="btn btn-gold home-mode-card">
-            <span class="mode-card-ico">♾️</span>
-            <span class="mode-card-title">Infinity #${progress.infinityStage || 1}</span>
-            <span class="mode-card-sub">Endless Run</span>
-          </button>
-        </div>
       </div>
     </div>
     ${renderGameDockHtml('home')}
   `;
 
   bindGameDockHandlers();
-  bindSagaNodeClicksAndScroll(ch.id);
+  const sagaCtrl = mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView: true });
 
   document.getElementById('btn-menu-lines').onclick = () => {
     soundEngine.playTap();
@@ -816,57 +883,16 @@ function renderHome() {
   };
   document.getElementById('btn-home-google').onclick = () => {
     soundEngine.playTap();
-    state.modal = { type: 'googleSync', statusMsg: '', errorMsg: '', busy: false };
+    state.modal = { type: 'googleSync', statusMsg: '', errorMsg: '', busy: false, showSetup: false };
     renderModal();
   };
   document.getElementById('home-jump-active').onclick = () => {
     soundEngine.playTap();
-    state.homeSagaManual = false;
-    state.homeSagaPage = Math.floor((currentOpenLvl - 1) / perPage);
-    renderHome();
-  };
-  document.getElementById('home-zone-prev').onclick = () => {
-    if (safePage <= 0) return;
-    soundEngine.playTap();
-    state.homeSagaManual = true;
-    state.homeSagaPage = safePage - 1;
-    renderHome();
-  };
-  document.getElementById('home-zone-next').onclick = () => {
-    if (safePage >= totalPages - 1) return;
-    soundEngine.playTap();
-    state.homeSagaManual = true;
-    state.homeSagaPage = safePage + 1;
-    renderHome();
+    sagaCtrl?.scrollToLevel(currentOpenLvl, true);
   };
   document.getElementById('btn-continue').onclick = () => {
     soundEngine.playPop();
-    state.homeSagaManual = false;
     startCampaignLevel(playTarget.chapterId, playTarget.levelInChapter);
-  };
-  document.getElementById('btn-infinity').onclick = () => {
-    soundEngine.playTap();
-    startInfinity();
-  };
-  document.getElementById('btn-duel').onclick = () => {
-    soundEngine.playTap();
-    state.modal = {
-      type: 'duelHub',
-      tab: 'passplay',
-      diff: 'mixed',
-      p1Name: progress.playerName || 'Player 1',
-      p2Name: 'Player 2',
-      codeInput: '',
-      codeError: '',
-      incoming: null
-    };
-    renderModal();
-  };
-  document.getElementById('btn-daily').onclick = () => {
-    soundEngine.playTap();
-    state.activeLevel = buildDailyPuzzle(todayKey, state.manifest?.bonusDailyBank || []);
-    state.screen = 'play';
-    renderScreen();
   };
 }
 
@@ -1233,12 +1259,6 @@ function renderChapterBrowser() {
     return;
   }
   const solved = getChapterSolvedCount(ch.id);
-  const perPage = 20;
-  const totalPages = Math.ceil(ch.totalLevels / perPage);
-  const safePage = Math.max(0, Math.min(totalPages - 1, state.browsePage || 0));
-  state.browsePage = safePage;
-  const startNum = safePage * perPage + 1;
-  const endNum = Math.min(ch.totalLevels, startNum + perPage - 1);
   const todayKey = getTodayDateKey();
   const dailyDone = Boolean(progress.dailyCompleted[todayKey]);
   const currentOpenLvl = Math.max(1, progress.chapterUnlocked[ch.id] || 1);
@@ -1246,7 +1266,7 @@ function renderChapterBrowser() {
   const chPct = Math.round((solved / ch.totalLevels) * 100);
 
   appEl.innerHTML = `
-    <div class="container app-shell-pad">
+    <div class="container app-shell-pad chapter-saga-shell">
       <div class="play-topbar">
         <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
           <button id="btn-chapter-lines" class="menu-trigger-btn" title="All Menus (☰)" aria-label="Menu">☰</button>
@@ -1254,11 +1274,6 @@ function renderChapterBrowser() {
         </div>
         <div class="play-level-heading">Ch${ch.id} • ${biome.name}</div>
         <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-          ${
-            Math.floor((currentOpenLvl - 1) / perPage) !== safePage
-              ? `<button id="browser-jump-current" class="btn btn-gold btn-sm" style="padding:4px 9px;">🎯 #${currentOpenLvl}</button>`
-              : ''
-          }
           <span class="badge">${solved}/500</span>
           <button id="btn-chapter-dots" class="menu-trigger-btn" title="Quick Options (⋮)" aria-label="Quick Options">⋮</button>
         </div>
@@ -1281,28 +1296,15 @@ function renderChapterBrowser() {
       <div class="chapter-mastery-strip">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.74rem; font-weight:900;">
           <span>${biome.sub}</span>
-          <span>👑 Boss / 50 • ${chPct}%</span>
+          <span>🎁 Gift / 10 • 👑 Boss / 50 • ${chPct}%</span>
         </div>
-        <div class="progress-wrap" style="height:8px; margin-top:5px;">
+        <div class="progress-wrap" style="height:7px; margin-top:4px;">
           <div class="progress-fill" style="width:${chPct}%"></div>
         </div>
       </div>
 
-      <div class="page-tabs">
-        ${Array.from({ length: totalPages }, (_, p) => {
-          const s = p * perPage + 1;
-          const e = Math.min(ch.totalLevels, s + perPage - 1);
-          const active = p === safePage;
-          return `<button class="btn btn-sm ${active ? 'btn-gold' : ''} page-btn" data-p="${p}">${s}–${e}</button>`;
-        }).join('')}
-      </div>
-
       ${buildSagaWorldBoardHtml({
         ch,
-        safePage,
-        totalPages,
-        startNum,
-        endNum,
         currentOpenLvl,
         dailyDone,
         isHomeView: false
@@ -1312,6 +1314,7 @@ function renderChapterBrowser() {
   `;
 
   bindGameDockHandlers();
+  const sagaCtrl = mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView: false });
 
   document.getElementById('btn-chapter-lines').onclick = () => {
     soundEngine.playTap();
@@ -1341,8 +1344,7 @@ function renderChapterBrowser() {
   if (jumpCurBtn) {
     jumpCurBtn.onclick = () => {
       soundEngine.playTap();
-      state.browsePage = Math.floor((currentOpenLvl - 1) / perPage);
-      renderChapterBrowser();
+      sagaCtrl?.scrollToLevel(currentOpenLvl, true);
     };
   }
 
@@ -1357,21 +1359,9 @@ function renderChapterBrowser() {
       }
       soundEngine.playTap();
       state.browseChapterId = chId;
-      const unlocked = progress.chapterUnlocked[chId] || 1;
-      state.browsePage = Math.floor((unlocked - 1) / 20);
       renderChapterBrowser();
     };
   });
-
-  appEl.querySelectorAll('.page-btn').forEach((b) => {
-    b.onclick = () => {
-      soundEngine.playTap();
-      state.browsePage = Number(b.dataset.p);
-      renderChapterBrowser();
-    };
-  });
-
-  bindSagaNodeClicksAndScroll(ch.id);
 }
 
 function renderPlayProfileInner() {
@@ -3504,15 +3494,34 @@ function renderModal() {
     );
     const curMode = UI_MODES[modeIdx] || UI_MODES[0];
     const nextMode = UI_MODES[(modeIdx + 1) % UI_MODES.length];
-    const claimableMissions = getClaimableMissionsCount(progress, getTodayDateKey());
+    const todayKey = getTodayDateKey();
+    const dailyDone = Boolean(progress.dailyCompleted[todayKey]);
+    const claimableMissions = getClaimableMissionsCount(progress, todayKey);
     root.innerHTML = `
       <div class="modal-backdrop menu-sheet-backdrop">
         <div class="modal-card menu-dots-card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <span class="badge">⋮ Quick Options</span>
+            <span class="badge">⋮ Game Modes &amp; Quick Options</span>
             <button id="menu-dots-x" class="play-icon-btn" title="Close">✕</button>
           </div>
           <div class="dots-list">
+            <div class="dots-modes-strip">
+              <button id="md-daily" class="dots-mode-btn dots-mode-blue">
+                <span style="font-size:1.25rem;">📅</span>
+                <span style="font-weight:900; font-size:0.78rem;">Daily IQ</span>
+                <span style="font-size:0.64rem; opacity:0.85;">${dailyDone ? 'Solved ✓' : '+25 IQ'}</span>
+              </button>
+              <button id="md-duel" class="dots-mode-btn dots-mode-duel">
+                <span style="font-size:1.25rem;">⚔️</span>
+                <span style="font-weight:900; font-size:0.78rem;">1v1 Duel</span>
+                <span style="font-size:0.64rem; opacity:0.85;">VS Friend</span>
+              </button>
+              <button id="md-infinity" class="dots-mode-btn dots-mode-gold">
+                <span style="font-size:1.25rem;">♾️</span>
+                <span style="font-weight:900; font-size:0.78rem;">Infinity #${progress.infinityStage || 1}</span>
+                <span style="font-size:0.64rem; opacity:0.85;">Endless</span>
+              </button>
+            </div>
             <button id="md-sound" class="dots-row-btn">
               <span>${progress.muted ? '🔇' : '🔊'} Sound Effects</span>
               <span class="dots-pill">${progress.muted ? 'OFF' : 'ON'}</span>
@@ -3558,6 +3567,33 @@ function renderModal() {
         </div>
       </div>
     `;
+
+    document.getElementById('md-daily').onclick = () => {
+      soundEngine.playTap();
+      state.modal = null;
+      state.activeLevel = buildDailyPuzzle(todayKey, state.manifest?.bonusDailyBank || []);
+      state.screen = 'play';
+      renderScreen();
+    };
+    document.getElementById('md-duel').onclick = () => {
+      soundEngine.playTap();
+      state.modal = {
+        type: 'duelHub',
+        tab: 'passplay',
+        diff: 'mixed',
+        p1Name: progress.playerName || 'Player 1',
+        p2Name: 'Player 2',
+        codeInput: '',
+        codeError: '',
+        incoming: null
+      };
+      renderModal();
+    };
+    document.getElementById('md-infinity').onclick = () => {
+      soundEngine.playTap();
+      state.modal = null;
+      startInfinity();
+    };
 
     document.getElementById('md-sound').onclick = () => {
       progress.muted = !progress.muted;
@@ -3656,46 +3692,36 @@ function renderModal() {
       syncActiveUiAfterModal();
     };
   } else if (m.type === 'googleSync') {
-    const clientId = state.manifest?.liveConfig?.googleClientId || '';
-    const hasClientId = Boolean(clientId && clientId.includes('.apps.googleusercontent.com'));
+    const clientId = getEffectiveGoogleClientId(state.manifest?.liveConfig?.googleClientId || '');
+    const hasClientId = Boolean(clientId);
     const linked = Boolean(progress.googleAccount?.linked);
     const totalSolved = getTotalSolved();
     const backupCode = exportSignedSaveCode(progress);
-    const draftEmail = m.emailDraft ?? progress.googleAccount?.email ?? '';
 
     root.innerHTML = `
       <div class="modal-backdrop">
-        <div class="modal-card" style="max-width:460px; text-align:left;">
+        <div class="modal-card" style="max-width:460px; text-align:left; max-height:90dvh; overflow-y:auto;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span class="badge">☁️ Google Cloud Save &amp; Backup</span>
+            <span class="badge">☁️ Google Account &amp; Cloud Sync</span>
             <button id="gs-close-x" class="play-icon-btn" title="Close">✕</button>
           </div>
 
-          <h2 style="margin:10px 0 4px;">Keep Progress Across Reinstalls</h2>
-          <p style="color:var(--muted); font-weight:700; font-size:0.83rem; margin:0 0 10px; line-height:1.45;">
-            <b>100% Optional:</b> Always play free as Guest! Save all <b>${totalSolved} solved levels, IQ ${progress.iq} &amp; ${progress.coins} coins</b> to Google Drive / Gmail or as a portable backup file.
+          <h2 style="margin:10px 0 4px;">Keep Progress Across Devices</h2>
+          <p style="color:var(--muted); font-weight:700; font-size:0.83rem; margin:0 0 12px; line-height:1.45;">
+            <b>Optional Cloud Sync:</b> Always play offline as Guest! Sign in with Google (or export a backup file) to protect all <b>${totalSolved} solved levels, IQ ${progress.iq} &amp; ${progress.coins} coins</b>.
           </p>
 
           ${
             linked
               ? `<div style="background:#dcfce7; border:1.5px solid #16a34a; border-radius:14px; padding:10px 12px; margin-bottom:10px; color:#14532d;">
-                  <div style="font-weight:900; font-size:0.9rem;">✅ Cloud Recovery Linked</div>
+                  <div style="font-weight:900; font-size:0.9rem;">✅ Google Account Synced</div>
                   <div style="font-size:0.78rem; font-weight:800; margin-top:2px;">
-                    ${escapeHtml(progress.googleAccount.email || progress.googleAccount.displayName || 'Saved')}
-                    ${progress.googleAccount.driveSynced ? ' • Live Drive Sync' : ' • Portable Drive/Gmail Vault'}
+                    ${escapeHtml(progress.googleAccount.email || progress.googleAccount.displayName || 'Connected')}
+                    ${progress.googleAccount.driveSynced ? ' • Google Drive AppData Sync' : ' • Backup Vault'}
                   </div>
                 </div>`
               : ''
           }
-
-          <label style="display:block; font-size:0.74rem; font-weight:900; margin-bottom:4px;">Your Gmail / Account Label (Optional):</label>
-          <input
-            id="gs-email-input"
-            type="email"
-            placeholder="example@gmail.com"
-            value="${escapeHtml(draftEmail)}"
-            style="width:100%; padding:9px 12px; border-radius:12px; border:1.5px solid var(--chrome-border); background:var(--surface-alt); color:var(--text); font-weight:800; font-size:0.86rem; margin-bottom:9px; outline:none;"
-          />
 
           <button id="gs-connect-btn" class="btn-google" style="width:100%; justify-content:center; padding:11px 14px;" ${
             m.busy ? 'disabled' : ''
@@ -3708,12 +3734,36 @@ function renderModal() {
             </svg>
             <span>${
               m.busy
-                ? 'Syncing...'
-                : hasClientId
-                  ? (linked ? 'Sync Google Drive Now' : 'Continue with Google')
-                  : 'Save Backup to Google Drive / Phone'
+                ? 'Opening Google Account Picker...'
+                : linked
+                  ? 'Switch / Sync Google Account'
+                  : 'Continue with Google'
             }</span>
           </button>
+
+          ${
+            !hasClientId
+              ? `<div style="margin-top:9px; background:#fef3c7; border:1.5px solid #f59e0b; border-radius:14px; padding:9px 11px; color:#78350f; font-size:0.76rem; font-weight:800; line-height:1.4;">
+                  🔐 <b>Why didn't an email popup open?</b> Google only allows native "Choose Gmail Account" popups after an OAuth Client ID is added by the developer in Google Cloud Console.
+                  <button id="gs-toggle-setup" class="btn btn-gold btn-sm" style="margin-top:7px; width:100%;">
+                    ${m.showSetup ? 'Hide Developer Setup ▲' : '⚙️ Enable Real Google Email Picker (3 Steps) ▼'}
+                  </button>
+                  ${
+                    m.showSetup
+                      ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(120,53,15,0.3);">
+                          1. Open <b>console.cloud.google.com</b> → Create OAuth 2.0 Web Client ID.<br/>
+                          2. Add Origin: <code>https://santosh823358.github.io</code><br/>
+                          3. Paste Client ID below (or in <code>content-manifest.json</code>):
+                          <div style="display:flex; gap:6px; margin-top:6px;">
+                            <input id="gs-clientid-in" type="text" placeholder="12345-abc.apps.googleusercontent.com" style="flex:1; padding:6px 8px; border-radius:10px; border:1.5px solid #b45309; font-size:0.74rem;" />
+                            <button id="gs-clientid-save" class="btn btn-primary btn-sm">Activate</button>
+                          </div>
+                        </div>`
+                      : ''
+                  }
+                </div>`
+              : ''
+          }
 
           ${
             m.statusMsg
@@ -3727,11 +3777,12 @@ function renderModal() {
           }
 
           <div style="margin-top:11px; background:var(--surface-alt); border:1.5px solid var(--chrome-border); border-radius:16px; padding:10px 12px;">
-            <div style="font-size:0.76rem; font-weight:900; margin-bottom:7px;">📥 Restore Progress Any Time</div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button id="gs-copy-code" class="btn btn-blue btn-sm" style="flex:1;">📋 Copy Code</button>
-              <label for="gs-file-input" class="btn btn-sm" style="flex:1; cursor:pointer; margin:0;">📂 Load Save File</label>
-              <button id="gs-open-backup" class="btn btn-sm" style="flex:1;">🔑 Paste Code</button>
+            <div style="font-size:0.76rem; font-weight:900; margin-bottom:7px;">💾 Instant Reinstall Backup (Works Without OAuth)</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+              <button id="gs-export-file" class="btn btn-blue btn-sm">📥 Save Backup File</button>
+              <label for="gs-file-input" class="btn btn-sm" style="cursor:pointer; margin:0;">📂 Restore Save File</label>
+              <button id="gs-copy-code" class="btn btn-sm">📋 Copy Code</button>
+              <button id="gs-open-backup" class="btn btn-sm">🔑 Paste Code</button>
             </div>
             <input id="gs-file-input" type="file" accept=".cluegleam,.json,.txt" style="display:none;" />
           </div>
@@ -3739,7 +3790,7 @@ function renderModal() {
           <div class="modal-actions" style="margin-top:12px;">
             ${
               linked
-                ? `<button id="gs-unlink-btn" class="btn btn-sm" style="background:#fee2e2; color:#991b1b;">Unlink Email</button>`
+                ? `<button id="gs-unlink-btn" class="btn btn-sm" style="background:#fee2e2; color:#991b1b;">Unlink Google Account</button>`
                 : ''
             }
             <button id="close-modal" class="btn btn-primary">Play as Guest / Continue</button>
@@ -3748,67 +3799,87 @@ function renderModal() {
       </div>
     `;
 
-    document.getElementById('gs-email-input').oninput = (ev) => {
-      m.emailDraft = ev.target.value;
-    };
-
-    document.getElementById('gs-connect-btn').onclick = async () => {
-      soundEngine.playTap();
-      const enteredEmail = (document.getElementById('gs-email-input')?.value || '').trim();
-      m.emailDraft = enteredEmail;
-
-      if (hasClientId) {
-        m.busy = true;
-        m.errorMsg = '';
-        m.statusMsg = '';
+    const toggleSetupBtn = document.getElementById('gs-toggle-setup');
+    if (toggleSetupBtn) {
+      toggleSetupBtn.onclick = () => {
+        soundEngine.playTap();
+        m.showSetup = !m.showSetup;
         renderModal();
-        const res = await signInWithGoogleLive({ clientId, currentProgress: progress });
-        m.busy = false;
-        if (!res.ok) {
+      };
+    }
+
+    const saveClientIdBtn = document.getElementById('gs-clientid-save');
+    if (saveClientIdBtn) {
+      saveClientIdBtn.onclick = () => {
+        const val = (document.getElementById('gs-clientid-in')?.value || '').trim();
+        if (!val.includes('.apps.googleusercontent.com')) {
           soundEngine.playBuzz();
-          m.errorMsg = res.error || 'Could not sign in with Google.';
+          m.errorMsg = 'Invalid Client ID — must end with .apps.googleusercontent.com';
           renderModal();
           return;
         }
-        if (res.mergedState) {
-          progress = res.mergedState;
-        } else {
-          progress.googleAccount = {
-            linked: true,
-            email: res.email || enteredEmail || '',
-            displayName: res.displayName || progress.playerName,
-            lastSyncedAt: Date.now(),
-            driveSynced: true
-          };
-        }
-        saveProgress(progress);
-        soundEngine.playVictory();
-        launchConfetti();
-        m.statusMsg = `Synced to Google Drive (${res.email || 'Connected'})!`;
+        setLocalGoogleClientId(val);
+        soundEngine.playPop();
+        m.showSetup = false;
+        m.errorMsg = '';
+        m.statusMsg = '✓ Google Client ID activated! Now tap "Continue with Google" above.';
+        renderModal();
+      };
+    }
+
+    document.getElementById('gs-connect-btn').onclick = async () => {
+      soundEngine.playTap();
+      if (!hasClientId) {
+        m.showSetup = true;
+        m.errorMsg = 'Google Account Chooser needs a free Google Cloud Client ID (tap Activate in box below) — or use "Save Backup File" right now!';
+        m.statusMsg = '';
         renderModal();
         return;
       }
-
-      // Immediate working flow: tag email + export portable signed backup file + native Share Sheet (Google Drive / Gmail)
-      progress.googleAccount = {
-        linked: Boolean(enteredEmail || progress.googleAccount?.email),
-        email: enteredEmail || progress.googleAccount?.email || 'Local Cloud Vault',
-        displayName: progress.playerName || 'Player',
-        lastSyncedAt: Date.now(),
-        driveSynced: false
-      };
+      m.busy = true;
+      m.errorMsg = '';
+      m.statusMsg = '';
+      renderModal();
+      const res = await signInWithGoogleLive({ clientId, currentProgress: progress });
+      m.busy = false;
+      if (!res.ok) {
+        soundEngine.playBuzz();
+        m.errorMsg = res.error || 'Could not sign in with Google.';
+        renderModal();
+        return;
+      }
+      if (res.mergedState) {
+        progress = res.mergedState;
+      } else {
+        progress.googleAccount = {
+          linked: true,
+          email: res.email || '',
+          displayName: res.displayName || progress.playerName,
+          lastSyncedAt: Date.now(),
+          driveSynced: true
+        };
+      }
       saveProgress(progress);
+      soundEngine.playVictory();
+      launchConfetti();
+      m.statusMsg = res.restoredFromCloud
+        ? `Restored & synced progress with ${res.email || 'Google Account'}!`
+        : `Cloud backup synced to Google Drive (${res.email || 'Connected'})!`;
+      renderModal();
+    };
+
+    document.getElementById('gs-export-file').onclick = async () => {
+      soundEngine.playPop();
       const freshCode = exportSignedSaveCode(progress);
       navigator.clipboard?.writeText(freshCode).catch(() => {});
-
       const fileName = `ClueGleam-Backup-${progress.playerName || 'Player'}.cluegleam`;
       let shared = false;
       try {
         const fileObj = new File([freshCode], fileName, { type: 'text/plain' });
         if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
           await navigator.share({
-            title: 'ClueGleam Cloud Save',
-            text: `ClueGleam Backup (${totalSolved} levels, IQ ${progress.iq})`,
+            title: 'ClueGleam Save Backup',
+            text: `ClueGleam Save (${totalSolved} levels, IQ ${progress.iq})`,
             files: [fileObj]
           });
           shared = true;
@@ -3829,12 +3900,10 @@ function renderModal() {
         } catch {}
       }
 
-      soundEngine.playVictory();
-      launchConfetti();
       m.errorMsg = '';
       m.statusMsg = shared
-        ? '✓ Shared! Pick Google Drive or Gmail in the share menu to store safely.'
-        : '✓ Downloaded ClueGleam-Backup.cluegleam & copied Recovery Code! Upload to Google Drive anytime.';
+        ? '✓ Shared! Save the file to Google Drive or Gmail.'
+        : '✓ Downloaded ClueGleam-Backup.cluegleam & copied Recovery Code!';
       renderModal();
     };
 
@@ -3871,7 +3940,7 @@ function renderModal() {
     document.getElementById('gs-copy-code').onclick = () => {
       navigator.clipboard?.writeText(backupCode).catch(() => {});
       soundEngine.playPop();
-      m.statusMsg = '✓ Signed Recovery Code copied! Keep it in WhatsApp/Notes or Google Keep.';
+      m.statusMsg = '✓ Signed Recovery Code copied! Keep it in Notes or WhatsApp.';
       m.errorMsg = '';
       renderModal();
     };
@@ -3888,7 +3957,7 @@ function renderModal() {
         soundEngine.playTap();
         progress.googleAccount = { linked: false, email: '', displayName: '', lastSyncedAt: 0, driveSynced: false };
         saveProgress(progress);
-        m.statusMsg = 'Cloud label unlinked. Local progress stays safe.';
+        m.statusMsg = 'Google account unlinked. Local progress stays safe.';
         renderModal();
       };
     }

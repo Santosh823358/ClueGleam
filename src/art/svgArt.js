@@ -668,28 +668,21 @@ export function svgSagaLandmark(chapterId, slot = 'top') {
 
 export function svgSagaSkyDecor(chapterId) {
   const palettes = {
-    1: { skyGlow: '#fde68a', mtnFar: '#5eead4', mtnMid: '#2dd4bf', hillBack: '#34d399', hillFront: '#10b981', spark: '#fef08a' },
-    2: { skyGlow: '#fed7aa', mtnFar: '#38bdf8', mtnMid: '#0ea5e9', hillBack: '#14b8a6', hillFront: '#0f766e', spark: '#fde047' },
-    3: { skyGlow: '#e9d5ff', mtnFar: '#818cf8', mtnMid: '#6366f1', hillBack: '#4f46e5', hillFront: '#312e81', spark: '#bae6fd' },
-    4: { skyGlow: '#f5d0fe', mtnFar: '#6d28d9', mtnMid: '#5b21b6', hillBack: '#4c1d95', hillFront: '#2e1065', spark: '#fde047' }
+    1: { skyGlow: '#fde68a', mtnFar: '#34d399', mtnMid: '#10b981', hillBack: '#059669' },
+    2: { skyGlow: '#fed7aa', mtnFar: '#38bdf8', mtnMid: '#14b8a6', hillBack: '#0f766e' },
+    3: { skyGlow: '#e9d5ff', mtnFar: '#818cf8', mtnMid: '#6366f1', hillBack: '#4338ca' },
+    4: { skyGlow: '#f5d0fe', mtnFar: '#6d28d9', mtnMid: '#5b21b6', hillBack: '#3b0764' }
   };
   const p = palettes[chapterId] || palettes[1];
-  const cloudFill = chapterId >= 3 ? 'rgba(224,231,255,0.22)' : 'rgba(255,255,255,0.58)';
+  const cloudFill = chapterId >= 3 ? 'rgba(224,231,255,0.2)' : 'rgba(255,255,255,0.48)';
   return `
     <svg class="saga-sky-hills" viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <circle cx="320" cy="48" r="46" fill="${p.skyGlow}" opacity="0.28"/>
-      <circle cx="320" cy="48" r="24" fill="${p.skyGlow}" opacity="0.45"/>
-      <path d="M36 42c0-10 9-18 21-18 8 0 15 4 18 11 9 1 16 7 16 15 0 8-7 15-16 15H41c-9 0-16-6-16-14 0-5 5-9 11-9z" fill="${cloudFill}"/>
-      <path d="M242 64c0-9 8-15 18-15 7 0 13 4 16 10 8 1 14 6 14 13 0 7-6 13-14 13h-30c-8 0-14-5-14-12 0-4 4-8 10-9z" fill="${cloudFill}"/>
-      <path d="M0 150 Q75 102 155 138 T315 118 T400 136 L400 320 L0 320 Z" fill="${p.mtnFar}" opacity="0.34"/>
-      <path d="M0 184 Q115 134 230 176 T400 158 L400 320 L0 320 Z" fill="${p.mtnMid}" opacity="0.38"/>
-      <path d="M0 226 Q105 184 215 216 T400 202 L400 320 L0 320 Z" fill="${p.hillBack}" opacity="0.44"/>
-      <path d="M0 264 Q130 232 260 258 T400 246 L400 320 L0 320 Z" fill="${p.hillFront}" opacity="0.46"/>
-      <circle cx="58" cy="112" r="2.2" fill="${p.spark}" opacity="0.85"/>
-      <circle cx="145" cy="76" r="2.6" fill="${p.spark}" opacity="0.75"/>
-      <circle cx="290" cy="148" r="2.4" fill="${p.spark}" opacity="0.8"/>
-      <circle cx="352" cy="196" r="2.8" fill="${p.spark}" opacity="0.75"/>
-      <circle cx="82" cy="242" r="2.5" fill="${p.spark}" opacity="0.8"/>
+      <circle cx="322" cy="56" r="44" fill="${p.skyGlow}" opacity="0.22"/>
+      <path d="M36 48c0-10 9-18 21-18 8 0 15 4 18 11 9 1 16 7 16 15 0 8-7 15-16 15H41c-9 0-16-6-16-14 0-5 5-9 11-9z" fill="${cloudFill}"/>
+      <path d="M238 148c0-9 8-15 18-15 7 0 13 4 16 10 8 1 14 6 14 13 0 7-6 13-14 13h-30c-8 0-14-5-14-12 0-4 4-8 10-9z" fill="${cloudFill}"/>
+      <ellipse cx="90" cy="190" rx="135" ry="48" fill="${p.mtnFar}" opacity="0.16"/>
+      <ellipse cx="310" cy="245" rx="145" ry="52" fill="${p.mtnMid}" opacity="0.15"/>
+      <ellipse cx="140" cy="275" rx="150" ry="38" fill="${p.hillBack}" opacity="0.12"/>
     </svg>
   `;
 }

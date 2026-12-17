@@ -9,6 +9,25 @@
 import { decodeSignedSave, encodeSignedSave } from './platform.js';
 
 const DRIVE_FILE_NAME = 'cluegleam_cloud_save_v1.json';
+const CREATOR_CLIENT_ID_KEY = 'cluegleam_google_client_id';
+
+export function getEffectiveGoogleClientId(manifestClientId = '') {
+  try {
+    const localOverride = localStorage.getItem(CREATOR_CLIENT_ID_KEY) || '';
+    if (localOverride && localOverride.includes('.apps.googleusercontent.com')) return localOverride.trim();
+  } catch {}
+  return typeof manifestClientId === 'string' && manifestClientId.includes('.apps.googleusercontent.com')
+    ? manifestClientId.trim()
+    : '';
+}
+
+export function setLocalGoogleClientId(rawId = '') {
+  try {
+    const clean = String(rawId || '').trim();
+    if (clean) localStorage.setItem(CREATOR_CLIENT_ID_KEY, clean);
+    else localStorage.removeItem(CREATOR_CLIENT_ID_KEY);
+  } catch {}
+}
 
 function loadGsiScript() {
   return new Promise((resolve) => {
@@ -65,6 +84,7 @@ export async function signInWithGoogleLive({ clientId, currentProgress }) {
     try {
       const client = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId,
+        prompt: 'select_account',
         scope: 'https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/drive.appdata',
         callback: async (tokenRes) => {
           if (!tokenRes || tokenRes.error || !tokenRes.access_token) {
@@ -147,7 +167,7 @@ export async function signInWithGoogleLive({ clientId, currentProgress }) {
           }
         }
       });
-      client.requestAccessToken();
+      client.requestAccessToken({ prompt: 'select_account' });
     } catch {
       resolve({ ok: false, mode: 'error', error: 'Google Sign-In unavailable in this browser.' });
     }
