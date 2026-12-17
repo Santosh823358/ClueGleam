@@ -34,6 +34,10 @@ import {
   randInt,
   shuffle
 } from './extraMechanics.js';
+import {
+  GRANDMA_AND_BONUS_ARCHETYPES,
+  makeGrandmaChests
+} from './grandmaPuzzles.js';
 
 /**
  * Deterministic Procedural Puzzle Factory for ClueGleam.
@@ -1190,11 +1194,12 @@ const ARCHETYPES = [
   makeWaterJugs,
   makeTreasureHunt,
   makeTrickTrap,
-  ...EXTRA_ARCHETYPES
+  ...EXTRA_ARCHETYPES,
+  ...GRANDMA_AND_BONUS_ARCHETYPES
 ];
 
 // Curated Easy -> Intermediate -> Advanced/Master pools (no trivial filler in Hard/Master)
-const EXCLUDED_FROM_EASY = new Set([makeMasterCodebreaker, makeMagicSumGrid, makeNumberBridgeLogic]);
+const EXCLUDED_FROM_EASY = new Set([makeMasterCodebreaker, makeMagicSumGrid, makeNumberBridgeLogic, makeGrandmaChests]);
 const EXCLUDED_FROM_ADVANCED = new Set([makeTreasureHunt, makeReactionCatch, makeDustScrub]);
 
 function getAllowedIndicesForTier(tier) {
@@ -1214,7 +1219,7 @@ function getScheduleFor(chapterId, neededLen) {
   if (cached.length >= neededLen) return cached;
 
   const arr = [...cached];
-  const minGap = 15; // Guarantees same mechanic NEVER repeats within 15 consecutive levels
+  const minGap = 24; // Guarantees 24+ consecutive distinct mechanics (no "same-same" fatigue!)
   const targetLen = Math.max(500, neededLen);
   let blockIdx = cached._blockIdx || 0;
 

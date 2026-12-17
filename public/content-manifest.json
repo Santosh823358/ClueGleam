@@ -1,6 +1,6 @@
 {
-  "version": "1.0.16",
-  "apkVersion": "1.0.16",
+  "version": "1.1.0",
+  "apkVersion": "1.1.0",
   "apkDownloadUrl": "https://santosh823358.github.io/ClueGleam/download.html",
   "directApkUrl": "https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/ClueGleam/main/public/content-manifest.json",
@@ -9,12 +9,12 @@
     "skipWaitAdSeconds": 4,
     "hintAdSeconds": 2
   },
-  "liveNotice": "Pro Game Polish v1.0.16: Vector Props, Arcade Spin Wheel & Chapter Mastery!",
+  "liveNotice": "Major Release v1.1.0: Winding Saga Map, Ancient Grandma Puzzles, Daily Quests & Optional Cloud Save!",
   "releaseNotes": [
-    "🧽 Custom Vector SVGs for Sponge Scrub, Glass Cookie Jar, Battery Meter & Charger Plug",
-    "🎡 Upgraded Arcade Lucky Spin Wheel with rim lights + stepped Player Guide cards",
-    "📊 Chapter Mastery Progress Bar & Difficulty Curve strip in Chapters Browser",
-    "👑 Boss Stage Aura, Multi-Shape Star Confetti & Live 3-Star Pace HUD"
+    "🗺️ Original Winding S-Curve Detective World Saga Map across all 4 Chapter Biomes",
+    "👵 5 New Ancient Grandma Puzzle Engines + 3 New Visual Logic Engines (39 total unique mechanics!)",
+    "☰ Three-Line Drawer & ⋮ Quick Options Menu across every game screen",
+    "🎯 Daily Missions, Fever Combo Chimes & Optional Google Cloud Sync / Recovery Vault"
   ],
   "bonusDailyBank": [
     {

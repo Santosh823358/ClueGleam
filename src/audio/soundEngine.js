@@ -274,6 +274,13 @@ class SoundEngine {
       this.playTone(f, 0.34, i % 2 === 0 ? 'triangle' : 'sine', 0.12, i * 0.062);
     });
   }
+
+  playCombo(streak = 2) {
+    const base = 523.25 * Math.pow(1.06, Math.min(8, streak));
+    this.vibrate([14, 18, 22]);
+    this.playTone(base, 0.16, 'triangle', 0.11, 0);
+    this.playTone(base * 1.25, 0.22, 'sine', 0.11, 0.055);
+  }
 }
 
 export const soundEngine = new SoundEngine();

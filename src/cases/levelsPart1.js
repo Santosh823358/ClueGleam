@@ -24,10 +24,23 @@ import {
   svgCloud,
   svgDuck,
   svgFlower,
+  svgGrandma,
+  svgGrandmaBell,
+  svgHerbBadge,
+  svgMandalaRune,
+  svgOrnateChest,
   svgOwl,
   svgRobot,
   svgSuspect
 } from '../art/svgArt.js';
+import {
+  makeGrandmaBrew,
+  makeGrandmaChests,
+  makeGrandmaChime,
+  makeGrandmaHeirloom,
+  makeGrandmaTapestry
+} from './grandmaPuzzles.js';
+import { mulberry32 } from './extraMechanics.js';
 
 export const LEVELS_PART_1 = [
   {
@@ -1227,5 +1240,25 @@ export const LEVELS_PART_1 = [
         }
       };
     }
-  }
+  },
+  (() => {
+    const base = makeGrandmaBrew(mulberry32(1021), 1, 21, 1);
+    return { ...base, id: 21, title: "Ancient Grandma's Secret Tea" };
+  })(),
+  (() => {
+    const base = makeGrandmaHeirloom(mulberry32(1022), 1, 22);
+    return { ...base, id: 22, title: "Grandma's Locked Heirloom" };
+  })(),
+  (() => {
+    const base = makeGrandmaTapestry(mulberry32(1023), 1, 23, 1);
+    return { ...base, id: 23, title: "Ancient Grandma's Sacred Loom" };
+  })(),
+  (() => {
+    const base = makeGrandmaChime(mulberry32(1024), 1, 24, 1);
+    return { ...base, id: 24, title: "Grandma's Temple Bell Ritual" };
+  })(),
+  (() => {
+    const base = makeGrandmaChests(mulberry32(1025), 1, 25);
+    return { ...base, id: 25, title: "Grandma's Three Proverb Chests" };
+  })()
 ];

@@ -1,9 +1,11 @@
 import {
   ACHIEVEMENTS,
   BOARD_THEMES,
+  DAILY_MISSION_DEFS,
   DAILY_REWARDS,
   canClaimDailyReward,
-  getRankProgressInfo
+  getRankProgressInfo,
+  syncDailyMissionsDate
 } from '../services/platform.js';
 import { getTodayDateKey } from '../cases/dailyChallenge.js';
 import { SVG_YOUTUBE_LOGO } from '../art/svgArt.js';
@@ -26,6 +28,15 @@ export const DEMO_SHOWCASE = [
     diffIco: '🟢',
     diffTxt: 'EASY',
     desc: 'Inspect suspects & lift hats to catch the cookie thief.'
+  },
+  {
+    chapterId: 1,
+    levelInChapter: 21,
+    badge: 'Ancient Grandma',
+    diffCls: 'diff-easy',
+    diffIco: '👵',
+    diffTxt: 'GRANDMA',
+    desc: "Brew Grandma's secret herbal potion matching her poetic recipe!"
   },
   {
     chapterId: 2,
@@ -69,14 +80,17 @@ const SVG_PRACTICE_TARGET = `
 </svg>`;
 
 export function renderDemoLabScreen(appEl, handlers) {
-  const { onBack, onPlayShowcase, onSoundTap, onSoundPop } = handlers;
+  const { onBack, onPlayShowcase, onSoundTap, onSoundPop, onOpenLines, onOpenDots } = handlers;
 
   appEl.innerHTML = `
     <div class="container">
       <div class="play-topbar">
-        <button id="demo-back" class="play-icon-btn" title="Home">←</button>
+        <button id="demo-lines" class="play-icon-btn menu-trig-btn" title="Game Menu">☰</button>
         <div class="play-level-heading" style="font-size:1.3rem;">Demo Lab</div>
-        <span class="iq-pill">Sandbox</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="demo-back" class="play-icon-btn" title="Home">←</button>
+          <button id="demo-dots" class="play-icon-btn menu-trig-btn" title="Quick Options">⋮</button>
+        </div>
       </div>
 
       <div class="hero" style="margin-top:12px;">
@@ -128,6 +142,14 @@ export function renderDemoLabScreen(appEl, handlers) {
     onSoundTap();
     onBack();
   };
+  document.getElementById('demo-lines')?.addEventListener('click', () => {
+    onSoundTap();
+    onOpenLines?.();
+  });
+  document.getElementById('demo-dots')?.addEventListener('click', () => {
+    onSoundTap();
+    onOpenDots?.();
+  });
 
   appEl.querySelectorAll('.demo-launch').forEach((btn) => {
     btn.onclick = () => {
@@ -186,7 +208,7 @@ export function renderDemoLabScreen(appEl, handlers) {
 }
 
 export function renderHowToPlayScreen(appEl, handlers) {
-  const { onBack, onStartFirstLevel, onOpenDemo, onSoundTap } = handlers;
+  const { onBack, onStartFirstLevel, onOpenDemo, onSoundTap, onOpenLines, onOpenDots } = handlers;
 
   const cards = [
     {
@@ -236,11 +258,11 @@ export function renderHowToPlayScreen(appEl, handlers) {
   appEl.innerHTML = `
     <div class="container">
       <div class="play-topbar">
-        <button id="htp-back" class="play-icon-btn" title="Home">←</button>
+        <button id="htp-lines" class="play-icon-btn menu-trig-btn" title="Game Menu">☰</button>
         <div class="play-level-heading" style="font-size:1.28rem;">Player Guide</div>
-        <div style="display:flex; gap:6px; flex-shrink:0;">
-          <button id="htp-demo" class="btn btn-blue btn-sm">🧪 Demo</button>
+        <div style="display:flex; gap:6px; flex-shrink:0; align-items:center;">
           <button id="htp-play" class="btn btn-primary btn-sm">▶ Play</button>
+          <button id="htp-dots" class="play-icon-btn menu-trig-btn" title="Quick Options">⋮</button>
         </div>
       </div>
 
@@ -284,10 +306,18 @@ export function renderHowToPlayScreen(appEl, handlers) {
     </div>
   `;
 
-  document.getElementById('htp-back').onclick = () => {
+  document.getElementById('htp-lines')?.addEventListener('click', () => {
+    onSoundTap();
+    onOpenLines?.();
+  });
+  document.getElementById('htp-dots')?.addEventListener('click', () => {
+    onSoundTap();
+    onOpenDots?.();
+  });
+  document.getElementById('htp-back')?.addEventListener('click', () => {
     onSoundTap();
     onBack();
-  };
+  });
   const demoBtn = document.getElementById('htp-demo');
   if (demoBtn && onOpenDemo) {
     demoBtn.onclick = () => {
@@ -583,6 +613,54 @@ export function renderAboutModalHtml(versionLabel = '1.0.0') {
           </a>
           <button id="about-privacy" class="btn btn-sm">📄 Privacy &amp; Security Policy</button>
           <button id="close-modal" class="btn btn-primary">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderMissionsModalHtml(progress, dateKey) {
+  const dm = syncDailyMissionsDate(progress, dateKey);
+  return `
+    <div class="modal-backdrop">
+      <div class="modal-card" style="max-width:460px;">
+        <div class="badge">🎯 Daily Quests &amp; Streak</div>
+        <h2 style="margin:10px 0 4px;">Today's Missions</h2>
+        <p style="color:var(--muted); font-weight:700; font-size:0.84rem; margin:0 0 12px;">
+          Complete quests every day for bonus 🪙 Coins &amp; 🔑 Hints! Current Fever Streak: <b>🔥 ${progress.winStreak || 0}x</b>
+        </p>
+
+        <div style="display:flex; flex-direction:column; gap:10px; text-align:left;">
+          ${DAILY_MISSION_DEFS.map((m) => {
+            const cur = Math.min(m.target, dm[m.key] || 0);
+            const pct = Math.round((cur / m.target) * 100);
+            const ready = cur >= m.target && !dm.claimed[m.id];
+            const claimed = Boolean(dm.claimed[m.id]);
+            return `
+              <div style="background:${claimed ? '#dcfce7' : 'var(--surface-alt)'}; border:2.5px solid var(--border-ink); border-radius:16px; padding:10px 12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <div>
+                    <div style="font-weight:900; font-size:0.9rem;">${claimed ? '✅' : '🎯'} ${m.title}</div>
+                    <div style="font-size:0.76rem; color:var(--muted); font-weight:700;">${m.desc} (${cur}/${m.target})</div>
+                  </div>
+                  ${
+                    claimed
+                      ? '<span class="badge" style="background:#bbf7d0;">CLAIMED</span>'
+                      : ready
+                        ? `<button class="btn btn-primary btn-sm claim-mission-btn" data-mid="${m.id}">Claim +${m.coins}🪙 +${m.hints}🔑</button>`
+                        : `<span class="badge">+${m.coins}🪙 +${m.hints}🔑</span>`
+                  }
+                </div>
+                <div class="progress-wrap" style="margin-top:6px; height:7px;">
+                  <div class="progress-fill" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="modal-actions">
+          <button id="close-modal" class="btn btn-primary">Back</button>
         </div>
       </div>
     </div>

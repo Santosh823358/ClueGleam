@@ -496,5 +496,100 @@ export const SVG_PEBBLE = `
   <path d="M26 36l12-6 10 8" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
 </svg>`;
 
+export function svgGrandma(mood = 'wise', size = 76) {
+  const smile =
+    mood === 'happy'
+      ? 'M34 52q11 8 22 0'
+      : mood === 'hmm'
+        ? 'M38 53h14'
+        : 'M36 52q9 5 18 0';
+  return `
+  <svg viewBox="0 0 90 98" width="${size}" height="${Math.round(size * 1.09)}" style="pointer-events:none; flex-shrink:0;">
+    <circle cx="45" cy="15" r="11" fill="#e2e8f0" stroke="#1e293b" stroke-width="3"/>
+    <path d="M16 94c0-20 12-30 29-30s29 10 29 30z" fill="#a855f7" stroke="#1e293b" stroke-width="3.5"/>
+    <path d="M24 68l21 20 21-20" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="45" cy="42" r="23" fill="#fde68a" stroke="#1e293b" stroke-width="3.5"/>
+    <path d="M22 38c2-15 13-22 23-22s21 7 23 22c-7-5-14-7-23-7s-16 2-23 7z" fill="#f1f5f9" stroke="#1e293b" stroke-width="3"/>
+    <circle cx="36" cy="42" r="7" fill="rgba(255,255,255,0.45)" stroke="#92400e" stroke-width="2.4"/>
+    <circle cx="54" cy="42" r="7" fill="rgba(255,255,255,0.45)" stroke="#92400e" stroke-width="2.4"/>
+    <line x1="43" y1="42" x2="47" y2="42" stroke="#92400e" stroke-width="2.4"/>
+    <circle cx="36" cy="42" r="2.2" fill="#1e293b"/>
+    <circle cx="54" cy="42" r="2.2" fill="#1e293b"/>
+    <circle cx="45" cy="47" r="2.2" fill="#fb7185"/>
+    <path d="${smile}" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export const SVG_CAULDRON = `
+<svg viewBox="0 0 110 100" width="96" height="88" style="pointer-events:none;">
+  <path d="M36 18c0-6 6-8 4-13 M55 16c0-6 6-8 4-13 M74 18c0-6 6-8 4-13" fill="none" stroke="#a855f7" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+  <ellipse cx="55" cy="36" rx="34" ry="9" fill="#0d9488" stroke="#1e293b" stroke-width="3"/>
+  <path d="M21 36c-3 28 8 46 34 46s37-18 34-46z" fill="#334155" stroke="#1e293b" stroke-width="3.5"/>
+  <ellipse cx="55" cy="36" rx="37" ry="8" fill="none" stroke="#1e293b" stroke-width="3.5"/>
+  <ellipse cx="55" cy="36" rx="28" ry="5" fill="#2dd4bf" opacity="0.8"/>
+  <path d="M32 78l-6 12 M78 78l6 12" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+  <polygon points="55,48 58,55 66,56 60,61 62,68 55,64 48,68 50,61 44,56 52,55" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+</svg>`;
+
+export function svgHerbBadge(kind, size = 44) {
+  const map = {
+    tulsi: `<circle cx="28" cy="28" r="22" fill="#dcfce7" stroke="#1e293b" stroke-width="3"/><path d="M18 36c2-14 14-20 24-20 0 12-8 22-24 20z" fill="#22c55e" stroke="#1e293b" stroke-width="2.5"/><line x1="18" y1="36" x2="36" y2="20" stroke="#14532d" stroke-width="2"/>`,
+    saffron: `<circle cx="28" cy="28" r="22" fill="#fef3c7" stroke="#1e293b" stroke-width="3"/><path d="M28 40v-18 M28 32c-7-6-10-12-8-18 M28 32c7-6 10-12 8-18" fill="none" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/>`,
+    ginger: `<circle cx="28" cy="28" r="22" fill="#ffedd5" stroke="#1e293b" stroke-width="3"/><ellipse cx="26" cy="31" rx="11" ry="8" fill="#d97706" stroke="#1e293b" stroke-width="2.5"/><circle cx="37" cy="24" r="6" fill="#f59e0b" stroke="#1e293b" stroke-width="2.5"/>`,
+    moon: `<circle cx="28" cy="28" r="22" fill="#e0e7ff" stroke="#1e293b" stroke-width="3"/><path d="M33 14a13 13 0 1 0 10 21 10 10 0 0 1-10-21z" fill="#fde047" stroke="#1e293b" stroke-width="2.4"/>`,
+    lotus: `<circle cx="28" cy="28" r="22" fill="#fce7f3" stroke="#1e293b" stroke-width="3"/><ellipse cx="28" cy="27" rx="7" ry="13" fill="#ec4899" stroke="#1e293b" stroke-width="2.2"/><ellipse cx="20" cy="31" rx="6" ry="10" transform="rotate(-24 20 31)" fill="#f472b6" stroke="#1e293b" stroke-width="2"/><ellipse cx="36" cy="31" rx="6" ry="10" transform="rotate(24 36 31)" fill="#f472b6" stroke="#1e293b" stroke-width="2"/>`,
+    ember: `<circle cx="28" cy="28" r="22" fill="#fee2e2" stroke="#1e293b" stroke-width="3"/><path d="M28 12c7 8 10 14 7 21a9 9 0 0 1-14 0c-3-7 0-13 7-21z" fill="#f97316" stroke="#1e293b" stroke-width="2.4"/><circle cx="28" cy="31" r="4" fill="#fde047"/>`
+  };
+  return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" style="pointer-events:none; display:block;">${map[kind] || map.tulsi}</svg>`;
+}
+
+export function svgOrnateChest(color = '#b45309', open = false) {
+  return `
+  <svg viewBox="0 0 90 76" width="78" height="66" style="pointer-events:none;">
+    <rect x="12" y="${open ? 28 : 22}" width="66" height="42" rx="10" fill="${color}" stroke="#1e293b" stroke-width="3.5"/>
+    <path d="M12 ${open ? 20 : 28}h66v10H12z" fill="#fbbf24" stroke="#1e293b" stroke-width="3"/>
+    <rect x="38" y="34" width="14" height="16" rx="4" fill="#fde047" stroke="#1e293b" stroke-width="2.8"/>
+    <circle cx="45" cy="41" r="2.5" fill="#1e293b"/>
+    ${open ? '<circle cx="45" cy="18" r="9" fill="#fde047" stroke="#1e293b" stroke-width="2.5"/>' : ''}
+  </svg>`;
+}
+
+export function svgGrandmaBell() {
+  return `
+  <svg viewBox="0 0 80 80" width="68" height="68" style="pointer-events:none;">
+    <circle cx="40" cy="13" r="5" fill="#b45309" stroke="#1e293b" stroke-width="2.8"/>
+    <path d="M40 16c-15 0-22 14-24 32l-6 10h60l-6-10c-2-18-9-32-24-32z" fill="#fbbf24" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="40" cy="64" r="7" fill="#d97706" stroke="#1e293b" stroke-width="3"/>
+    <path d="M30 28c-3 6-4 14-4 18" fill="none" stroke="#fef9c3" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function svgMandalaRune(rot = 0, accent = '#0ea5e9', matched = false) {
+  return `
+  <svg viewBox="0 0 64 64" width="54" height="54" style="pointer-events:none; transform:rotate(${rot}deg); transition:transform 0.2s ease;">
+    <rect x="6" y="6" width="52" height="52" rx="12" fill="${matched ? '#dcfce7' : '#fef3c7'}" stroke="#1e293b" stroke-width="3"/>
+    <path d="M32 10v44 M10 32h22" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="8" fill="#fde047" stroke="#1e293b" stroke-width="2.5"/>
+    <polygon points="32,8 37,17 27,17" fill="#ef4444" stroke="#1e293b" stroke-width="1.8"/>
+  </svg>`;
+}
+
+export function svgSagaLandmark(chapterId, variant = 0) {
+  if (chapterId === 1) {
+    return variant % 2 === 0
+      ? `<svg viewBox="0 0 90 90" width="70" height="70" aria-hidden="true"><rect x="38" y="42" width="14" height="38" rx="4" fill="#92400e" stroke="#1e293b" stroke-width="3"/><circle cx="45" cy="30" r="18" fill="#4ade80" stroke="#1e293b" stroke-width="3"/><circle cx="35" cy="24" r="10" fill="#86efac"/><circle cx="56" cy="28" r="9" fill="#22c55e"/></svg>`
+      : `<svg viewBox="0 0 90 90" width="68" height="68" aria-hidden="true"><rect x="26" y="34" width="38" height="44" rx="10" fill="#fef3c7" stroke="#1e293b" stroke-width="3"/><polygon points="20,36 45,14 70,36" fill="#f97316" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/><rect x="38" y="50" width="14" height="28" rx="4" fill="#92400e" stroke="#1e293b" stroke-width="2.5"/><circle cx="45" cy="26" r="5" fill="#fde047"/></svg>`;
+  }
+  if (chapterId === 2) {
+    return variant % 2 === 0
+      ? `<svg viewBox="0 0 90 90" width="70" height="70" aria-hidden="true"><circle cx="45" cy="45" r="26" fill="#fbbf24" stroke="#1e293b" stroke-width="3.5" stroke-dasharray="10 5"/><circle cx="45" cy="45" r="14" fill="#fef3c7" stroke="#1e293b" stroke-width="3"/><circle cx="45" cy="45" r="5" fill="#1e293b"/></svg>`
+      : `<svg viewBox="0 0 90 90" width="68" height="68" aria-hidden="true"><polygon points="32,78 58,78 52,26 38,26" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/><rect x="34" y="14" width="22" height="14" rx="4" fill="#fbbf24" stroke="#1e293b" stroke-width="3"/><polygon points="56,18 82,10 82,28" fill="#fde047" opacity="0.65"/></svg>`;
+  }
+  if (chapterId === 3) {
+    return `<svg viewBox="0 0 90 90" width="68" height="68" aria-hidden="true"><polygon points="45,10 68,42 56,78 34,78 22,42" fill="#818cf8" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="45,10 56,42 45,78 34,42" fill="#c7d2fe" opacity="0.7"/></svg>`;
+  }
+  return `<svg viewBox="0 0 90 90" width="70" height="70" aria-hidden="true"><rect x="22" y="34" width="46" height="44" rx="8" fill="#fde047" stroke="#1e293b" stroke-width="3.5"/><polygon points="18,34 45,12 72,34" fill="#a855f7" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/><circle cx="45" cy="54" r="9" fill="#f43f5e" stroke="#1e293b" stroke-width="2.5"/></svg>`;
+}
+
 
 

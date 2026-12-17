@@ -55,7 +55,8 @@ export function validateManifest(data) {
     liveConfig: {
       skipWaitSeconds: clampNum(rawCfg.skipWaitSeconds, 0, 30, 10),
       skipWaitAdSeconds: clampNum(rawCfg.skipWaitAdSeconds, 2, 15, 4),
-      hintAdSeconds: clampNum(rawCfg.hintAdSeconds, 1, 10, 2)
+      hintAdSeconds: clampNum(rawCfg.hintAdSeconds, 1, 10, 2),
+      googleClientId: typeof rawCfg.googleClientId === 'string' ? rawCfg.googleClientId.trim() : ''
     },
     liveNotice: typeof data.liveNotice === 'string' ? data.liveNotice : '',
     releaseNotes: Array.isArray(data.releaseNotes)

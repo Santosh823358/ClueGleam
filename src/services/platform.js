@@ -106,8 +106,96 @@ const DEFAULT_STATE = {
   duelWins: 0,
   duelPlayed: 0,
   levelsSinceAd: 0,
-  lastUpdatedAt: 0
+  lastUpdatedAt: 0,
+  dailyMissions: {
+    date: null,
+    solvedCount: 0,
+    threeStarCount: 0,
+    specialCount: 0,
+    claimed: {}
+  },
+  googleAccount: {
+    linked: false,
+    email: '',
+    displayName: '',
+    lastSyncedAt: 0,
+    driveSynced: false
+  },
+  googlePromptDismissed: false
 };
+
+export const DAILY_MISSION_DEFS = [
+  { id: 'm1', target: 3, key: 'solvedCount', title: 'Warmup Streak', desc: 'Solve 3 Campaign Levels today', coins: 60, hints: 1 },
+  { id: 'm2', target: 2, key: 'threeStarCount', title: 'Master Perfector', desc: 'Earn 2 Perfect 3★ Clears today', coins: 90, hints: 2 },
+  { id: 'm3', target: 1, key: 'specialCount', title: 'Arena Explorer', desc: 'Clear 1 Daily IQ, 1v1 Duel or Infinity', coins: 75, hints: 1 }
+];
+
+function sanitizeDailyMissions(raw) {
+  const m = raw && typeof raw === 'object' ? raw : {};
+  const c = m.claimed && typeof m.claimed === 'object' ? m.claimed : {};
+  return {
+    date: typeof m.date === 'string' ? m.date : null,
+    solvedCount: clampInt(m.solvedCount, 0, 9999, 0),
+    threeStarCount: clampInt(m.threeStarCount, 0, 9999, 0),
+    specialCount: clampInt(m.specialCount, 0, 9999, 0),
+    claimed: {
+      m1: Boolean(c.m1),
+      m2: Boolean(c.m2),
+      m3: Boolean(c.m3)
+    }
+  };
+}
+
+function sanitizeGoogleAccount(raw) {
+  const g = raw && typeof raw === 'object' ? raw : {};
+  const rawEmail = typeof g.email === 'string' ? g.email.trim().slice(0, 80) : '';
+  const safeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : '';
+  const safeName = typeof g.displayName === 'string' ? sanitizePlayerName(g.displayName) : '';
+  return {
+    linked: Boolean(g.linked && safeEmail),
+    email: safeEmail,
+    displayName: safeName,
+    lastSyncedAt: clampInt(g.lastSyncedAt, 0, 9999999999999, 0),
+    driveSynced: Boolean(g.driveSynced)
+  };
+}
+
+export function syncDailyMissionsDate(state, dateKey) {
+  if (!state.dailyMissions || state.dailyMissions.date !== dateKey) {
+    state.dailyMissions = {
+      date: dateKey,
+      solvedCount: 0,
+      threeStarCount: 0,
+      specialCount: 0,
+      claimed: { m1: false, m2: false, m3: false }
+    };
+  }
+  return state.dailyMissions;
+}
+
+export function recordMissionProgress(state, dateKey, { isCampaign = false, stars = 3, isSpecial = false }) {
+  const dm = syncDailyMissionsDate(state, dateKey);
+  if (isCampaign) dm.solvedCount++;
+  if (stars === 3) dm.threeStarCount++;
+  if (isSpecial) dm.specialCount++;
+}
+
+export function claimDailyMission(state, dateKey, missionId) {
+  const dm = syncDailyMissionsDate(state, dateKey);
+  const def = DAILY_MISSION_DEFS.find((d) => d.id === missionId);
+  if (!def || dm.claimed[missionId]) return null;
+  if ((dm[def.key] || 0) < def.target) return null;
+  dm.claimed[missionId] = true;
+  state.coins += def.coins;
+  state.hintsBalance += def.hints;
+  saveProgress(state);
+  return def;
+}
+
+export function getClaimableMissionsCount(state, dateKey) {
+  const dm = syncDailyMissionsDate(state, dateKey);
+  return DAILY_MISSION_DEFS.filter((d) => !dm.claimed[d.id] && (dm[d.key] || 0) >= d.target).length;
+}
 
 function computeIntegritySig(jsonPayload, salt = SAVE_SALT) {
   let h = 2166136261 >>> 0;
@@ -235,7 +323,10 @@ export function sanitizeState(rawObj) {
     duelWins: clampInt(rawObj.duelWins, 0, 999999, 0),
     duelPlayed: clampInt(rawObj.duelPlayed, 0, 999999, 0),
     levelsSinceAd: clampInt(rawObj.levelsSinceAd, 0, 10, 0),
-    lastUpdatedAt: clampInt(rawObj.lastUpdatedAt, 0, 9999999999999, 0)
+    lastUpdatedAt: clampInt(rawObj.lastUpdatedAt, 0, 9999999999999, 0),
+    dailyMissions: sanitizeDailyMissions(rawObj.dailyMissions),
+    googleAccount: sanitizeGoogleAccount(rawObj.googleAccount),
+    googlePromptDismissed: Boolean(rawObj.googlePromptDismissed)
   };
 }
 
