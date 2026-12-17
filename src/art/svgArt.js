@@ -676,7 +676,7 @@ export function svgSagaSkyDecor(chapterId) {
   const p = palettes[chapterId] || palettes[1];
   const cloudFill = chapterId >= 3 ? 'rgba(224,231,255,0.22)' : 'rgba(255,255,255,0.58)';
   return `
-    <svg class="saga-sky-hills" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="saga-sky-hills" viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <circle cx="320" cy="48" r="46" fill="${p.skyGlow}" opacity="0.28"/>
       <circle cx="320" cy="48" r="24" fill="${p.skyGlow}" opacity="0.45"/>
       <path d="M36 42c0-10 9-18 21-18 8 0 15 4 18 11 9 1 16 7 16 15 0 8-7 15-16 15H41c-9 0-16-6-16-14 0-5 5-9 11-9z" fill="${cloudFill}"/>
