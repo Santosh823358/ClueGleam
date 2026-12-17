@@ -11,7 +11,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import {
   getEffectiveGoogleClientId,
@@ -633,7 +633,7 @@ function buildSagaSegmentHtml({ ch, segIdx, totalLevels, currentOpenLvl }) {
               .map((s) => `<span class="saga-star ${s <= starCount ? 'on' : 'dim'}">★</span>`)
               .join('')}</div>`
           : isCurrent
-            ? `<div class="saga-play-flag">▶ PLAY</div>`
+            ? `<div class="saga-play-flag">▶ #${labelNum}</div>`
             : !open
               ? `<div class="saga-lock-tag">🔒</div>`
               : `<div class="saga-stars"><span class="saga-star dim">★</span><span class="saga-star dim">★</span><span class="saga-star dim">★</span></div>`;
@@ -647,10 +647,10 @@ function buildSagaSegmentHtml({ ch, segIdx, totalLevels, currentOpenLvl }) {
                 isBoss ? 'boss-tile' : ''
               } ${isGrandma ? 'grandma-tile' : ''} ${isCurrent ? 'current-tile-pulse' : ''}"
               data-n="${num}"
-              title="Level ${labelNum}${isGrandma ? ' • Ancient Grandma' : ''}${isBoss ? ' • Boss (+35 Coins)' : isChest ? ' • Milestone Chest (+25 Coins)' : ''}"
+              title="Level ${labelNum}${isCurrent ? ' • Play Next (?)' : ''}${isGrandma ? ' • Ancient Grandma' : ''}${isBoss ? ' • Boss (+35 Coins)' : isChest ? ' • Milestone Chest (+25 Coins)' : ''}"
             >
               ${badgeHtml}
-              <span class="saga-node-num">${labelNum}</span>
+              ${isCurrent ? '<span class="saga-node-qn" aria-label="Next Level">?</span>' : `<span class="saga-node-num">${labelNum}</span>`}
             </button>
             ${starsHtml}
           </div>
@@ -660,37 +660,26 @@ function buildSagaSegmentHtml({ ch, segIdx, totalLevels, currentOpenLvl }) {
   `;
 }
 
-function buildSagaWorldBoardHtml({ ch, currentOpenLvl, dailyDone, isHomeView = false, rankLabel = '' }) {
+function buildSagaWorldBoardHtml({ ch, currentOpenLvl, dailyDone, isHomeView = false }) {
   const biome = CHAPTER_BIOMES[ch.id] || CHAPTER_BIOMES[1];
   const segCount = Math.ceil(ch.totalLevels / SAGA_SEG_LEVELS);
-  const chSolvedCount = getChapterSolvedCount(ch.id);
 
   return `
     <div class="saga-world-board ${biome.cls} ${isHomeView ? 'home-saga-board' : 'chapter-saga-board'}">
-      <div class="saga-world-header">
-        ${
-          isHomeView
-            ? `<div class="home-world-title-group">
-                 <img src="./cluegleam-logo.png" alt="ClueGleam" class="home-mini-logo" />
-                 <div style="min-width:0;">
-                   <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                     <h1 class="home-brand-title home-brand-compact">ClueGleam</h1>
-                     <span class="home-tagline home-tagline-compact">${escapeHtml(rankLabel || 'Sleuth')} • Ch${ch.id} (${chSolvedCount}/500)</span>
-                   </div>
-                   <div class="saga-sub-zone-text" id="saga-live-range">${biome.icon} ${biome.name} • 1–500 Continuous</div>
-                 </div>
-               </div>
-               <button id="home-jump-active" class="btn btn-gold btn-sm home-target-pill" title="Jump to current level">🎯 #${currentOpenLvl}</button>`
-            : `<div class="saga-zone-ribbon" id="saga-live-range">${biome.icon} ${biome.name} • Levels 1–500</div>
+      ${
+        isHomeView
+          ? ''
+          : `<div class="saga-world-header">
+               <div class="saga-zone-ribbon" id="saga-live-range">${biome.icon} ${biome.name} • Levels 1–500</div>
                <div style="display:flex; align-items:center; gap:6px;">
                  <button id="browser-jump-current" class="btn btn-gold btn-sm" style="padding:4px 9px;">🎯 #${currentOpenLvl}</button>
                  <button id="browser-go-daily" class="saga-daily-float" title="Play Daily IQ Challenge">
                    <span>📅 Daily</span>
                    <span class="saga-daily-tag">${dailyDone ? '✓' : '+25 IQ'}</span>
                  </button>
-               </div>`
-        }
-      </div>
+               </div>
+             </div>`
+      }
 
       <div class="saga-world-scroll" id="active-saga-scroll">
         <div class="saga-continuous-stack">
@@ -800,10 +789,8 @@ function renderHome() {
   const claimableMissions = getClaimableMissionsCount(progress, todayKey);
   const hasAlerts = rewardReady || spinReady || claimableMissions > 0;
   const playTarget = getCurrentPlayTarget(progress);
-  const rankInfo = getRankProgressInfo(progress.iq);
   const ch = CHAPTERS.find((c) => c.id === playTarget.chapterId) || CHAPTERS[0];
   const currentOpenLvl = Math.max(1, progress.chapterUnlocked[ch.id] || playTarget.levelInChapter || 1);
-  const googleLinked = Boolean(progress.googleAccount?.linked);
 
   appEl.innerHTML = `
     <div class="container app-shell-pad home-saga-shell">
@@ -826,23 +813,6 @@ function renderHome() {
 
         <div class="home-currency-row">
           <span class="coin-pill">🪙 ${progress.coins}</span>
-          <button
-            id="btn-home-google"
-            class="home-google-chip ${googleLinked ? 'linked' : ''}"
-            title="${googleLinked ? `Google Connected (${escapeHtml(progress.googleAccount.email || 'Synced')})` : 'Continue with Google (Cloud Sync)'}"
-            aria-label="Continue with Google"
-          >
-            ${
-              googleLinked
-                ? '☁️✓'
-                : `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-                    <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.2-2.08H12z"/>
-                    <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.3-2.56c-.9.61-2.06.98-3.32.98-2.55 0-4.72-1.72-5.49-4.04H3.1v2.64A10 10 0 0 0 12 22z"/>
-                    <path fill="#FBBC05" d="M6.51 13.96A5.97 5.97 0 0 1 6.2 12c0-.68.12-1.35.31-1.96V7.4H3.1A10 10 0 0 0 2 12c0 1.61.39 3.13 1.1 4.6l3.41-2.64z"/>
-                    <path fill="#4285F4" d="M12 6c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.99 14.7 2 12 2a10 10 0 0 0-8.9 5.4l3.41 2.64C7.28 7.72 9.45 6 12 6z"/>
-                  </svg>`
-            }
-          </button>
           <button id="btn-menu-dots" class="menu-trigger-btn" title="Quick Options, Daily IQ, Duel & Infinity (⋮)" aria-label="More Options">
             <span class="menu-dots-ico">⋮</span>
           </button>
@@ -853,8 +823,7 @@ function renderHome() {
         ch,
         currentOpenLvl,
         dailyDone,
-        isHomeView: true,
-        rankLabel: rankInfo.rank
+        isHomeView: true
       })}
 
       <div class="home-floating-controls">
@@ -889,15 +858,6 @@ function renderHome() {
       uploadError: ''
     };
     renderModal();
-  };
-  document.getElementById('btn-home-google').onclick = () => {
-    soundEngine.playTap();
-    state.modal = { type: 'googleSync', statusMsg: '', errorMsg: '', busy: false, showSetup: false };
-    renderModal();
-  };
-  document.getElementById('home-jump-active').onclick = () => {
-    soundEngine.playTap();
-    sagaCtrl?.scrollToLevel(currentOpenLvl, true);
   };
   document.getElementById('btn-continue').onclick = () => {
     soundEngine.playPop();
@@ -969,17 +929,6 @@ function renderSettingsTab() {
       </div>
 
       <div class="settings-menu-list">
-        <button id="set-tab-google" class="settings-row-btn">
-          <span class="settings-row-left">
-            <span class="settings-row-ico">☁️</span>
-            ${
-              progress.googleAccount?.linked
-                ? `Google Cloud Linked (${escapeHtml(progress.googleAccount.email || 'Active')})`
-                : 'Continue with Google (Optional Cloud Save)'
-            }
-          </span>
-          <span>›</span>
-        </button>
         <button id="set-tab-missions" class="settings-row-btn">
           <span class="settings-row-left"><span class="settings-row-ico">🎯</span> Daily Missions &amp; Combo Rewards</span>
           <span>›</span>
@@ -1066,11 +1015,6 @@ function renderSettingsTab() {
   document.getElementById('set-tab-dots').onclick = () => {
     soundEngine.playTap();
     state.modal = { type: 'menuDots' };
-    renderModal();
-  };
-  document.getElementById('set-tab-google').onclick = () => {
-    soundEngine.playTap();
-    state.modal = { type: 'googleSync', statusMsg: '', errorMsg: '', busy: false };
     renderModal();
   };
   document.getElementById('set-tab-missions').onclick = () => {
@@ -3389,7 +3333,6 @@ function renderModal() {
     const rewardReady = canClaimDailyReward(progress, todayKey);
     const spinReady = progress.lastSpinDate !== todayKey;
     const claimableMissions = getClaimableMissionsCount(progress, todayKey);
-    const googleLinked = Boolean(progress.googleAccount?.linked);
     const menuItems = [
       { id: 'missions', ico: '🎯', label: 'Daily Missions', badge: claimableMissions > 0 ? `${claimableMissions}` : '' },
       { id: 'dailyRewards', ico: '🎁', label: 'Daily Gift', dot: rewardReady },
@@ -3400,7 +3343,7 @@ function renderModal() {
       { id: 'chapter', ico: '🗺️', label: 'Saga Map' },
       { id: 'demo', ico: '🧪', label: 'Demo Lab' },
       { id: 'howtoplay', ico: '📖', label: 'Video Guide' },
-      { id: 'googleSync', ico: '☁️', label: googleLinked ? 'Google Synced' : 'Google Backup' },
+      { id: 'backup', ico: '☁️', label: 'Save & Backup' },
       { id: 'updates', ico: '🚀', label: `Updates v${APP_VERSION}` },
       { id: 'shareApk', ico: '📲', label: 'Get APK / Share' }
     ];
@@ -3559,9 +3502,9 @@ function renderModal() {
               <span>🎯 Daily Quests &amp; Fever Streak</span>
               <span class="dots-pill">${claimableMissions > 0 ? `${claimableMissions} Ready!` : `🔥 ${progress.winStreak || 0}x`}</span>
             </button>
-            <button id="md-google" class="dots-row-btn">
-              <span>☁️ Continue with Google / Backup</span>
-              <span class="dots-pill">${progress.googleAccount?.linked ? 'Linked' : 'Optional'}</span>
+            <button id="md-backup" class="dots-row-btn">
+              <span>☁️ Save &amp; Transfer Backup Code</span>
+              <span class="dots-pill">Offline</span>
             </button>
             ${
               state.screen === 'play'
@@ -3649,9 +3592,9 @@ function renderModal() {
       state.modal = { type: 'missions' };
       renderModal();
     };
-    document.getElementById('md-google').onclick = () => {
+    document.getElementById('md-backup').onclick = () => {
       soundEngine.playTap();
-      state.modal = { type: 'googleSync', statusMsg: '', errorMsg: '', busy: false };
+      state.modal = { type: 'backup' };
       renderModal();
     };
     const mdHelp = document.getElementById('md-quickhelp');

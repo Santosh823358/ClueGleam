@@ -3435,6 +3435,22 @@ h3 {
   text-shadow: 0 1.5px 0 rgba(15, 23, 42, 0.45);
 }
 
+.saga-node-qn {
+  font-size: 1.72rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow:
+    0 2px 0 #1e293b,
+    0 0 12px rgba(254, 240, 138, 0.95);
+  animation: qnPulseGlow 1.3s ease-in-out infinite;
+}
+
+@keyframes qnPulseGlow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.13); }
+}
+
 .saga-gem-amber .saga-node-num,
 .saga-node.locked .saga-node-num {
   text-shadow: none;
@@ -3650,6 +3666,7 @@ h3 {
   flex: 1;
   min-height: 0;
   margin-top: 0 !important;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
