@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClueGleam — Privacy Policy</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 28px 20px;
+        line-height: 1.6;
+        color: #1e293b;
+        background: #f8fafc;
+      }
+      h1 { color: #0f172a; }
+      h2 { margin-top: 24px; color: #0284c7; }
+      a { color: #0284c7; font-weight: 700; }
+      .top-back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 2.5px solid #1e293b;
+        background: #ffffff;
+        color: #0f172a;
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 0.85rem;
+        box-shadow: 0 2px 0 #1e293b;
+        margin-bottom: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <a class="top-back-btn" href="./index.html">← Back to ClueGleam</a>
+      <a id="back-prev" class="top-back-btn" href="./download.html" style="display:none;">← Back to Download Page</a>
+    </div>
+    <h1>Privacy Policy — ClueGleam: Brain &amp; Clue Lab</h1>
+    <p><strong>Effective Date:</strong> December 2026</p>
+    <p>
+      ClueGleam respects your privacy. This Privacy Policy explains how data is handled when you
+      play the ClueGleam mobile and web game.
+    </p>
+    <h2>1. Game Progress &amp; Local Storage</h2>
+    <p>
+      Your level progress, IQ score, brain coins, hints balance, and unlocked themes are stored
+      locally on your device. We do not collect or sell personal account details.
+    </p>
+    <h2>2. Advertising (Google AdMob)</h2>
+    <p>
+      Free versions of ClueGleam may display optional Rewarded Video Ads and periodic Interstitial
+      Ads served by Google AdMob. Google AdMob may use device advertising identifiers and anonymous
+      diagnostics in accordance with Google's Privacy Policy to serve relevant or non-personalized
+      ads and prevent fraud.
+    </p>
+    <h2>3. In-App Purchases</h2>
+    <p>
+      Optional purchases (such as "Remove Forced Ads" and Hint/Coin bundles) are processed securely
+      through Google Play Billing. We never see or store your payment card details.
+    </p>
+    <h2>4. Children's Privacy</h2>
+    <p>
+      ClueGleam does not knowingly collect personally identifiable information from children under 13.
+    </p>
+    <h2>5. Developer &amp; Contact</h2>
+    <p>
+      <strong>ClueGleam</strong> is created and published by <strong>Santosh Kumar Gupta</strong>.
+      For support or privacy inquiries, please contact the developer via the Google Play Store listing.
+    </p>
+    <p><a href="./index.html">← Back to ClueGleam</a></p>
+    <script>
+      if (new URLSearchParams(location.search).get('from') === 'download') {
+        var b = document.getElementById('back-prev');
+        if (b) b.style.display = 'inline-flex';
+      }
+    </script>
+  </body>
+</html>

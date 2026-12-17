@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="bulb" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Magnifying handle -->
+  <line x1="316" y1="316" x2="418" y2="418" stroke="#1e293b" stroke-width="46" stroke-linecap="round"/>
+  <line x1="316" y1="316" x2="418" y2="418" stroke="#f59e0b" stroke-width="26" stroke-linecap="round"/>
+  <!-- Lens outer ring -->
+  <circle cx="228" cy="222" r="136" fill="#ffffff" stroke="#1e293b" stroke-width="22"/>
+  <circle cx="228" cy="222" r="110" fill="#fffbeb"/>
+  <!-- Twisted question/lightning clue inside lens -->
+  <path d="M188 182c0-26 20-44 46-44 26 0 44 16 44 39 0 22-16 32-34 42-13 7-18 14-18 28" fill="none" stroke="url(#bulb)" stroke-width="30" stroke-linecap="round"/>
+  <path d="M188 182c0-26 20-44 46-44 26 0 44 16 44 39 0 22-16 32-34 42-13 7-18 14-18 28" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="226" cy="292" r="18" fill="#facc15" stroke="#1e293b" stroke-width="10"/>
+  <!-- Sparkle -->
+  <path d="M352 96l8 20 20 8-20 8-8 20-8-20-20-8 20-8z" fill="#fef08a" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+</svg>

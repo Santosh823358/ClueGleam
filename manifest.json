@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "ClueGleam: Brain & Clue Lab",
+  "short_name": "ClueGleam",
+  "description": "Original Tricky Brain Teasers, Detective Clues & Logic Traps",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dbeafe",
+  "theme_color": "#38bdf8",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./cluegleam-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./cluegleam-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
