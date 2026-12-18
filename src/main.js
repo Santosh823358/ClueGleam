@@ -12,7 +12,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.6.1';
+const APP_VERSION = '1.6.2';
 const isNativeApp = Capacitor.isNativePlatform();
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import { gameIcon } from './art/uiIcons.js';
@@ -567,8 +567,8 @@ const CHAPTER_BIOMES = {
   4: { icon: gameIcon('crown', 16), name: 'Grandmaster Citadel', sub: 'Royal Detective Trials • Summit 2000', cls: 'saga-world-4' }
 };
 
-const SAGA_SEG_LEVELS = 25;
-const SAGA_SEG_HEIGHT = 1750; // 70px per level across all 20 continuous segments (35,000px total)
+const SAGA_SEG_LEVELS = 10;
+const SAGA_SEG_HEIGHT = 700; // 70px per level across 50 lightweight segments (keeps every SVG safely < 4096px GPU limit)
 
 function getSagaNodeX(num) {
   return Number((50 + Math.sin((num - 1) * 0.85 - 0.5) * 28).toFixed(2));
@@ -622,16 +622,14 @@ function buildSagaSegmentHtml({ ch, segIdx, totalLevels, currentOpenLvl }) {
   const nodeColorClasses = ['saga-gem-emerald', 'saga-gem-sapphire', 'saga-gem-amber', 'saga-gem-berry'];
 
   return `
-    ${svgSagaSkyDecor(ch.id)}
     <div class="saga-scenery-prop saga-prop-left-top">${svgSagaLandmark(ch.id, segIdx % 3 === 0 ? 'top' : 'mid')}</div>
     <div class="saga-scenery-prop saga-prop-right-mid">${svgSagaLandmark(ch.id, segIdx % 2 === 0 ? 'mid' : 'bot')}</div>
-    <div class="saga-scenery-prop saga-prop-left-bot">${svgSagaLandmark(ch.id, 'bot')}</div>
 
     <div class="saga-zone-milestone" style="${
       nodes[0].xPct > 50 ? 'left:10px; right:auto;' : 'right:10px; left:auto;'
     }">Zone ${segIdx + 1} • Levels ${startNum}–${endNum}</div>
 
-    <svg class="saga-road-svg" viewBox="0 0 100 1000" preserveAspectRatio="none" style="overflow:visible;" aria-hidden="true">
+    <svg class="saga-road-svg" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true">
       <path d="${pathD}" class="saga-road-outline" />
       <path d="${pathD}" class="saga-road-base" />
       <path d="${pathD}" class="saga-road-stitches" />
@@ -764,8 +762,8 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
     const st = scroller.scrollTop;
     const vh = scroller.clientHeight || 600;
     const centerSeg = Math.max(0, Math.min(segEls.length - 1, Math.floor((st + vh * 0.45) / SAGA_SEG_HEIGHT)));
-    const minSeg = Math.max(0, centerSeg - 1);
-    const maxSeg = Math.min(segEls.length - 1, centerSeg + 1);
+    const minSeg = Math.max(0, centerSeg - 2);
+    const maxSeg = Math.min(segEls.length - 1, centerSeg + 2);
 
     for (let s = 0; s < segEls.length; s++) {
       const segEl = segEls[s];
@@ -817,6 +815,7 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
   };
 
   scrollToLevel(currentOpenLvl, false);
+  requestAnimationFrame(() => scrollToLevel(currentOpenLvl, false));
   return { scrollToLevel };
 }
 

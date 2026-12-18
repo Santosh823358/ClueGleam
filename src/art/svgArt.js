@@ -497,6 +497,10 @@ export const SVG_PEBBLE = `
 </svg>`;
 
 export function svgGrandma(mood = 'wise', size = 76) {
+  if (typeof mood === 'number') {
+    size = mood;
+    mood = 'wise';
+  }
   const smile =
     mood === 'happy'
       ? 'M34 52q11 8 22 0'

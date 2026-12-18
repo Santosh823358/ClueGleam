@@ -3357,6 +3357,7 @@ h3 {
   width: 100%;
   height: 100%;
   z-index: 2;
+  overflow: hidden;
   pointer-events: none;
 }
 
@@ -3521,6 +3522,7 @@ h3 {
 
 .saga-node-crest.grandma {
   background: #fae8ff;
+  overflow: hidden;
 }
 
 .saga-node-crest.chest {
@@ -3723,6 +3725,7 @@ h3 {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  overflow-anchor: none;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -3867,8 +3870,7 @@ h3 {
   z-index: 3;
   padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(255, 255, 255, 0.88);
   border: 1px solid rgba(15, 23, 42, 0.14);
   font-size: 0.66rem;
   font-weight: 900;
