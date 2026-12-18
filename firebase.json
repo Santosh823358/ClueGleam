@@ -1,0 +1,24 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "location": "asia-south1"
+  },
+  "auth": {
+    "providers": {
+      "anonymous": true,
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "ClueGleam",
+        "supportEmail": "gsantoshkumar862@gmail.com",
+        "authorizedRedirectUris": [
+          "https://cluegleam-brain-lab-863f4.firebaseapp.com/__/auth/handler",
+          "https://santosh823358.github.io/ClueGleam/",
+          "https://santosh823358.github.io",
+          "https://localhost",
+          "http://localhost:5173"
+        ]
+      }
+    }
+  }
+}

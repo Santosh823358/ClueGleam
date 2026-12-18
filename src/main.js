@@ -11,13 +11,18 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.4.0';
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import {
-  getEffectiveGoogleClientId,
-  setLocalGoogleClientId,
-  signInWithGoogleLive
-} from './services/cloudSync.js';
+  fetchGlobalLeaderboard,
+  getFirebaseAuthSummary,
+  initFirebase,
+  signInOrRegisterFirebaseEmail,
+  signInWithFirebaseGoogle,
+  signOutFirebaseAccount,
+  syncProgressWithFirebase,
+  trackFirebaseEvent
+} from './services/firebaseClient.js';
 import {
   DUEL_MISTAKE_PENALTY_MS,
   DUEL_SKIP_PENALTY_MS,
@@ -180,6 +185,38 @@ window.addEventListener('beforeunload', flushProgress);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flushProgress();
 });
+
+let firebaseSyncTimer = null;
+function scheduleFirebaseSync() {
+  if (firebaseSyncTimer) clearTimeout(firebaseSyncTimer);
+  firebaseSyncTimer = setTimeout(() => {
+    syncProgressWithFirebase(progress, {
+      rankTitle: getRankProgressInfo(progress.iq).rank,
+      mergeRemote: false
+    }).catch(() => {});
+  }, 1200);
+}
+
+initFirebase();
+trackFirebaseEvent('app_open', { app_version: APP_VERSION });
+syncProgressWithFirebase(progress, {
+  rankTitle: getRankProgressInfo(progress.iq).rank,
+  mergeRemote: true
+})
+  .then((res) => {
+    if (res?.ok && res.restoredFromCloud && res.mergedState) {
+      progress = res.mergedState;
+      saveProgress(progress);
+      soundEngine.setMuted(progress.muted);
+      soundEngine.setMusicEnabled(progress.musicEnabled);
+      soundEngine.setHapticsEnabled(progress.hapticsEnabled);
+      applyUiMode(progress.uiMode);
+      if (['home', 'chapters', 'chapter', 'settings'].includes(state.screen)) {
+        renderScreen();
+      }
+    }
+  })
+  .catch(() => {});
 
 fetchContentManifest().then(({ manifest, source }) => {
   if (manifest) {
@@ -945,7 +982,7 @@ function renderSettingsTab() {
           <span>↗</span>
         </a>
         <button id="set-tab-backup" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">☁️</span> Backup &amp; Transfer Save Code</span>
+          <span class="settings-row-left"><span class="settings-row-ico">☁️</span> Firebase Cloud Sync &amp; Backup</span>
           <span>›</span>
         </button>
         <button id="set-tab-rewards" class="settings-row-btn">
@@ -962,6 +999,10 @@ function renderSettingsTab() {
         </button>
         <button id="set-tab-trophies" class="settings-row-btn">
           <span class="settings-row-left"><span class="settings-row-ico">🏆</span> Trophies &amp; Ranks</span>
+          <span>›</span>
+        </button>
+        <button id="set-tab-leaderboard" class="settings-row-btn">
+          <span class="settings-row-left"><span class="settings-row-ico">🌍</span> Global IQ Leaderboard</span>
           <span>›</span>
         </button>
         <button id="set-tab-guide" class="settings-row-btn">
@@ -1041,6 +1082,13 @@ function renderSettingsTab() {
     progress.muted = !progress.muted;
     soundEngine.setMuted(progress.muted);
     saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
     renderSettingsTab();
   };
   document.getElementById('set-tab-music').onclick = () => {
@@ -1048,6 +1096,13 @@ function renderSettingsTab() {
     soundEngine.setMusicEnabled(progress.musicEnabled);
     soundEngine.playTap();
     saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
     renderSettingsTab();
   };
   document.getElementById('set-tab-haptics').onclick = () => {
@@ -1055,6 +1110,13 @@ function renderSettingsTab() {
     soundEngine.setHapticsEnabled(progress.hapticsEnabled);
     soundEngine.playTap();
     saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
     renderSettingsTab();
   };
   document.getElementById('set-tab-backup').onclick = () => {
@@ -1087,6 +1149,11 @@ function renderSettingsTab() {
   document.getElementById('set-tab-trophies').onclick = () => {
     soundEngine.playTap();
     state.modal = { type: 'trophies' };
+    renderModal();
+  };
+  document.getElementById('set-tab-leaderboard').onclick = () => {
+    soundEngine.playTap();
+    state.modal = { type: 'leaderboard', loading: true, entries: [], errorMsg: '' };
     renderModal();
   };
   document.getElementById('set-tab-guide').onclick = () => {
@@ -1584,6 +1651,13 @@ function renderPlay() {
     }
     progress.coins += rewardCoins;
     saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
     const challengeInfo = encodeDuelChallenge({
       seed: m.seed,
       diff: m.diff,
@@ -1696,6 +1770,13 @@ function renderPlay() {
       }
     }
     saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
 
     const sf = document.getElementById('stage-frame');
     if (sf) {
@@ -1749,6 +1830,10 @@ function renderPlay() {
       wm.innerHTML = `${svgBossCrown(14)} BOSS`;
       stage.appendChild(wm);
     }
+    trackFirebaseEvent('level_start', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0
+    });
   } catch {
     stage.innerHTML = `
       <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center;">
@@ -1891,12 +1976,26 @@ function renderPlay() {
           if (lvl.isInfinity) {
             progress.infinityStage = Math.max(progress.infinityStage || 1, lvl.stageNum + 1);
             saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
             state.activeLevel = getInfinityLevel(lvl.stageNum + 1);
             renderScreen();
             return;
           }
           advanceCampaignClear(progress, lvl.chapterId, lvl.levelInChapter, 1, true);
           saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
           const nextRef = getNextLevelRef(lvl.chapterId, lvl.levelInChapter);
           if (nextRef) startCampaignLevel(nextRef.chapterId, nextRef.levelInChapter);
           else startInfinity();
@@ -1929,6 +2028,13 @@ function renderPlay() {
     if (progress.hintsBalance > 0) {
       progress.hintsBalance--;
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       showHint();
       return;
     }
@@ -1938,6 +2044,13 @@ function renderPlay() {
         progress.hintsBalance += 3;
         progress.hintsBalance--;
         saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
         showHint();
       },
       (onReward, label) => {
@@ -2137,6 +2250,13 @@ function renderModal() {
           () => {
             progress.coins += coinsGain;
             saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
             soundEngine.playCoin();
             m.coinsGain *= 2;
             m.doubled = true;
@@ -2262,6 +2382,13 @@ function renderModal() {
         progress.hintsBalance += prize.hints;
         progress.totalSpins = (progress.totalSpins || 0) + 1;
         saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
 
         const achs = checkNewAchievements(progress);
         achs.forEach((a) => showAchievementBanner(a));
@@ -2312,9 +2439,24 @@ function renderModal() {
     const newlyUnlocked = checkNewAchievements(progress);
     if (newlyUnlocked.length > 0) {
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       newlyUnlocked.forEach((a) => showAchievementBanner(a));
     }
     root.innerHTML = renderTrophiesModalHtml(progress);
+    const lbOpenBtn = document.getElementById('trophies-open-leaderboard');
+    if (lbOpenBtn) {
+      lbOpenBtn.onclick = () => {
+        soundEngine.playTap();
+        state.modal = { type: 'leaderboard', loading: true, entries: [], errorMsg: '' };
+        renderModal();
+      };
+    }
     document.getElementById('close-modal').onclick = () => {
       state.modal = null;
       syncActiveUiAfterModal();
@@ -2350,6 +2492,13 @@ function renderModal() {
         () => {
           progress.hintsBalance += 3;
           saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
           soundEngine.playPop();
           state.modal = { type: 'hintVault' };
           syncActiveUiAfterModal();
@@ -2371,6 +2520,13 @@ function renderModal() {
         progress.coins -= 100;
         progress.hintsBalance += 3;
         saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
         soundEngine.playPop();
         syncActiveUiAfterModal();
       };
@@ -2414,6 +2570,94 @@ function renderModal() {
     document.getElementById('close-modal').onclick = () => {
       state.modal = null;
       renderModal();
+    };
+  } else if (m.type === 'leaderboard') {
+    const myRankInfo = getRankProgressInfo(progress.iq);
+    const myTotalSolved = getTotalSolved();
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-card" style="max-width:460px; max-height:90dvh; overflow-y:auto;">
+          <div class="badge">🌍 Global Sleuth Rankings</div>
+          <h2 style="margin:10px 0 4px;">World IQ Leaderboard</h2>
+          <div style="font-size:0.78rem; font-weight:800; color:var(--muted); margin-bottom:10px;">
+            Your Stats: <b>🧠 ${progress.iq} IQ</b> • <b>🏆 ${myTotalSolved} Solved</b> (${escapeHtml(myRankInfo.rank)})
+          </div>
+          ${
+            m.loading
+              ? `<div style="padding:26px 12px; font-weight:800; color:var(--muted);">Loading top Firebase players...</div>`
+              : m.errorMsg
+                ? `<div style="padding:14px; border-radius:14px; background:#fef2f2; border:2px solid #dc2626; color:#991b1b; font-weight:800; font-size:0.82rem; margin-bottom:10px;">${escapeHtml(m.errorMsg)}</div>`
+                : m.entries.length === 0
+                  ? `<div style="padding:20px 12px; border-radius:14px; background:#f8fafc; border:2px dashed #94a3b8; font-weight:800; color:#475569; font-size:0.84rem; margin-bottom:10px;">
+                       You are the pioneer! Tap <b>Sync &amp; Refresh</b> below to claim <b>#1</b> on Firebase!
+                     </div>`
+                  : `<div style="display:flex; flex-direction:column; gap:7px; max-height:290px; overflow-y:auto; text-align:left; margin-bottom:10px;">
+                       ${m.entries
+                         .map((row, idx) => {
+                           const isMe = m.currentUid && row.uid === m.currentUid;
+                           const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                           return `
+                             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border:2.5px solid #1e293b; border-radius:14px; background:${
+                               isMe ? '#fef08a' : idx < 3 ? '#f0fdf4' : '#f8fafc'
+                             }; color:#1e293b;">
+                               <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                                 <span style="min-width:26px; font-weight:900; font-size:0.95rem; text-align:center;">${medal}</span>
+                                 ${renderAvatarHtml(row.avatarPreset, 28)}
+                                 <div style="min-width:0;">
+                                   <div style="font-weight:900; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                     ${escapeHtml(row.displayName)}${isMe ? ' (YOU)' : ''}
+                                   </div>
+                                   <div style="font-size:0.7rem; font-weight:800; color:#64748b;">
+                                     ${escapeHtml(row.rankTitle)} • 🏆 ${row.totalSolved}
+                                   </div>
+                                 </div>
+                               </div>
+                               <span class="badge" style="background:#dbeafe; color:#1e3a8a; flex-shrink:0;">🧠 ${row.iq}</span>
+                             </div>
+                           `;
+                         })
+                         .join('')}
+                     </div>`
+          }
+          <div class="modal-actions" style="display:flex; gap:8px;">
+            <button id="lb-refresh-btn" class="btn btn-blue" style="flex:1;" ${m.loading ? 'disabled' : ''}>🔄 Sync &amp; Refresh</button>
+            <button id="close-modal" class="btn btn-primary" style="flex:1;">Back</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const loadLb = async () => {
+      await syncProgressWithFirebase(progress, { rankTitle: myRankInfo.rank, mergeRemote: false });
+      const res = await fetchGlobalLeaderboard(25);
+      if (state.modal?.type !== 'leaderboard') return;
+      state.modal.loading = false;
+      if (res.ok) {
+        state.modal.entries = res.entries;
+        state.modal.currentUid = res.currentUid;
+        state.modal.errorMsg = '';
+      } else {
+        state.modal.entries = [];
+        state.modal.errorMsg = res.error || 'Unable to load rankings.';
+      }
+      renderModal();
+    };
+
+    if (m.loading && !m.fetching) {
+      m.fetching = true;
+      loadLb();
+    }
+
+    document.getElementById('lb-refresh-btn').onclick = () => {
+      soundEngine.playTap();
+      m.loading = true;
+      m.fetching = false;
+      renderModal();
+    };
+    document.getElementById('close-modal').onclick = () => {
+      soundEngine.playTap();
+      state.modal = null;
+      syncActiveUiAfterModal();
     };
   } else if (m.type === 'updates') {
     const notes = state.manifest?.releaseNotes || [
@@ -2594,6 +2838,13 @@ function renderModal() {
     document.getElementById('buy-noads').onclick = () => {
       progress.adsRemoved = true;
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       soundEngine.playVictory();
       launchConfetti();
       m.feedbackMsg = '✓ VIP No-Ads Activated! Forced breaks removed.';
@@ -2603,6 +2854,13 @@ function renderModal() {
       progress.hintsBalance += 15;
       progress.coins += 500;
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       soundEngine.playVictory();
       launchConfetti();
       m.feedbackMsg = '⚡ Added +15 🔑 Hints & +500 🪙 Coins!';
@@ -2618,6 +2876,13 @@ function renderModal() {
       progress.coins -= 100;
       progress.hintsBalance += 3;
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       soundEngine.playPop();
       m.feedbackMsg = '✓ Traded 100 🪙 Coins for +3 🔑 Hints!';
       syncActiveUiAfterModal();
@@ -2629,6 +2894,13 @@ function renderModal() {
         if (progress.ownedThemes.includes(th.id)) {
           progress.activeTheme = th.id;
           saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
           soundEngine.playTap();
           m.feedbackMsg = `🎨 Equipped "${th.name}" board theme!`;
           syncActiveUiAfterModal();
@@ -2637,6 +2909,13 @@ function renderModal() {
           progress.ownedThemes.push(th.id);
           progress.activeTheme = th.id;
           saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
           soundEngine.playPop();
           m.feedbackMsg = `🎨 Unlocked & Equipped "${th.name}"!`;
           syncActiveUiAfterModal();
@@ -2753,6 +3032,13 @@ function renderModal() {
       progress.muted = !progress.muted;
       soundEngine.setMuted(progress.muted);
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       renderModal();
     };
     const askReset = document.getElementById('set-reset-ask');
@@ -2956,6 +3242,13 @@ function renderModal() {
       progress.playerName = sanitizePlayerName(nameInput.value);
       progress.playerAvatar = sanitizePlayerAvatar(m.draftAvatar);
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       soundEngine.playPop();
       state.modal = null;
       if (state.screen === 'play') {
@@ -2976,14 +3269,61 @@ function renderModal() {
     };
   } else if (m.type === 'backup') {
     const backupCode = exportSignedSaveCode(progress);
+    const fbSummary = getFirebaseAuthSummary();
     root.innerHTML = `
       <div class="modal-backdrop">
-        <div class="modal-card" style="max-width:460px; text-align:left;">
-          <div class="badge">☁️ Signed Save Backup</div>
-          <h2 style="margin:10px 0 4px;">Export or Restore Progress</h2>
+        <div class="modal-card" style="max-width:460px; max-height:92dvh; overflow-y:auto; text-align:left;">
+          <div class="badge">☁️ Firebase Cloud &amp; Save Backup</div>
+          <h2 style="margin:10px 0 4px;">Cloud Sync &amp; Progress Vault</h2>
           <p style="color:var(--muted); font-weight:700; font-size:0.82rem; margin:0 0 10px;">
-            Save your IQ, Chapters, Coins, Hints &amp; Avatar safely using your verified ClueGleam backup code.
+            Your progress automatically syncs to Firebase Cloud (${escapeHtml(fbSummary.providerLabel)}) and can also be exported with a signed code.
           </p>
+
+          <div style="background:#f0fdf4; border:2.5px solid #16a34a; border-radius:16px; padding:10px 12px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div style="font-size:0.78rem; font-weight:900; color:#166534;">
+                ${fbSummary.connected ? `🟢 ${escapeHtml(fbSummary.providerLabel)}` : '☁️ Firebase Cloud Ready'}
+              </div>
+              <button id="fb-sync-btn" class="btn btn-primary btn-sm" ${m.cloudBusy ? 'disabled' : ''}>
+                ${m.cloudBusy ? 'Syncing...' : '☁️ Sync Cloud Now'}
+              </button>
+            </div>
+            ${
+              m.cloudMsg
+                ? `<div style="font-size:0.76rem; font-weight:800; color:#15803d; margin-top:6px;">${escapeHtml(m.cloudMsg)}</div>`
+                : ''
+            }
+            ${
+              m.cloudErr
+                ? `<div style="font-size:0.76rem; font-weight:800; color:#dc2626; margin-top:6px;">${escapeHtml(m.cloudErr)}</div>`
+                : ''
+            }
+            <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="fb-toggle-auth" class="btn btn-sm" style="flex:1; background:#ffffff; color:#0f172a;">
+                ${m.showAuth ? '▲ Hide Account Link' : fbSummary.isAnonymous ? '🔐 Link Email / Google (Cross-Device)' : '⚙️ Switch / Manage Account'}
+              </button>
+              ${
+                !fbSummary.isAnonymous
+                  ? `<button id="fb-signout-btn" class="btn btn-sm" style="background:#fee2e2; color:#991b1b;">Sign Out</button>`
+                  : ''
+              }
+            </div>
+            ${
+              m.showAuth
+                ? `<div style="margin-top:10px; border-top:2px dashed #86efac; padding-top:8px; display:flex; flex-direction:column; gap:7px;">
+                    <input id="fb-email-in" type="email" placeholder="Email (e.g. name@gmail.com)" value="${escapeHtml(m.draftEmail || '')}" style="width:100%; padding:8px 10px; border-radius:10px; border:2px solid #1e293b; font-weight:700; font-size:0.84rem;" />
+                    <input id="fb-pass-in" type="password" placeholder="Password (6+ chars)" value="${escapeHtml(m.draftPass || '')}" style="width:100%; padding:8px 10px; border-radius:10px; border:2px solid #1e293b; font-weight:700; font-size:0.84rem;" />
+                    <div style="display:flex; gap:6px;">
+                      <button id="fb-signin-btn" class="btn btn-blue btn-sm" style="flex:1;" ${m.cloudBusy ? 'disabled' : ''}>Sign In</button>
+                      <button id="fb-signup-btn" class="btn btn-gold btn-sm" style="flex:1;" ${m.cloudBusy ? 'disabled' : ''}>Create Account</button>
+                    </div>
+                    <button id="fb-google-btn" class="btn btn-sm" style="width:100%; background:#ffffff; color:#1e293b;" ${m.cloudBusy ? 'disabled' : ''}>
+                      G • Sign In with Google (Web / Chrome)
+                    </button>
+                  </div>`
+                : ''
+            }
+          </div>
 
           <div style="font-size:0.78rem; font-weight:900; margin-bottom:4px;">Your Current Save Code:</div>
           <textarea id="backup-export-area" class="backup-code-box" readonly>${escapeHtml(backupCode)}</textarea>
@@ -3015,6 +3355,109 @@ function renderModal() {
       </div>
     `;
 
+    document.getElementById('fb-sync-btn').onclick = async () => {
+      soundEngine.playTap();
+      m.cloudBusy = true;
+      m.cloudErr = '';
+      m.cloudMsg = '';
+      renderModal();
+      const res = await syncProgressWithFirebase(progress, {
+        rankTitle: getRankProgressInfo(progress.iq).rank,
+        mergeRemote: true
+      });
+      m.cloudBusy = false;
+      if (res.ok) {
+        if (res.mergedState) {
+          progress = res.mergedState;
+          saveProgress(progress);
+        }
+        soundEngine.playPop();
+        m.cloudMsg = res.restoredFromCloud
+          ? '✓ Restored higher progress from Firebase Cloud & synced!'
+          : '✓ Synced progress & leaderboard rank to Firebase Cloud!';
+      } else {
+        m.cloudErr = res.error || 'Could not sync right now.';
+      }
+      renderModal();
+    };
+
+    document.getElementById('fb-toggle-auth').onclick = () => {
+      soundEngine.playTap();
+      m.showAuth = !m.showAuth;
+      renderModal();
+    };
+
+    const fbSignout = document.getElementById('fb-signout-btn');
+    if (fbSignout) {
+      fbSignout.onclick = async () => {
+        soundEngine.playTap();
+        await signOutFirebaseAccount();
+        m.cloudMsg = 'Signed out from cloud account (local progress stays safe).';
+        m.cloudErr = '';
+        renderModal();
+      };
+    }
+
+    if (m.showAuth) {
+      const readCreds = () => {
+        m.draftEmail = document.getElementById('fb-email-in')?.value || '';
+        m.draftPass = document.getElementById('fb-pass-in')?.value || '';
+        return { email: m.draftEmail, password: m.draftPass };
+      };
+      const handleEmailAuth = async (createAccount) => {
+        const { email, password } = readCreds();
+        soundEngine.playTap();
+        m.cloudBusy = true;
+        m.cloudErr = '';
+        m.cloudMsg = '';
+        renderModal();
+        const res = await signInOrRegisterFirebaseEmail({
+          email,
+          password,
+          createAccount,
+          currentProgress: progress,
+          rankTitle: getRankProgressInfo(progress.iq).rank
+        });
+        m.cloudBusy = false;
+        if (res.ok) {
+          if (res.syncRes?.mergedState) {
+            progress = res.syncRes.mergedState;
+            saveProgress(progress);
+          }
+          soundEngine.playVictory();
+          m.cloudMsg = `✓ Connected as ${res.summary?.email || email}! Progress synced.`;
+          m.showAuth = false;
+        } else {
+          soundEngine.playBuzz();
+          m.cloudErr = res.error || 'Could not sign in.';
+        }
+        renderModal();
+      };
+      document.getElementById('fb-signin-btn').onclick = () => handleEmailAuth(false);
+      document.getElementById('fb-signup-btn').onclick = () => handleEmailAuth(true);
+      document.getElementById('fb-google-btn').onclick = async () => {
+        soundEngine.playTap();
+        m.cloudBusy = true;
+        m.cloudErr = '';
+        m.cloudMsg = '';
+        renderModal();
+        const res = await signInWithFirebaseGoogle(progress, getRankProgressInfo(progress.iq).rank);
+        m.cloudBusy = false;
+        if (res.ok) {
+          if (res.syncRes?.mergedState) {
+            progress = res.syncRes.mergedState;
+            saveProgress(progress);
+          }
+          soundEngine.playVictory();
+          m.cloudMsg = `✓ Google Cloud Connected (${res.summary?.email || 'Synced'})!`;
+          m.showAuth = false;
+        } else {
+          m.cloudErr = res.error || 'Google sign-in unavailable.';
+        }
+        renderModal();
+      };
+    }
+
     document.getElementById('backup-copy-btn').onclick = () => {
       navigator.clipboard?.writeText(backupCode).catch(() => {});
       soundEngine.playPop();
@@ -3033,6 +3476,13 @@ function renderModal() {
       }
       progress = res.state;
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       soundEngine.setMuted(progress.muted);
       soundEngine.setMusicEnabled(progress.musicEnabled);
       soundEngine.setHapticsEnabled(progress.hapticsEnabled);
@@ -3502,9 +3952,13 @@ function renderModal() {
               <span>🎯 Daily Quests &amp; Fever Streak</span>
               <span class="dots-pill">${claimableMissions > 0 ? `${claimableMissions} Ready!` : `🔥 ${progress.winStreak || 0}x`}</span>
             </button>
+            <button id="md-leaderboard" class="dots-row-btn">
+              <span>🌍 Global IQ Leaderboard</span>
+              <span class="dots-pill">Live</span>
+            </button>
             <button id="md-backup" class="dots-row-btn">
-              <span>☁️ Save &amp; Transfer Backup Code</span>
-              <span class="dots-pill">Offline</span>
+              <span>☁️ Firebase Cloud Sync &amp; Backup</span>
+              <span class="dots-pill">Cloud</span>
             </button>
             ${
               state.screen === 'play'
@@ -3556,6 +4010,13 @@ function renderModal() {
       soundEngine.setMuted(progress.muted);
       soundEngine.playTap();
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       renderModal();
     };
     document.getElementById('md-music').onclick = () => {
@@ -3563,6 +4024,13 @@ function renderModal() {
       soundEngine.setMusicEnabled(progress.musicEnabled);
       soundEngine.playTap();
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       renderModal();
     };
     document.getElementById('md-haptics').onclick = () => {
@@ -3570,6 +4038,13 @@ function renderModal() {
       soundEngine.setHapticsEnabled(progress.hapticsEnabled);
       soundEngine.playTap();
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       renderModal();
     };
     document.getElementById('md-mode').onclick = () => {
@@ -3590,6 +4065,11 @@ function renderModal() {
     document.getElementById('md-missions').onclick = () => {
       soundEngine.playTap();
       state.modal = { type: 'missions' };
+      renderModal();
+    };
+    document.getElementById('md-leaderboard').onclick = () => {
+      soundEngine.playTap();
+      state.modal = { type: 'leaderboard', loading: true, entries: [], errorMsg: '' };
       renderModal();
     };
     document.getElementById('md-backup').onclick = () => {
@@ -3635,6 +4115,13 @@ function renderModal() {
         const reward = claimDailyMission(progress, todayKey, mid);
         if (reward) {
           saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
           soundEngine.playVictory();
           launchConfetti();
           syncActiveUiAfterModal();
@@ -3816,6 +4303,13 @@ function renderModal() {
         };
       }
       saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
       soundEngine.playVictory();
       launchConfetti();
       m.statusMsg = res.restoredFromCloud
@@ -3877,6 +4371,13 @@ function renderModal() {
         }
         progress = res.state;
         saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
         soundEngine.setMuted(progress.muted);
         soundEngine.setMusicEnabled(progress.musicEnabled);
         soundEngine.setHapticsEnabled(progress.hapticsEnabled);
@@ -3913,6 +4414,13 @@ function renderModal() {
         soundEngine.playTap();
         progress.googleAccount = { linked: false, email: '', displayName: '', lastSyncedAt: 0, driveSynced: false };
         saveProgress(progress);
+    trackFirebaseEvent('level_complete', {
+      chapter_id: lvl.chapterId || 0,
+      level_num: lvl.levelInChapter || 0,
+      stars,
+      iq: progress.iq
+    });
+    scheduleFirebaseSync();
         m.statusMsg = 'Google account unlinked. Local progress stays safe.';
         renderModal();
       };

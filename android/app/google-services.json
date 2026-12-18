@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "622544543270",
+    "project_id": "cluegleam-brain-lab-863f4",
+    "storage_bucket": "cluegleam-brain-lab-863f4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:622544543270:android:835f61abcd56b5447690e7",
+        "android_client_info": {
+          "package_name": "com.cluegleam.brainlab"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6fVD0nzHA3Yo1oB7AVvXbPJMkiHxNkLo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

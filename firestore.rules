@@ -1,0 +1,153 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — ClueGleam (cluegleam-brain-lab-863f4)
+// ===============================================================
+//
+// Collection: players
+// Document ID: {userId} (Firebase Auth UID)
+// Purpose: Private encrypted/signed cloud save backup for each player.
+// Access: Owner-only get, create, update, delete; list is disabled.
+// Fields:
+//   - uid: string (required, immutable, must equal {userId})
+//   - playerName: string (required, 1..25 chars)
+//   - iq: int (required, 0..500000)
+//   - totalSolved: int (required, 0..2500)
+//   - coins: int (required, 0..10000000)
+//   - signedBackup: string (required, 10..350000 chars)
+//   - updatedAt: int (required, > 0, epoch milliseconds/seconds)
+//
+// Collection: leaderboard
+// Document ID: {userId} (Firebase Auth UID)
+// Purpose: Public Global Top Sleuths ranking (no sensitive PII).
+// Access: Public read (get & list) for signed-in and guest players;
+//         owner-only create, update, delete.
+// Fields:
+//   - uid: string (required, immutable, must equal {userId})
+//   - displayName: string (required, 1..25 chars)
+//   - avatarPreset: string (required, 1..40 chars)
+//   - iq: int (required, 0..500000)
+//   - totalSolved: int (required, 0..2500)
+//   - rankTitle: string (required, 1..32 chars)
+//   - updatedAt: int (required, > 0, epoch milliseconds/seconds)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request comes from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the document path {userId}
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify uid field matches the authenticated user on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate that all required fields exist on the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string type and inclusive length bounds
+    function validStringLength(value, minLen, maxLen) {
+      return value is string &&
+             value.size() >= minLen &&
+             value.size() <= maxLen;
+    }
+
+    // Validate integer type and inclusive range bounds
+    function validIntRange(value, minVal, maxVal) {
+      return value is int &&
+             value >= minVal &&
+             value <= maxVal;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidPlayerBackup(data, userId) {
+      let keys = ['uid', 'playerName', 'iq', 'totalSolved', 'coins', 'signedBackup', 'updatedAt'];
+      return hasOnlyAllowedFields(keys) &&
+             hasRequiredFields(keys) &&
+             data.uid is string && data.uid == userId &&
+             validStringLength(data.playerName, 1, 25) &&
+             validIntRange(data.iq, 0, 500000) &&
+             validIntRange(data.totalSolved, 0, 2500) &&
+             validIntRange(data.coins, 0, 10000000) &&
+             validStringLength(data.signedBackup, 10, 350000) &&
+             data.updatedAt is int && data.updatedAt > 0;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      let keys = ['uid', 'displayName', 'avatarPreset', 'iq', 'totalSolved', 'rankTitle', 'updatedAt'];
+      return hasOnlyAllowedFields(keys) &&
+             hasRequiredFields(keys) &&
+             data.uid is string && data.uid == userId &&
+             validStringLength(data.displayName, 1, 25) &&
+             validStringLength(data.avatarPreset, 1, 40) &&
+             validIntRange(data.iq, 0, 500000) &&
+             validIntRange(data.totalSolved, 0, 2500) &&
+             validStringLength(data.rankTitle, 1, 32) &&
+             data.updatedAt is int && data.updatedAt > 0;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Private cloud save backup per player (enumeration via list disallowed)
+    match /players/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+                       uidUnchanged() &&
+                       isValidPlayerBackup(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+                       uidNotModified() &&
+                       isValidPlayerBackup(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+    }
+
+    // Public Global Top Sleuths leaderboard (readable by all, writable only by owner)
+    match /leaderboard/{userId} {
+      allow read: if true;
+      allow create: if isOwner(userId) &&
+                       uidUnchanged() &&
+                       isValidLeaderboardEntry(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+                       uidNotModified() &&
+                       isValidLeaderboardEntry(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny all unmatched paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

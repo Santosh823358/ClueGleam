@@ -495,8 +495,9 @@ export function renderTrophiesModalHtml(progress) {
           }).join('')}
         </div>
 
-        <div class="modal-actions">
-          <button id="close-modal" class="btn btn-primary">Back</button>
+        <div class="modal-actions" style="display:flex; gap:8px;">
+          <button id="trophies-open-leaderboard" class="btn btn-gold" style="flex:1;">🌍 Leaderboard</button>
+          <button id="close-modal" class="btn btn-primary" style="flex:1;">Back</button>
         </div>
       </div>
     </div>
@@ -659,8 +660,9 @@ export function renderMissionsModalHtml(progress, dateKey) {
           }).join('')}
         </div>
 
-        <div class="modal-actions">
-          <button id="close-modal" class="btn btn-primary">Back</button>
+        <div class="modal-actions" style="display:flex; gap:8px;">
+          <button id="trophies-open-leaderboard" class="btn btn-gold" style="flex:1;">🌍 Leaderboard</button>
+          <button id="close-modal" class="btn btn-primary" style="flex:1;">Back</button>
         </div>
       </div>
     </div>
