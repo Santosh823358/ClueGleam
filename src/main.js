@@ -12,9 +12,10 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const isNativeApp = Capacitor.isNativePlatform();
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
+import { gameIcon } from './art/uiIcons.js';
 import {
   deleteFirebaseAccountAndData,
   fetchGlobalLeaderboard,
@@ -393,11 +394,11 @@ function bindTopHudHandlers() {
 
 function renderGameDockHtml(activeTab) {
   const tabs = [
-    { id: 'home', icon: '🏠', label: 'Home' },
-    { id: 'chapters', icon: '🗺️', label: 'Chapters' },
-    { id: 'demo', icon: '🧪', label: 'Demo' },
-    { id: 'howtoplay', icon: '📖', label: 'Guide' },
-    { id: 'settings', icon: '⚙️', label: 'Settings' }
+    { id: 'home', icon: gameIcon('home', 21), label: 'Home' },
+    { id: 'chapters', icon: gameIcon('map', 21), label: 'Chapters' },
+    { id: 'demo', icon: gameIcon('flask', 21), label: 'Demo' },
+    { id: 'howtoplay', icon: gameIcon('book', 21), label: 'Guide' },
+    { id: 'settings', icon: gameIcon('gear', 21), label: 'Settings' }
   ];
   return `
     <nav class="game-dock" id="game-dock" aria-label="Main Navigation">
@@ -560,10 +561,10 @@ function startDuelMatch({ mode, seed, diff, p1Name, p2Name, targetChallenge = nu
 }
 
 const CHAPTER_BIOMES = {
-  1: { icon: '🔍', name: 'Lantern Meadow', sub: '🟢 Warmup Trails • Ancient Grandma Cottage', cls: 'saga-world-1' },
-  2: { icon: '🕵️', name: 'Clockwork Harbor', sub: '🟡 Brass Piers • Cipher & Logic Docks', cls: 'saga-world-2' },
-  3: { icon: '⚖️', name: 'Crystal Observatory', sub: '🟠 Arcane Star-Vaults • Deep Deduction', cls: 'saga-world-3' },
-  4: { icon: '👑', name: 'Grandmaster Citadel', sub: '🟣 Royal Detective Trials • Summit 2000', cls: 'saga-world-4' }
+  1: { icon: gameIcon('home', 16), name: 'Lantern Meadow', sub: 'Warmup Trails • Ancient Grandma Cottage', cls: 'saga-world-1' },
+  2: { icon: gameIcon('map', 16), name: 'Clockwork Harbor', sub: 'Brass Piers • Cipher & Logic Docks', cls: 'saga-world-2' },
+  3: { icon: gameIcon('torch', 16), name: 'Crystal Observatory', sub: 'Arcane Star-Vaults • Deep Deduction', cls: 'saga-world-3' },
+  4: { icon: gameIcon('crown', 16), name: 'Grandmaster Citadel', sub: 'Royal Detective Trials • Summit 2000', cls: 'saga-world-4' }
 };
 
 const SAGA_SEG_LEVELS = 25;
@@ -664,9 +665,9 @@ function buildSagaSegmentHtml({ ch, segIdx, totalLevels, currentOpenLvl }) {
         const badgeHtml = isBoss
           ? `<span class="saga-node-crest boss" title="Boss Stage (+35 Coins)">${svgBossCrown(16)}</span>`
           : isGrandma
-            ? `<span class="saga-node-crest grandma" title="Ancient Grandma Puzzle">👵</span>`
+            ? `<span class="saga-node-crest grandma" title="Ancient Grandma Puzzle">${svgGrandma(16)}</span>`
             : isChest
-              ? `<span class="saga-node-crest chest" title="Milestone Bonus (+25 Coins)">🎁</span>`
+              ? `<span class="saga-node-crest chest" title="Milestone Bonus (+25 Coins)">${gameIcon('gift', 15)}</span>`
               : '';
         const starsHtml = done
           ? `<div class="saga-stars" aria-label="${starCount} stars">${[1, 2, 3]
@@ -675,7 +676,7 @@ function buildSagaSegmentHtml({ ch, segIdx, totalLevels, currentOpenLvl }) {
           : isCurrent
             ? `<div class="saga-play-flag">▶ #${labelNum}</div>`
             : !open
-              ? `<div class="saga-lock-tag">🔒</div>`
+              ? `<div class="saga-lock-tag">${gameIcon('lock', 12)}</div>`
               : `<div class="saga-stars"><span class="saga-star dim">★</span><span class="saga-star dim">★</span><span class="saga-star dim">★</span></div>`;
         return `
           <div class="saga-node-wrap ${isCurrent ? 'is-current' : ''}" ${
@@ -844,15 +845,15 @@ function renderHome() {
             ${renderAvatarHtml(progress.playerAvatar, 30)}
             <div class="home-hud-profile-txt">
               <span class="home-profile-name">${escapeHtml(progress.playerName || 'Player')}</span>
-              <span class="home-hud-sub">🧠 ${progress.iq} • 🏆 ${totalSolved}${
-                progress.winStreak >= 2 ? ` • 🔥${progress.winStreak}x` : ''
+              <span class="home-hud-sub">${gameIcon('brain', 14)} ${progress.iq} • ${gameIcon('trophy', 14)} ${totalSolved}${
+                progress.winStreak >= 2 ? ` • ${gameIcon('flame', 14)}${progress.winStreak}x` : ''
               }</span>
             </div>
           </button>
         </div>
 
         <div class="home-currency-row">
-          <span class="coin-pill">🪙 ${progress.coins}</span>
+          <span class="coin-pill">${gameIcon('coin', 16)} ${progress.coins}</span>
           <button id="btn-menu-dots" class="menu-trigger-btn" title="Quick Options, Daily IQ, Duel & Infinity (⋮)" aria-label="More Options">
             <span class="menu-dots-ico">⋮</span>
           </button>
@@ -951,26 +952,26 @@ function renderSettingsTab() {
 
       <div class="settings-quick-grid-4">
         <button id="set-tab-sound" class="settings-quick-btn">
-          <span style="font-size:1.35rem;">${progress.muted ? '🔇' : '🔊'}</span>
+          <span>${gameIcon(progress.muted ? 'soundOff' : 'soundOn', 24)}</span>
           <span>SFX: ${progress.muted ? 'Off' : 'On'}</span>
         </button>
         <button id="set-tab-music" class="settings-quick-btn">
-          <span style="font-size:1.35rem;">${progress.musicEnabled ? '🎵' : '🔕'}</span>
+          <span>${gameIcon(progress.musicEnabled ? 'musicOn' : 'musicOff', 24)}</span>
           <span>Music: ${progress.musicEnabled ? 'On' : 'Off'}</span>
         </button>
         <button id="set-tab-haptics" class="settings-quick-btn">
-          <span style="font-size:1.35rem;">${progress.hapticsEnabled ? '📳' : '📴'}</span>
+          <span>${gameIcon(progress.hapticsEnabled ? 'hapticsOn' : 'hapticsOff', 24)}</span>
           <span>Haptics: ${progress.hapticsEnabled ? 'On' : 'Off'}</span>
         </button>
         <button id="set-tab-mode" class="settings-quick-btn">
-          <span style="font-size:1.35rem;">${modeObj.icon}</span>
+          <span>${gameIcon(modeObj.id === 'dark' ? 'modeDark' : modeObj.id === 'light' ? 'modeLight' : 'modeSky', 24)}</span>
           <span>Mode: ${modeObj.label}</span>
         </button>
       </div>
 
       <div class="settings-menu-list">
         <button id="set-tab-missions" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">🎯</span> Daily Missions &amp; Combo Rewards</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('target', 22)}</span> Daily Missions &amp; Combo Rewards</span>
           <span>›</span>
         </button>
         <a
@@ -985,53 +986,53 @@ function renderSettingsTab() {
           <span>↗</span>
         </a>
         <button id="set-tab-backup" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">☁️</span> Firebase Cloud Sync &amp; Backup</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('cloud', 22)}</span> Firebase Cloud Sync &amp; Backup</span>
           <span>›</span>
         </button>
         <button id="set-tab-rewards" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">📅</span> Daily Bonus &amp; Rewards</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('daily', 22)}</span> Daily Bonus &amp; Rewards</span>
           <span>›</span>
         </button>
         <button id="set-tab-wheel" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">🎡</span> Lucky Spin Wheel</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('wheel', 22)}</span> Lucky Spin Wheel</span>
           <span>›</span>
         </button>
         <button id="set-tab-store" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">🛒</span> Store &amp; Board Themes</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('store', 22)}</span> Store &amp; Board Themes</span>
           <span>›</span>
         </button>
         <button id="set-tab-trophies" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">🏆</span> Trophies &amp; Ranks</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('trophy', 22)}</span> Trophies &amp; Ranks</span>
           <span>›</span>
         </button>
         <button id="set-tab-leaderboard" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">🌍</span> Global IQ Leaderboard</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('globe', 22)}</span> Global IQ Leaderboard</span>
           <span>›</span>
         </button>
         <button id="set-tab-guide" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">📖</span> How to Play Video Guide</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('book', 22)}</span> How to Play Video Guide</span>
           <span>›</span>
         </button>
         <button id="set-tab-updates" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">🚀</span> Live OTA Updates</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('rocket', 22)}</span> Live OTA Updates</span>
           <span>›</span>
         </button>
         <button id="set-tab-download" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">📲</span> ${isNativeApp ? 'Share ClueGleam with Friends' : 'Get Android APK / Share Link'}</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('share', 22)}</span> ${isNativeApp ? 'Share ClueGleam with Friends' : 'Get Android APK / Share Link'}</span>
           <span>›</span>
         </button>
         <button id="set-tab-about" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">ℹ️</span> About Creator (Santosh Kumar Gupta)</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('info', 22)}</span> About Creator (Santosh Kumar Gupta)</span>
           <span>›</span>
         </button>
         <button id="set-tab-privacy" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">🛡️</span> Privacy &amp; Security Policy</span>
+          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('shield', 22)}</span> Privacy &amp; Security Policy</span>
           <span>›</span>
         </button>
         ${
           !confirmReset
             ? `<button id="set-tab-reset-ask" class="settings-row-btn" style="background:#fee2e2; color:#991b1b;">
-                <span class="settings-row-left"><span class="settings-row-ico">🗑️</span> Reset Save Progress</span>
+                <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('trash', 22)}</span> Reset Save Progress</span>
                 <span>›</span>
               </button>`
             : `<div style="background:#fef2f2; border:3px solid #dc2626; border-radius:18px; padding:12px;">
@@ -1288,7 +1289,7 @@ function renderChapterBrowser() {
           const isAct = c.id === ch.id;
           return `
             <button class="chapter-pill-btn ${isAct ? 'active' : ''} ${!openCh ? 'locked' : ''}" data-ch="${c.id}">
-              <span>${openCh ? (doneCh ? '✅' : (CHAPTER_BIOMES[c.id]?.icon || '📘')) : '🔒'} Ch${c.id}</span>
+              <span style="display:inline-flex; align-items:center; gap:5px;">${openCh ? (doneCh ? gameIcon('check', 15) : (CHAPTER_BIOMES[c.id]?.icon || gameIcon('book', 15))) : gameIcon('lock', 15)} Ch${c.id}</span>
               <span style="font-size:0.65rem; opacity:0.85;">${openCh ? `${getChapterSolvedCount(c.id)}/500` : 'Locked'}</span>
             </button>
           `;
@@ -1298,7 +1299,7 @@ function renderChapterBrowser() {
       <div class="chapter-mastery-strip">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.74rem; font-weight:900;">
           <span>${biome.sub}</span>
-          <span>🎁 Gift / 10 • 👑 Boss / 50 • ${chPct}%</span>
+          <span style="display:inline-flex; align-items:center; gap:4px;">${gameIcon('gift', 13)} / 10 • ${gameIcon('crown', 13)} Boss / 50 • ${chPct}%</span>
         </div>
         <div class="progress-wrap" style="height:7px; margin-top:4px;">
           <div class="progress-fill" style="width:${chPct}%"></div>
@@ -2489,10 +2490,10 @@ function renderModal() {
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card" style="max-width:460px; max-height:90dvh; overflow-y:auto;">
-          <div class="badge">🌍 Global Sleuth Rankings</div>
+          <div class="badge">${gameIcon('globe', 15)} Global Sleuth Rankings</div>
           <h2 style="margin:10px 0 4px;">World IQ Leaderboard</h2>
-          <div style="font-size:0.78rem; font-weight:800; color:var(--muted); margin-bottom:10px;">
-            Your Stats: <b>🧠 ${progress.iq} IQ</b> • <b>🏆 ${myTotalSolved} Solved</b> (${escapeHtml(myRankInfo.rank)})
+          <div style="font-size:0.78rem; font-weight:800; color:var(--muted); margin-bottom:10px; display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center;">
+            Your Stats: <b>${gameIcon('brain', 14)} ${progress.iq} IQ</b> • <b>${gameIcon('trophy', 14)} ${myTotalSolved} Solved</b> (${escapeHtml(myRankInfo.rank)})
           </div>
           ${
             m.loading
@@ -2507,24 +2508,31 @@ function renderModal() {
                        ${m.entries
                          .map((row, idx) => {
                            const isMe = m.currentUid && row.uid === m.currentUid;
-                           const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                           const medal =
+                             idx === 0
+                               ? gameIcon('medal1', 24)
+                               : idx === 1
+                                 ? gameIcon('medal2', 24)
+                                 : idx === 2
+                                   ? gameIcon('medal3', 24)
+                                   : `#${idx + 1}`;
                            return `
                              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border:2.5px solid #1e293b; border-radius:14px; background:${
                                isMe ? '#fef08a' : idx < 3 ? '#f0fdf4' : '#f8fafc'
                              }; color:#1e293b;">
                                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                                 <span style="min-width:26px; font-weight:900; font-size:0.95rem; text-align:center;">${medal}</span>
+                                 <span style="min-width:26px; font-weight:900; font-size:0.95rem; text-align:center; display:inline-flex; justify-content:center;">${medal}</span>
                                  ${renderAvatarHtml(row.avatarPreset, 28)}
                                  <div style="min-width:0;">
                                    <div style="font-weight:900; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                                      ${escapeHtml(row.displayName)}${isMe ? ' (YOU)' : ''}
                                    </div>
-                                   <div style="font-size:0.7rem; font-weight:800; color:#64748b;">
-                                     ${escapeHtml(row.rankTitle)} • 🏆 ${row.totalSolved}
+                                   <div style="font-size:0.7rem; font-weight:800; color:#64748b; display:inline-flex; align-items:center; gap:4px;">
+                                     ${escapeHtml(row.rankTitle)} • ${gameIcon('trophy', 12)} ${row.totalSolved}
                                    </div>
                                  </div>
                                </div>
-                               <span class="badge" style="background:#dbeafe; color:#1e3a8a; flex-shrink:0;">🧠 ${row.iq}</span>
+                               <span class="badge" style="background:#dbeafe; color:#1e3a8a; flex-shrink:0;">${gameIcon('brain', 13)} ${row.iq}</span>
                              </div>
                            `;
                          })
@@ -3707,18 +3715,18 @@ function renderModal() {
     const spinReady = progress.lastSpinDate !== todayKey;
     const claimableMissions = getClaimableMissionsCount(progress, todayKey);
     const menuItems = [
-      { id: 'missions', ico: '🎯', label: 'Daily Missions', badge: claimableMissions > 0 ? `${claimableMissions}` : '' },
-      { id: 'dailyRewards', ico: '🎁', label: 'Daily Gift', dot: rewardReady },
-      { id: 'luckyWheel', ico: '🎡', label: 'Lucky Spin', dot: spinReady },
-      { id: 'hintVault', ico: '🔑', label: `Hint Vault (${progress.hintsBalance})` },
-      { id: 'shop', ico: '🛒', label: 'Store & Themes' },
-      { id: 'trophies', ico: '🏆', label: 'Trophies & Ranks' },
-      { id: 'chapter', ico: '🗺️', label: 'Saga Map' },
-      { id: 'demo', ico: '🧪', label: 'Demo Lab' },
-      { id: 'howtoplay', ico: '📖', label: 'Video Guide' },
-      { id: 'backup', ico: '☁️', label: 'Save & Backup' },
-      { id: 'updates', ico: '🚀', label: `Updates v${APP_VERSION}` },
-      { id: 'shareApk', ico: '📲', label: isNativeApp ? 'Share Game' : 'Get APK / Share' }
+      { id: 'missions', ico: gameIcon('target', 26), label: 'Daily Missions', badge: claimableMissions > 0 ? `${claimableMissions}` : '' },
+      { id: 'dailyRewards', ico: gameIcon('gift', 26), label: 'Daily Gift', dot: rewardReady },
+      { id: 'luckyWheel', ico: gameIcon('wheel', 26), label: 'Lucky Spin', dot: spinReady },
+      { id: 'hintVault', ico: gameIcon('key', 26), label: `Hint Vault (${progress.hintsBalance})` },
+      { id: 'shop', ico: gameIcon('store', 26), label: 'Store & Themes' },
+      { id: 'trophies', ico: gameIcon('trophy', 26), label: 'Trophies & Ranks' },
+      { id: 'chapter', ico: gameIcon('map', 26), label: 'Saga Map' },
+      { id: 'demo', ico: gameIcon('flask', 26), label: 'Demo Lab' },
+      { id: 'howtoplay', ico: gameIcon('book', 26), label: 'Video Guide' },
+      { id: 'backup', ico: gameIcon('cloud', 26), label: 'Save & Backup' },
+      { id: 'updates', ico: gameIcon('rocket', 26), label: `Updates v${APP_VERSION}` },
+      { id: 'shareApk', ico: gameIcon('share', 26), label: isNativeApp ? 'Share Game' : 'Get APK / Share' }
     ];
     root.innerHTML = `
       <div class="modal-backdrop menu-sheet-backdrop">
@@ -3730,8 +3738,8 @@ function renderModal() {
                 <div style="font-weight:900; font-size:0.98rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                   ${escapeHtml(progress.playerName || 'Player')}
                 </div>
-                <div style="font-size:0.75rem; font-weight:800; color:var(--muted);">
-                  🧠 IQ ${progress.iq} • 🪙 ${progress.coins} • 🔥 ${progress.winStreak || 0}x
+                <div style="font-size:0.75rem; font-weight:800; color:var(--muted); display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                  ${gameIcon('brain', 14)} IQ ${progress.iq} • ${gameIcon('coin', 14)} ${progress.coins} • ${gameIcon('flame', 14)} ${progress.winStreak || 0}x
                 </div>
               </div>
             </div>
@@ -3756,11 +3764,11 @@ function renderModal() {
           <div class="modal-actions" style="margin-top:12px;">
             ${
               state.screen === 'play'
-                ? `<button id="ml-restart" class="btn btn-gold btn-sm">🔄 Restart Level</button>
-                   <button id="ml-home" class="btn btn-blue btn-sm">🏠 Home</button>`
+                ? `<button id="ml-restart" class="btn btn-gold btn-sm">↻ Restart Level</button>
+                   <button id="ml-home" class="btn btn-blue btn-sm">${gameIcon('home', 16)} Home</button>`
                 : ''
             }
-            <button id="ml-settings" class="btn btn-sm">⚙️ Settings</button>
+            <button id="ml-settings" class="btn btn-sm">${gameIcon('gear', 16)} Settings</button>
             <button id="close-modal" class="btn btn-primary btn-sm">Close</button>
           </div>
         </div>
@@ -3836,61 +3844,61 @@ function renderModal() {
           <div class="dots-list">
             <div class="dots-modes-strip">
               <button id="md-daily" class="dots-mode-btn dots-mode-blue">
-                <span style="font-size:1.25rem;">📅</span>
+                <span>${gameIcon('daily', 24)}</span>
                 <span style="font-weight:900; font-size:0.78rem;">Daily IQ</span>
                 <span style="font-size:0.64rem; opacity:0.85;">${dailyDone ? 'Solved ✓' : '+25 IQ'}</span>
               </button>
               <button id="md-duel" class="dots-mode-btn dots-mode-duel">
-                <span style="font-size:1.25rem;">⚔️</span>
+                <span>${gameIcon('duel', 24)}</span>
                 <span style="font-weight:900; font-size:0.78rem;">1v1 Duel</span>
                 <span style="font-size:0.64rem; opacity:0.85;">VS Friend</span>
               </button>
               <button id="md-infinity" class="dots-mode-btn dots-mode-gold">
-                <span style="font-size:1.25rem;">♾️</span>
+                <span>${gameIcon('infinity', 24)}</span>
                 <span style="font-weight:900; font-size:0.78rem;">Infinity #${progress.infinityStage || 1}</span>
                 <span style="font-size:0.64rem; opacity:0.85;">Endless</span>
               </button>
             </div>
             <button id="md-sound" class="dots-row-btn">
-              <span>${progress.muted ? '🔇' : '🔊'} Sound Effects</span>
+              <span>${gameIcon(progress.muted ? 'soundOff' : 'soundOn', 20)} Sound Effects</span>
               <span class="dots-pill">${progress.muted ? 'OFF' : 'ON'}</span>
             </button>
             <button id="md-music" class="dots-row-btn">
-              <span>${progress.musicEnabled ? '🎵' : '🔕'} Background Music</span>
+              <span>${gameIcon(progress.musicEnabled ? 'musicOn' : 'musicOff', 20)} Background Music</span>
               <span class="dots-pill">${progress.musicEnabled ? 'ON' : 'OFF'}</span>
             </button>
             <button id="md-haptics" class="dots-row-btn">
-              <span>${progress.hapticsEnabled ? '📳' : '📴'} Vibration / Haptics</span>
+              <span>${gameIcon(progress.hapticsEnabled ? 'hapticsOn' : 'hapticsOff', 20)} Vibration / Haptics</span>
               <span class="dots-pill">${progress.hapticsEnabled ? 'ON' : 'OFF'}</span>
             </button>
             <button id="md-mode" class="dots-row-btn">
-              <span>${curMode.icon} Display Theme (${curMode.label})</span>
+              <span>${gameIcon(curMode.id === 'dark' ? 'modeDark' : curMode.id === 'light' ? 'modeLight' : 'modeSky', 20)} Display Theme (${curMode.label})</span>
               <span class="dots-pill">→ ${nextMode.label}</span>
             </button>
             <button id="md-profile" class="dots-row-btn">
-              <span>👤 Edit Player &amp; Avatar</span>
+              <span>${gameIcon('profile', 20)} Edit Player &amp; Avatar</span>
               <span>›</span>
             </button>
             <button id="md-missions" class="dots-row-btn">
-              <span>🎯 Daily Quests &amp; Fever Streak</span>
-              <span class="dots-pill">${claimableMissions > 0 ? `${claimableMissions} Ready!` : `🔥 ${progress.winStreak || 0}x`}</span>
+              <span>${gameIcon('target', 20)} Daily Quests &amp; Fever Streak</span>
+              <span class="dots-pill">${claimableMissions > 0 ? `${claimableMissions} Ready!` : `${progress.winStreak || 0}x`}</span>
             </button>
             <button id="md-leaderboard" class="dots-row-btn">
-              <span>🌍 Global IQ Leaderboard</span>
+              <span>${gameIcon('globe', 20)} Global IQ Leaderboard</span>
               <span class="dots-pill">Live</span>
             </button>
             <button id="md-backup" class="dots-row-btn">
-              <span>☁️ Firebase Cloud Sync &amp; Backup</span>
+              <span>${gameIcon('cloud', 20)} Firebase Cloud Sync &amp; Backup</span>
               <span class="dots-pill">Cloud</span>
             </button>
             ${
               state.screen === 'play'
-                ? `<button id="md-quickhelp" class="dots-row-btn"><span>❓ How to Solve (Video Tips)</span><span>›</span></button>
-                   <button id="md-restart" class="dots-row-btn"><span>🔄 Restart Current Puzzle</span><span>›</span></button>`
+                ? `<button id="md-quickhelp" class="dots-row-btn"><span>${gameIcon('info', 20)} How to Solve (Video Tips)</span><span>›</span></button>
+                   <button id="md-restart" class="dots-row-btn"><span>↻ Restart Current Puzzle</span><span>›</span></button>`
                 : ''
             }
             <button id="md-about" class="dots-row-btn">
-              <span>ℹ️ About Santosh Kumar Gupta • v${APP_VERSION}</span>
+              <span>${gameIcon('info', 20)} About Santosh Kumar Gupta • v${APP_VERSION}</span>
               <span>›</span>
             </button>
           </div>

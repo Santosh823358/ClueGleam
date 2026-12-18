@@ -1,20 +1,20 @@
 {
-  "version": "1.5.0",
-  "apkVersion": "1.5.0",
-  "apkDownloadUrl": "https://santosh823358.github.io/ClueGleam/download.html?v=1.5.0",
-  "directApkUrl": "https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk?v=1.5.0",
+  "version": "1.6.0",
+  "apkVersion": "1.6.0",
+  "apkDownloadUrl": "https://santosh823358.github.io/ClueGleam/download.html?v=1.6.0",
+  "directApkUrl": "https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk?v=1.6.0",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/ClueGleam/main/public/content-manifest.json",
   "liveConfig": {
     "skipWaitSeconds": 10,
     "skipWaitAdSeconds": 4,
     "hintAdSeconds": 2
   },
-  "liveNotice": "Major Backend Update v1.4.0: Connected with Firebase Cloud Sync, Global IQ Leaderboard & Analytics!",
+  "liveNotice": "Pro Studio Polish v1.6.0: Custom 3D Glossy Vector Icons everywhere + Firebase Cloud Sync & Play Store Ready!",
   "releaseNotes": [
-    "🔥 Connected with Firebase (Cloud Save Sync, Global IQ Leaderboard & Live Analytics)",
-    "❓ Active level shows glowing ? badge + Clean Full-Height Continuous 1–500 Saga Map",
-    "👵 44 Unique Engines including Telegraph, Mirror Mosaic & Ancient Grandma Puzzles",
-    "🔐 Optional Email & Google Cloud Account linking inside Save & Backup"
+    "All-New 3D Glossy Vector Game Icons replacing stock emojis across Menus, Dock & HUD",
+    "Connected with Firebase (Cloud Save Sync, Global IQ Leaderboard & Analytics)",
+    "Play Store Ready (Android 15 targetSdk 35 + In-App Account & Data Deletion)",
+    "44 Unique Engines including Telegraph, Mirror Mosaic & Ancient Grandma Puzzles"
   ],
   "bonusDailyBank": [
     {
