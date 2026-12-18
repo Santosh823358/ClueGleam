@@ -12,7 +12,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 const isNativeApp = Capacitor.isNativePlatform();
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import { gameIcon } from './art/uiIcons.js';
@@ -711,11 +711,11 @@ function buildSagaWorldBoardHtml({ ch, currentOpenLvl, dailyDone, isHomeView = f
         isHomeView
           ? ''
           : `<div class="saga-world-header">
-               <div class="saga-zone-ribbon" id="saga-live-range">${biome.icon} ${biome.name} • Levels 1–500</div>
+               <div class="saga-zone-ribbon" id="saga-live-range" style="display:inline-flex; align-items:center; gap:5px;">${biome.icon} ${biome.name} • Levels 1–500</div>
                <div style="display:flex; align-items:center; gap:6px;">
-                 <button id="browser-jump-current" class="btn btn-gold btn-sm" style="padding:4px 9px;">🎯 #${currentOpenLvl}</button>
+                 <button id="browser-jump-current" class="btn btn-gold btn-sm" style="padding:4px 9px; display:inline-flex; align-items:center; gap:4px;">${gameIcon('target', 14)} #${currentOpenLvl}</button>
                  <button id="browser-go-daily" class="saga-daily-float" title="Play Daily IQ Challenge">
-                   <span>📅 Daily</span>
+                   <span style="display:inline-flex; align-items:center; gap:4px;">${gameIcon('daily', 14)} Daily</span>
                    <span class="saga-daily-tag">${dailyDone ? '✓' : '+25 IQ'}</span>
                  </button>
                </div>
@@ -788,9 +788,9 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
     if (liveRangeEl) {
       const sNum = centerSeg * SAGA_SEG_LEVELS + 1;
       const eNum = Math.min(ch.totalLevels, sNum + SAGA_SEG_LEVELS - 1);
-      liveRangeEl.textContent = isHomeView
-        ? `${biome.icon} ${biome.name} • #${sNum}–${eNum} of 500`
-        : `${biome.icon} ${biome.name} • Levels ${sNum}–${eNum} (1–500)`;
+      liveRangeEl.innerHTML = isHomeView
+        ? `${biome.icon} <span>${biome.name} • #${sNum}–${eNum} of 500</span>`
+        : `${biome.icon} <span>${biome.name} • Levels ${sNum}–${eNum} (1–500)</span>`;
     }
   };
 
@@ -1297,9 +1297,9 @@ function renderChapterBrowser() {
       </div>
 
       <div class="chapter-mastery-strip">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.74rem; font-weight:900;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.73rem; font-weight:900;">
           <span>${biome.sub}</span>
-          <span style="display:inline-flex; align-items:center; gap:4px;">${gameIcon('gift', 13)} / 10 • ${gameIcon('crown', 13)} Boss / 50 • ${chPct}%</span>
+          <span style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0; white-space:nowrap;">${gameIcon('gift', 13)}/10 • ${gameIcon('crown', 13)}/50 • ${chPct}%</span>
         </div>
         <div class="progress-wrap" style="height:7px; margin-top:4px;">
           <div class="progress-fill" style="width:${chPct}%"></div>
