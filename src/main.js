@@ -12,7 +12,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.6.2';
+const APP_VERSION = '1.7.0';
 const isNativeApp = Capacitor.isNativePlatform();
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import { gameIcon } from './art/uiIcons.js';
@@ -567,141 +567,112 @@ const CHAPTER_BIOMES = {
   4: { icon: gameIcon('crown', 16), name: 'Grandmaster Citadel', sub: 'Royal Detective Trials • Summit 2000', cls: 'saga-world-4' }
 };
 
-const SAGA_SEG_LEVELS = 10;
-const SAGA_SEG_HEIGHT = 700; // 70px per level across 50 lightweight segments (keeps every SVG safely < 4096px GPU limit)
+const SAGA_LEVEL_STEP_PX = 76;
+const SAGA_TOP_PAD_PX = 54;
+const SAGA_BOTTOM_PAD_PX = 46;
+const SAGA_LANDMARK_CACHE = {};
 
 function getSagaNodeX(num) {
-  return Number((50 + Math.sin((num - 1) * 0.85 - 0.5) * 28).toFixed(2));
+  return Number((50 + Math.sin((num - 1) * 0.85 - 0.5) * 26).toFixed(2));
 }
 
-function getSagaNodeLocalYPct(idxInSeg, countInSeg) {
-  return Number(((idxInSeg + 0.5) * (100 / countInSeg)).toFixed(2));
+function getSagaNodeWorldY(num) {
+  return SAGA_TOP_PAD_PX + (num - 0.5) * SAGA_LEVEL_STEP_PX;
 }
 
-function buildSagaSegmentHtml({ ch, segIdx, totalLevels, currentOpenLvl }) {
-  const startNum = segIdx * SAGA_SEG_LEVELS + 1;
-  const endNum = Math.min(totalLevels, startNum + SAGA_SEG_LEVELS - 1);
-  const segCount = Math.max(1, endNum - startNum + 1);
-  const nodes = [];
-  for (let i = 0; i < segCount; i++) {
-    const num = startNum + i;
-    nodes.push({
-      num,
-      xPct: getSagaNodeX(num),
-      yPct: getSagaNodeLocalYPct(i, segCount)
-    });
-  }
+function getSagaTotalHeight(totalLevels) {
+  return SAGA_TOP_PAD_PX + totalLevels * SAGA_LEVEL_STEP_PX + SAGA_BOTTOM_PAD_PX;
+}
 
-  // Seamless bridge points at top & bottom boundaries so road flows uninterrupted across 1..500
-  const svgPts = [];
-  if (segIdx > 0) {
-    svgPts.push({ x: getSagaNodeX(startNum - 1), y: -((0.5 * 100) / SAGA_SEG_LEVELS) * 10 });
-  }
-  nodes.forEach((n) => svgPts.push({ x: n.xPct, y: n.yPct * 10 }));
-  if (endNum < totalLevels) {
-    svgPts.push({ x: getSagaNodeX(endNum + 1), y: 1000 + ((0.5 * 100) / SAGA_SEG_LEVELS) * 10 });
-  }
+function getSagaLandmarkBitmaps(chapterId) {
+  if (SAGA_LANDMARK_CACHE[chapterId]) return SAGA_LANDMARK_CACHE[chapterId];
+  const variants = ['top', 'mid', 'bot'];
+  const map = {};
+  variants.forEach((slot) => {
+    const raw = svgSagaLandmark(chapterId, slot);
+    const svgWithNs = raw.includes('xmlns=') ? raw : raw.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+    const img = new Image();
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgWithNs)}`;
+    map[slot] = img;
+  });
+  SAGA_LANDMARK_CACHE[chapterId] = map;
+  return map;
+}
 
-  const buildSmoothPath = (pts) => {
-    if (!pts.length) return '';
-    let d = `M ${pts[0].x} ${pts[0].y}`;
-    for (let k = 1; k < pts.length; k++) {
-      const p0 = pts[k - 1];
-      const p1 = pts[k];
-      const cy = ((p0.y + p1.y) / 2).toFixed(2);
-      d += ` C ${p0.x} ${cy}, ${p1.x} ${cy}, ${p1.x} ${p1.y}`;
-    }
-    return d;
-  };
-  const pathD = buildSmoothPath(svgPts);
-  const lastUnlockedIdx = svgPts.reduce((best, _, idx) => {
-    const approxNum = segIdx > 0 ? startNum - 1 + idx : startNum + idx;
-    return approxNum <= totalLevels && isLevelUnlocked(progress, ch.id, approxNum) ? idx : best;
-  }, -1);
-  const solvedPathD = lastUnlockedIdx >= 1 ? buildSmoothPath(svgPts.slice(0, lastUnlockedIdx + 1)) : '';
+function buildSingleSagaNodeHtml({ ch, num, currentOpenLvl }) {
+  const labelNum = String(num).padStart(2, '0');
+  const key = getLevelKey(ch.id, num);
+  const val = progress.completed[key];
+  const done = Boolean(val);
+  const starCount = typeof val === 'number' ? val : done ? 3 : 0;
+  const isBoss = num % 50 === 0;
+  const isChest = !isBoss && num % 10 === 0;
+  const lvlMeta = getLevel(ch.id, num);
+  const isGrandma = Boolean(lvlMeta?.isGrandma);
+  const open = isLevelUnlocked(progress, ch.id, num);
+  const isCurrent = open && !done && num === currentOpenLvl;
   const nodeColorClasses = ['saga-gem-emerald', 'saga-gem-sapphire', 'saga-gem-amber', 'saga-gem-berry'];
-
+  const gemCls = isBoss
+    ? 'saga-gem-boss'
+    : isGrandma
+      ? 'saga-gem-grandma'
+      : nodeColorClasses[(num - 1) % nodeColorClasses.length];
+  const avatarPinHtml = isCurrent
+    ? `<div class="saga-avatar-pin" title="You are here">
+         <div class="saga-avatar-pin-ring">${renderAvatarHtml(progress.playerAvatar, 30)}</div>
+       </div>`
+    : '';
+  const badgeHtml = isBoss
+    ? `<span class="saga-node-crest boss" title="Boss Stage (+35 Coins)">${svgBossCrown(16)}</span>`
+    : isGrandma
+      ? `<span class="saga-node-crest grandma" title="Ancient Grandma Puzzle">${svgGrandma(16)}</span>`
+      : isChest
+        ? `<span class="saga-node-crest chest" title="Milestone Bonus (+25 Coins)">${gameIcon('gift', 15)}</span>`
+        : '';
+  const starsHtml = done
+    ? `<div class="saga-stars" aria-label="${starCount} stars">${[1, 2, 3]
+        .map((s) => `<span class="saga-star ${s <= starCount ? 'on' : 'dim'}">★</span>`)
+        .join('')}</div>`
+    : isCurrent
+      ? `<div class="saga-play-flag">▶ #${labelNum}</div>`
+      : !open
+        ? `<div class="saga-lock-tag">${gameIcon('lock', 12)}</div>`
+        : `<div class="saga-stars"><span class="saga-star dim">★</span><span class="saga-star dim">★</span><span class="saga-star dim">★</span></div>`;
   return `
-    <div class="saga-scenery-prop saga-prop-left-top">${svgSagaLandmark(ch.id, segIdx % 3 === 0 ? 'top' : 'mid')}</div>
-    <div class="saga-scenery-prop saga-prop-right-mid">${svgSagaLandmark(ch.id, segIdx % 2 === 0 ? 'mid' : 'bot')}</div>
-
-    <div class="saga-zone-milestone" style="${
-      nodes[0].xPct > 50 ? 'left:10px; right:auto;' : 'right:10px; left:auto;'
-    }">Zone ${segIdx + 1} • Levels ${startNum}–${endNum}</div>
-
-    <svg class="saga-road-svg" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true">
-      <path d="${pathD}" class="saga-road-outline" />
-      <path d="${pathD}" class="saga-road-base" />
-      <path d="${pathD}" class="saga-road-stitches" />
-      ${solvedPathD ? `<path d="${solvedPathD}" class="saga-road-active" />` : ''}
-    </svg>
-
-    ${nodes
-      .map((node) => {
-        const num = node.num;
-        const labelNum = String(num).padStart(2, '0');
-        const key = getLevelKey(ch.id, num);
-        const val = progress.completed[key];
-        const done = Boolean(val);
-        const starCount = typeof val === 'number' ? val : done ? 3 : 0;
-        const isBoss = num % 50 === 0;
-        const isChest = !isBoss && num % 10 === 0;
-        const lvlMeta = getLevel(ch.id, num);
-        const isGrandma = Boolean(lvlMeta?.isGrandma);
-        const open = isLevelUnlocked(progress, ch.id, num);
-        const isCurrent = open && !done && num === currentOpenLvl;
-        const gemCls = isBoss
-          ? 'saga-gem-boss'
-          : isGrandma
-            ? 'saga-gem-grandma'
-            : nodeColorClasses[(num - 1) % nodeColorClasses.length];
-        const avatarPinHtml = isCurrent
-          ? `<div class="saga-avatar-pin" title="You are here">
-               <div class="saga-avatar-pin-ring">${renderAvatarHtml(progress.playerAvatar, 30)}</div>
-             </div>`
-          : '';
-        const badgeHtml = isBoss
-          ? `<span class="saga-node-crest boss" title="Boss Stage (+35 Coins)">${svgBossCrown(16)}</span>`
-          : isGrandma
-            ? `<span class="saga-node-crest grandma" title="Ancient Grandma Puzzle">${svgGrandma(16)}</span>`
-            : isChest
-              ? `<span class="saga-node-crest chest" title="Milestone Bonus (+25 Coins)">${gameIcon('gift', 15)}</span>`
-              : '';
-        const starsHtml = done
-          ? `<div class="saga-stars" aria-label="${starCount} stars">${[1, 2, 3]
-              .map((s) => `<span class="saga-star ${s <= starCount ? 'on' : 'dim'}">★</span>`)
-              .join('')}</div>`
-          : isCurrent
-            ? `<div class="saga-play-flag">▶ #${labelNum}</div>`
-            : !open
-              ? `<div class="saga-lock-tag">${gameIcon('lock', 12)}</div>`
-              : `<div class="saga-stars"><span class="saga-star dim">★</span><span class="saga-star dim">★</span><span class="saga-star dim">★</span></div>`;
-        return `
-          <div class="saga-node-wrap ${isCurrent ? 'is-current' : ''}" ${
-            isCurrent ? 'id="saga-current-node"' : ''
-          } style="left:${node.xPct}%; top:${node.yPct}%;">
-            ${avatarPinHtml}
-            <button
-              class="saga-node ${gemCls} ${done ? 'done' : ''} ${!open ? 'locked' : ''} ${
-                isBoss ? 'boss-tile' : ''
-              } ${isGrandma ? 'grandma-tile' : ''} ${isCurrent ? 'current-tile-pulse' : ''}"
-              data-n="${num}"
-              title="Level ${labelNum}${isCurrent ? ' • Play Next (?)' : ''}${isGrandma ? ' • Ancient Grandma' : ''}${isBoss ? ' • Boss (+35 Coins)' : isChest ? ' • Milestone Chest (+25 Coins)' : ''}"
-            >
-              ${badgeHtml}
-              ${isCurrent ? '<span class="saga-node-qn" aria-label="Next Level">?</span>' : `<span class="saga-node-num">${labelNum}</span>`}
-            </button>
-            ${starsHtml}
-          </div>
-        `;
-      })
-      .join('')}
+    <div class="saga-node-wrap ${isCurrent ? 'is-current' : ''}" ${
+      isCurrent ? 'id="saga-current-node"' : ''
+    } data-wrap-n="${num}">
+      ${avatarPinHtml}
+      <button
+        class="saga-node ${gemCls} ${done ? 'done' : ''} ${!open ? 'locked' : ''} ${
+          isBoss ? 'boss-tile' : ''
+        } ${isGrandma ? 'grandma-tile' : ''} ${isCurrent ? 'current-tile-pulse' : ''}"
+        data-n="${num}"
+        title="Level ${labelNum}${isCurrent ? ' • Play Next (?)' : ''}${isGrandma ? ' • Ancient Grandma' : ''}${isBoss ? ' • Boss (+35 Coins)' : isChest ? ' • Milestone Chest (+25 Coins)' : ''}"
+      >
+        ${badgeHtml}
+        ${isCurrent ? '<span class="saga-node-qn" aria-label="Next Level">?</span>' : `<span class="saga-node-num">${labelNum}</span>`}
+      </button>
+      ${starsHtml}
+    </div>
   `;
+}
+
+function getSagaBiomePalette(chapterId, isDark) {
+  if (isDark) {
+    if (chapterId === 2) return ['#7c2d12', '#115e59', '#0f766e'];
+    if (chapterId === 3) return ['#312e81', '#1e1b4b', '#164e63'];
+    if (chapterId === 4) return ['#1e1b4b', '#312e81', '#3b0764'];
+    return ['#0c4a6e', '#065f46', '#064e3b'];
+  }
+  if (chapterId === 2) return ['#fed7aa', '#bae6fd', '#2dd4bf'];
+  if (chapterId === 3) return ['#e0e7ff', '#c4b5fd', '#818cf8'];
+  if (chapterId === 4) return ['#1e1b4b', '#4c1d95', '#3b0764'];
+  return ['#bae6fd', '#d9f99d', '#4ade80'];
 }
 
 function buildSagaWorldBoardHtml({ ch, currentOpenLvl, dailyDone, isHomeView = false }) {
   const biome = CHAPTER_BIOMES[ch.id] || CHAPTER_BIOMES[1];
-  const segCount = Math.ceil(ch.totalLevels / SAGA_SEG_LEVELS);
 
   return `
     <div class="saga-world-board ${biome.cls} ${isHomeView ? 'home-saga-board' : 'chapter-saga-board'}">
@@ -720,15 +691,13 @@ function buildSagaWorldBoardHtml({ ch, currentOpenLvl, dailyDone, isHomeView = f
              </div>`
       }
 
-      <div class="saga-world-scroll" id="active-saga-scroll">
-        <div class="saga-continuous-stack">
-          ${Array.from({ length: segCount }, (_, s) => {
-            const startN = s * SAGA_SEG_LEVELS + 1;
-            const endN = Math.min(ch.totalLevels, startN + SAGA_SEG_LEVELS - 1);
-            const h = Math.round(((endN - startN + 1) / SAGA_SEG_LEVELS) * SAGA_SEG_HEIGHT);
-            return `<div class="saga-segment" data-seg="${s}" style="height:${h}px;"></div>`;
-          }).join('')}
+      <div class="saga-world-scroll saga-viewport-stage" id="active-saga-scroll">
+        <canvas class="saga-road-canvas" aria-hidden="true"></canvas>
+        <div class="saga-nodes-layer"></div>
+        <div class="saga-scrub-rail" id="saga-scrub-rail" aria-hidden="true">
+          <div class="saga-scrub-thumb" id="saga-scrub-thumb"></div>
         </div>
+        <div class="saga-scrub-badge" id="saga-scrub-badge" hidden>#01</div>
       </div>
     </div>
   `;
@@ -736,14 +705,324 @@ function buildSagaWorldBoardHtml({ ch, currentOpenLvl, dailyDone, isHomeView = f
 
 function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
   const scroller = document.getElementById('active-saga-scroll');
-  if (!scroller) return;
+  if (!scroller) return null;
 
-  const segEls = [...scroller.querySelectorAll('.saga-segment')];
-  const renderedSet = new Set();
+  const canvas = scroller.querySelector('.saga-road-canvas');
+  const nodesLayer = scroller.querySelector('.saga-nodes-layer');
+  const scrubRail = scroller.querySelector('.saga-scrub-rail');
+  const scrubThumb = scroller.querySelector('.saga-scrub-thumb');
+  const scrubBadge = scroller.querySelector('.saga-scrub-badge');
   const liveRangeEl = document.getElementById('saga-live-range');
   const biome = CHAPTER_BIOMES[ch.id] || CHAPTER_BIOMES[1];
+  const totalLevels = ch.totalLevels;
+  const totalHeight = getSagaTotalHeight(totalLevels);
 
-  const handleNodeClick = (e) => {
+  let vw = scroller.clientWidth || 360;
+  let vh = scroller.clientHeight || 480;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let scrollY = 0;
+  let velocity = 0;
+  let inertiaRaf = 0;
+  let drawRaf = 0;
+  let suppressClickUntil = 0;
+  let lastRangeKey = '';
+  const mountedWraps = new Map();
+
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const landmarks = getSagaLandmarkBitmaps(ch.id);
+  Object.values(landmarks).forEach((img) => {
+    if (!img.complete) img.addEventListener('load', () => scheduleDraw(), { once: true });
+  });
+
+  const clampScroll = (y) => {
+    const maxScroll = Math.max(0, totalHeight - vh);
+    return Math.max(0, Math.min(maxScroll, y));
+  };
+
+  const syncCanvasSize = () => {
+    const w = scroller.clientWidth || 360;
+    const h = scroller.clientHeight || 480;
+    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (w !== vw || h !== vh || nextDpr !== dpr || canvas.width !== Math.round(w * nextDpr)) {
+      vw = w;
+      vh = h;
+      dpr = nextDpr;
+      canvas.width = Math.max(1, Math.round(vw * dpr));
+      canvas.height = Math.max(1, Math.round(vh * dpr));
+      canvas.style.width = `${vw}px`;
+      canvas.style.height = `${vh}px`;
+      scrollY = clampScroll(scrollY);
+    }
+  };
+
+  const drawFrame = () => {
+    drawRaf = 0;
+    if (!scroller.isConnected || !ctx) return;
+    syncCanvasSize();
+
+    const w = vw;
+    const h = vh;
+    const isDark = progress.uiMode === 'dark';
+    const colors = getSagaBiomePalette(ch.id, isDark);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Opaque Biome Gradient Sky + Meadow (zero transparency over scrolled buffers)
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, colors[0]);
+    bgGrad.addColorStop(0.45, colors[1]);
+    bgGrad.addColorStop(1, colors[2]);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Soft parallax atmospheric hill arcs
+    ctx.fillStyle = isDark || ch.id === 4 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.22)';
+    const drift = (scrollY * 0.18) % 360;
+    for (let k = -1; k <= 2; k++) {
+      const cy = k * 360 - drift + 130;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.22, cy, 130, 44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.82, cy + 160, 140, 48, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Determine visible world slice
+    const firstVis = Math.max(1, Math.floor((scrollY - 95 - SAGA_TOP_PAD_PX) / SAGA_LEVEL_STEP_PX) + 1);
+    const lastVis = Math.min(totalLevels, Math.ceil((scrollY + h + 95 - SAGA_TOP_PAD_PX) / SAGA_LEVEL_STEP_PX) + 1);
+
+    // 2. Crisp Landmarks drawn onto canvas (no giant SVG compositor layer)
+    const firstZone = Math.floor((firstVis - 1) / 10);
+    const lastZone = Math.floor((lastVis - 1) / 10);
+    for (let z = firstZone; z <= lastZone; z++) {
+      const zoneStart = z * 10 + 1;
+      const zoneEnd = Math.min(totalLevels, zoneStart + 9);
+      const slotA = z % 3 === 0 ? 'top' : 'mid';
+      const slotB = z % 2 === 0 ? 'mid' : 'bot';
+      const imgA = landmarks[slotA];
+      const imgB = landmarks[slotB];
+
+      const yA = getSagaNodeWorldY(zoneStart + 1) - scrollY - 34;
+      const nodeXA = getSagaNodeX(zoneStart + 1);
+      const sideAX = nodeXA > 50 ? Math.max(12, w * 0.05) : Math.min(w - 86, w * 0.74);
+      if (imgA?.complete && imgA.naturalWidth > 0) {
+        ctx.drawImage(imgA, sideAX, yA, 72, 70);
+      }
+
+      if (zoneStart + 5 <= totalLevels) {
+        const yB = getSagaNodeWorldY(zoneStart + 5) - scrollY - 32;
+        const nodeXB = getSagaNodeX(zoneStart + 5);
+        const sideBX = nodeXB > 50 ? Math.max(12, w * 0.06) : Math.min(w - 84, w * 0.75);
+        if (imgB?.complete && imgB.naturalWidth > 0) {
+          ctx.drawImage(imgB, sideBX, yB, 70, 68);
+        }
+      }
+
+      // Zone milestone badge directly on canvas
+      const pillY = SAGA_TOP_PAD_PX + z * 10 * SAGA_LEVEL_STEP_PX - scrollY + 6;
+      if (pillY > -36 && pillY < h + 16) {
+        const label = `Zone ${z + 1} • Levels ${zoneStart}–${zoneEnd}`;
+        ctx.font = '800 11px Nunito, Segoe UI, system-ui, sans-serif';
+        const tw = ctx.measureText(label).width;
+        const pw = tw + 18;
+        const px = getSagaNodeX(zoneStart) > 50 ? 12 : Math.max(12, w - pw - 22);
+        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.86)' : 'rgba(255, 255, 255, 0.9)';
+        ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(15, 23, 42, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(px, pillY, pw, 22, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, px + 9, pillY + 11.5);
+      }
+    }
+
+    // 3. Winding S-curve Road in true 1:1 device-independent pixels (zero SVG stretching)
+    const roadWidthUsable = Math.max(180, w - 16);
+    const pts = [];
+    const pathStart = Math.max(1, firstVis - 1);
+    const pathEnd = Math.min(totalLevels, lastVis + 1);
+    for (let n = pathStart; n <= pathEnd; n++) {
+      pts.push({
+        num: n,
+        x: (getSagaNodeX(n) / 100) * roadWidthUsable,
+        y: getSagaNodeWorldY(n) - scrollY
+      });
+    }
+
+    if (pts.length >= 2) {
+      const traceCurve = (subset) => {
+        ctx.beginPath();
+        ctx.moveTo(subset[0].x, subset[0].y);
+        for (let i = 1; i < subset.length; i++) {
+          const p0 = subset[i - 1];
+          const p1 = subset[i];
+          const cy = (p0.y + p1.y) / 2;
+          ctx.bezierCurveTo(p0.x, cy, p1.x, cy, p1.x, p1.y);
+        }
+      };
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      traceCurve(pts);
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+      ctx.lineWidth = 24;
+      ctx.stroke();
+
+      traceCurve(pts);
+      ctx.strokeStyle = 'rgba(255, 251, 235, 0.94)';
+      ctx.lineWidth = 17;
+      ctx.stroke();
+
+      traceCurve(pts);
+      ctx.setLineDash([7, 7]);
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.28)';
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      const unlockedPts = pts.filter((p) => isLevelUnlocked(progress, ch.id, p.num));
+      if (unlockedPts.length >= 2) {
+        traceCurve(unlockedPts);
+        ctx.setLineDash([9, 6]);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 5.4;
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    // 4. Pooled Visible Level Nodes (~8-12 DOM buttons max!)
+    const needed = new Set();
+    for (let n = firstVis; n <= lastVis; n++) needed.add(n);
+
+    for (const [num, wrap] of mountedWraps.entries()) {
+      if (!needed.has(num)) {
+        wrap.remove();
+        mountedWraps.delete(num);
+      }
+    }
+
+    for (let n = firstVis; n <= lastVis; n++) {
+      const xPx = ((getSagaNodeX(n) / 100) * roadWidthUsable).toFixed(1);
+      const yPx = (getSagaNodeWorldY(n) - scrollY).toFixed(1);
+      let wrap = mountedWraps.get(n);
+      if (!wrap) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = buildSingleSagaNodeHtml({ ch, num: n, currentOpenLvl }).trim();
+        wrap = tmp.firstElementChild;
+        nodesLayer.appendChild(wrap);
+        mountedWraps.set(n, wrap);
+      }
+      wrap.style.left = `${xPx}px`;
+      wrap.style.top = `${yPx}px`;
+    }
+
+    // 5. Update interactive scrollbar thumb & header live zone indicator
+    const maxScroll = Math.max(1, totalHeight - vh);
+    if (scrubThumb && scrubRail) {
+      const railH = scrubRail.clientHeight || Math.max(120, vh - 16);
+      const thumbH = Math.max(36, Math.round((vh / totalHeight) * railH));
+      const ratio = Math.max(0, Math.min(1, scrollY / maxScroll));
+      const thumbTop = Math.round(ratio * (railH - thumbH));
+      scrubThumb.style.height = `${thumbH}px`;
+      scrubThumb.style.transform = `translateY(${thumbTop}px)`;
+    }
+
+    const centerLvl = Math.max(1, Math.min(totalLevels, Math.round((scrollY + vh * 0.45 - SAGA_TOP_PAD_PX) / SAGA_LEVEL_STEP_PX) + 1));
+    const centerZone = Math.floor((centerLvl - 1) / 10);
+    const sNum = centerZone * 10 + 1;
+    const eNum = Math.min(totalLevels, sNum + 9);
+    const rangeKey = `${sNum}-${eNum}`;
+    if (liveRangeEl && rangeKey !== lastRangeKey) {
+      lastRangeKey = rangeKey;
+      liveRangeEl.innerHTML = isHomeView
+        ? `${biome.icon} <span>${biome.name} • #${sNum}–${eNum} of 500</span>`
+        : `${biome.icon} <span>${biome.name} • Levels ${sNum}–${eNum} (1–500)</span>`;
+    }
+  };
+
+  const scheduleDraw = () => {
+    if (!drawRaf) drawRaf = requestAnimationFrame(drawFrame);
+  };
+
+  const stopInertia = () => {
+    if (inertiaRaf) {
+      cancelAnimationFrame(inertiaRaf);
+      inertiaRaf = 0;
+    }
+  };
+
+  const setScrollY = (nextY) => {
+    syncCanvasSize();
+    scrollY = clampScroll(nextY);
+    drawFrame();
+  };
+
+  const scrollToLevel = (lvlNum, smooth = false) => {
+    stopInertia();
+    syncCanvasSize();
+    const targetY = clampScroll(getSagaNodeWorldY(lvlNum) - vh * 0.46);
+    if (!smooth) {
+      setScrollY(targetY);
+      return;
+    }
+    const startY = scrollY;
+    const diff = targetY - startY;
+    const startTime = performance.now();
+    const dur = Math.min(480, Math.max(180, Math.abs(diff) * 0.25));
+    const step = (now) => {
+      if (!scroller.isConnected) return;
+      const t = Math.min(1, (now - startTime) / dur);
+      const ease = 1 - Math.pow(1 - t, 3);
+      setScrollY(startY + diff * ease);
+      if (t < 1) inertiaRaf = requestAnimationFrame(step);
+      else inertiaRaf = 0;
+    };
+    inertiaRaf = requestAnimationFrame(step);
+  };
+
+  // Expose compatible scrollTop / scrollHeight / scrollTo interface on scroller element
+  Object.defineProperty(scroller, 'scrollHeight', {
+    get: () => totalHeight,
+    configurable: true
+  });
+  Object.defineProperty(scroller, 'scrollTop', {
+    get: () => scrollY,
+    set: (val) => {
+      stopInertia();
+      setScrollY(Number(val) || 0);
+    },
+    configurable: true
+  });
+  scroller.scrollTo = (arg1, arg2) => {
+    const top = typeof arg1 === 'object' && arg1 !== null ? Number(arg1.top || 0) : Number(arg2 || 0);
+    const smooth = typeof arg1 === 'object' && arg1 !== null && arg1.behavior === 'smooth';
+    if (!smooth) {
+      stopInertia();
+      setScrollY(top);
+      return;
+    }
+    const startY = scrollY;
+    const diff = clampScroll(top) - startY;
+    const startTime = performance.now();
+    const step = (now) => {
+      if (!scroller.isConnected) return;
+      const t = Math.min(1, (now - startTime) / 320);
+      setScrollY(startY + diff * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) inertiaRaf = requestAnimationFrame(step);
+      else inertiaRaf = 0;
+    };
+    inertiaRaf = requestAnimationFrame(step);
+  };
+
+  // Level click handling (with drag guard)
+  scroller.addEventListener('click', (e) => {
+    if (Date.now() < suppressClickUntil) return;
     const btn = e.target.closest('.saga-node');
     if (!btn) return;
     const num = Number(btn.dataset.n);
@@ -755,67 +1034,133 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
     }
     soundEngine.playTap();
     startCampaignLevel(ch.id, num);
+  });
+
+  // Smooth touch & pointer drag scrolling with momentum inertia
+  let pointerId = null;
+  let dragging = false;
+  let downX = 0;
+  let downY = 0;
+  let lastY = 0;
+  let lastTime = 0;
+  let scrubbing = false;
+
+  const updateScrubFromClientY = (clientY) => {
+    const rect = scrubRail.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+    const maxScroll = Math.max(0, totalHeight - vh);
+    setScrollY(ratio * maxScroll);
+    if (scrubBadge) {
+      const approxLvl = Math.max(1, Math.min(totalLevels, Math.round((scrollY + vh * 0.45 - SAGA_TOP_PAD_PX) / SAGA_LEVEL_STEP_PX) + 1));
+      scrubBadge.hidden = false;
+      scrubBadge.textContent = `#${approxLvl}`;
+      scrubBadge.style.top = `${Math.max(8, Math.min(vh - 34, clientY - rect.top - 12))}px`;
+    }
   };
-  scroller.addEventListener('click', handleNodeClick);
 
-  const hydrateAroundViewport = () => {
-    const st = scroller.scrollTop;
-    const vh = scroller.clientHeight || 600;
-    const centerSeg = Math.max(0, Math.min(segEls.length - 1, Math.floor((st + vh * 0.45) / SAGA_SEG_HEIGHT)));
-    const minSeg = Math.max(0, centerSeg - 2);
-    const maxSeg = Math.min(segEls.length - 1, centerSeg + 2);
+  scroller.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    stopInertia();
+    pointerId = e.pointerId;
+    dragging = false;
+    downX = e.clientX;
+    downY = e.clientY;
+    lastY = e.clientY;
+    lastTime = performance.now();
+    velocity = 0;
+    if (e.target.closest('.saga-scrub-rail')) {
+      scrubbing = true;
+      scroller.setPointerCapture?.(e.pointerId);
+      updateScrubFromClientY(e.clientY);
+    }
+  });
 
-    for (let s = 0; s < segEls.length; s++) {
-      const segEl = segEls[s];
-      if (s >= minSeg && s <= maxSeg) {
-        if (!renderedSet.has(s)) {
-          segEl.innerHTML = buildSagaSegmentHtml({
-            ch,
-            segIdx: s,
-            totalLevels: ch.totalLevels,
-            currentOpenLvl
-          });
-          renderedSet.add(s);
-        }
-      } else if (renderedSet.has(s)) {
-        segEl.innerHTML = '';
-        renderedSet.delete(s);
+  scroller.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pointerId) return;
+    if (scrubbing) {
+      updateScrubFromClientY(e.clientY);
+      return;
+    }
+    const totalDx = Math.abs(e.clientX - downX);
+    const totalDy = Math.abs(e.clientY - downY);
+    if (!dragging && totalDy > 7 && totalDy >= totalDx) {
+      dragging = true;
+      suppressClickUntil = Date.now() + 250;
+      scroller.setPointerCapture?.(e.pointerId);
+    }
+    if (dragging) {
+      const now = performance.now();
+      const dy = lastY - e.clientY;
+      const dt = Math.max(4, now - lastTime);
+      velocity = velocity * 0.45 + (dy / dt) * 16 * 0.55;
+      lastY = e.clientY;
+      lastTime = now;
+      setScrollY(scrollY + dy);
+    }
+  });
+
+  const endPointer = (e) => {
+    if (e.pointerId !== pointerId) return;
+    const wasScrubbing = scrubbing;
+    const wasDragging = dragging;
+    pointerId = null;
+    scrubbing = false;
+    dragging = false;
+    if (scrubBadge) scrubBadge.hidden = true;
+    try {
+      scroller.releasePointerCapture?.(e.pointerId);
+    } catch {}
+    if (wasScrubbing) {
+      suppressClickUntil = Date.now() + 200;
+      return;
+    }
+    if (wasDragging) {
+      suppressClickUntil = Date.now() + 220;
+      if (Math.abs(velocity) > 0.6) {
+        const coast = () => {
+          if (!scroller.isConnected) return;
+          velocity *= 0.93;
+          const prev = scrollY;
+          setScrollY(scrollY + velocity);
+          if (Math.abs(velocity) > 0.35 && scrollY !== prev) {
+            inertiaRaf = requestAnimationFrame(coast);
+          } else {
+            inertiaRaf = 0;
+          }
+        };
+        inertiaRaf = requestAnimationFrame(coast);
       }
     }
-
-    if (liveRangeEl) {
-      const sNum = centerSeg * SAGA_SEG_LEVELS + 1;
-      const eNum = Math.min(ch.totalLevels, sNum + SAGA_SEG_LEVELS - 1);
-      liveRangeEl.innerHTML = isHomeView
-        ? `${biome.icon} <span>${biome.name} • #${sNum}–${eNum} of 500</span>`
-        : `${biome.icon} <span>${biome.name} • Levels ${sNum}–${eNum} (1–500)</span>`;
-    }
   };
 
-  let rafPending = false;
+  scroller.addEventListener('pointerup', endPointer);
+  scroller.addEventListener('pointercancel', endPointer);
+
   scroller.addEventListener(
-    'scroll',
-    () => {
-      if (rafPending) return;
-      rafPending = true;
-      requestAnimationFrame(() => {
-        rafPending = false;
-        hydrateAroundViewport();
-      });
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      stopInertia();
+      setScrollY(scrollY + e.deltaY * 0.85);
     },
-    { passive: true }
+    { passive: false }
   );
 
-  const scrollToLevel = (lvlNum, smooth = false) => {
-    const perPx = SAGA_SEG_HEIGHT / SAGA_SEG_LEVELS;
-    const vh = scroller.clientHeight || 480;
-    const targetY = Math.max(0, Math.round((lvlNum - 0.5) * perPx - vh * 0.46));
-    scroller.scrollTo({ top: targetY, behavior: smooth ? 'smooth' : 'auto' });
-    hydrateAroundViewport();
-  };
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      if (!scroller.isConnected) {
+        ro.disconnect();
+        return;
+      }
+      scheduleDraw();
+    });
+    ro.observe(scroller);
+  }
 
   scrollToLevel(currentOpenLvl, false);
-  requestAnimationFrame(() => scrollToLevel(currentOpenLvl, false));
+  requestAnimationFrame(() => {
+    if (scroller.isConnected) scrollToLevel(currentOpenLvl, false);
+  });
   return { scrollToLevel };
 }
 
