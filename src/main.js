@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import {
   CHAPTERS,
   LEVELS_PER_CHAPTER,
@@ -11,9 +12,11 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.5.0';
+const isNativeApp = Capacitor.isNativePlatform();
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import {
+  deleteFirebaseAccountAndData,
   fetchGlobalLeaderboard,
   getFirebaseAuthSummary,
   initFirebase,
@@ -222,7 +225,7 @@ fetchContentManifest().then(({ manifest, source }) => {
   if (manifest) {
     state.manifest = manifest;
     state.manifestSource = source;
-    if (isNewerVersion(manifest.apkVersion, APP_VERSION)) {
+    if (!isNativeApp && isNewerVersion(manifest.apkVersion, APP_VERSION)) {
       if (!state.modal && state.screen === 'home') {
         state.modal = { type: 'updates' };
         renderModal();
@@ -1014,7 +1017,7 @@ function renderSettingsTab() {
           <span>›</span>
         </button>
         <button id="set-tab-download" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">📲</span> Get Android APK / Share Link</span>
+          <span class="settings-row-left"><span class="settings-row-ico">📲</span> ${isNativeApp ? 'Share ClueGleam with Friends' : 'Get Android APK / Share Link'}</span>
           <span>›</span>
         </button>
         <button id="set-tab-about" class="settings-row-btn">
@@ -2576,7 +2579,7 @@ function renderModal() {
     ];
     const bonusCount = state.manifest?.bonusDailyBank?.length || 0;
     const remoteApkVer = state.manifest?.apkVersion || APP_VERSION;
-    const hasAppUpdate = isNewerVersion(remoteApkVer, APP_VERSION);
+    const hasAppUpdate = !isNativeApp && isNewerVersion(remoteApkVer, APP_VERSION);
     const updateUrl = state.manifest?.apkDownloadUrl || './download.html';
     const directApkUrl =
       state.manifest?.directApkUrl ||
@@ -2586,7 +2589,7 @@ function renderModal() {
       <div class="modal-backdrop">
         <div class="modal-card">
           <div class="badge">${hasAppUpdate ? '🎉 New Version Ready!' : '🚀 Live OTA Updates'}</div>
-          <h2 style="margin:10px 0 4px;">ClueGleam v${remoteApkVer}</h2>
+          <h2 style="margin:10px 0 4px;">ClueGleam v${isNativeApp ? APP_VERSION : remoteApkVer}</h2>
           <div style="font-size:0.78rem; font-weight:800; color:#16a34a; margin-bottom:8px;">
             ${
               hasAppUpdate
@@ -2601,7 +2604,9 @@ function renderModal() {
             ${
               hasAppUpdate
                 ? 'Tap Direct Download APK below &amp; install — your unlocked levels, IQ, coins &amp; profile stay 100% saved!'
-                : 'New daily riddles sync automatically over-the-air, and APK updates keep all your saved progress safe!'
+                : isNativeApp
+                  ? 'New daily puzzles sync automatically over-the-air, and app updates arrive seamlessly via Google Play!'
+                  : 'New daily riddles sync automatically over-the-air, and updates keep all your saved progress safe!'
             }
           </p>
           <div class="modal-actions">
@@ -2634,25 +2639,30 @@ function renderModal() {
       renderModal();
     };
   } else if (m.type === 'shareApk') {
-    const shareUrl =
-      state.manifest?.apkDownloadUrl || 'https://santosh823358.github.io/ClueGleam/download.html';
+    const shareUrl = isNativeApp
+      ? 'https://santosh823358.github.io/ClueGleam/'
+      : state.manifest?.apkDownloadUrl || 'https://santosh823358.github.io/ClueGleam/download.html';
     const apkDirectUrl =
       state.manifest?.directApkUrl || 'https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk';
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
-          <div class="badge">📲 Android APK &amp; Share Link</div>
+          <div class="badge">${isNativeApp ? '📲 Share ClueGleam' : '📲 Android APK &amp; Share Link'}</div>
           <h2 style="margin:10px 0 4px;">ClueGleam v${APP_VERSION}</h2>
           <p style="font-size:0.84rem; color:var(--muted); font-weight:700; line-height:1.45; margin:4px 0 10px;">
-            Share this game with friends or download the latest signed Android APK!
+            ${isNativeApp ? 'Invite friends to challenge their IQ and play ClueGleam!' : 'Share this game with friends or download the latest signed Android APK!'}
           </p>
           <div style="background:var(--surface-alt); border:2.5px solid var(--border-ink); border-radius:14px; padding:8px 10px; font-size:0.74rem; font-weight:800; color:#0284c7; word-break:break-all; margin-bottom:10px;">
             ${escapeHtml(shareUrl)}
           </div>
           <div class="modal-actions">
             <button id="btn-share-apk-link" class="btn btn-blue">📤 Share Link with Friends</button>
-            <button id="btn-copy-apk-link" class="btn">${m.copied ? '✓ Link Copied!' : '📋 Copy Download Link'}</button>
-            <a href="${escapeHtml(apkDirectUrl)}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Download Latest APK</a>
+            <button id="btn-copy-apk-link" class="btn">${m.copied ? '✓ Link Copied!' : '📋 Copy Game Link'}</button>
+            ${
+              !isNativeApp
+                ? `<a href="${escapeHtml(apkDirectUrl)}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Download Latest APK</a>`
+                : ''
+            }
             <button id="close-modal" class="btn">← Back to Settings</button>
           </div>
         </div>
@@ -2661,7 +2671,7 @@ function renderModal() {
     document.getElementById('btn-share-apk-link').onclick = () => {
       soundEngine.playPop();
       shareResultText(
-        `Play ClueGleam — 2,000+ Tricky Brain Puzzles & 1v1 Duel! Download Android APK or Play Online: ${shareUrl}`,
+        `Play ClueGleam — 2,000+ Tricky Brain Puzzles & 1v1 Duel! Play here: ${shareUrl}`,
         document.getElementById('btn-share-apk-link'),
         '✓ Ready to Share!'
       );
@@ -2683,13 +2693,16 @@ function renderModal() {
         <div class="modal-card" style="max-width:460px; text-align:left;">
           <div class="badge">📄 Privacy &amp; Security</div>
           <h2 style="margin:10px 0 6px;">ClueGleam Privacy Policy</h2>
-          <div style="font-size:0.85rem; color:var(--muted); font-weight:700; line-height:1.5; max-height:260px; overflow-y:auto;">
-            <p><b>1. Local Save Integrity:</b> Game progress, IQ, coins, and unlocked themes are stored locally on your device with integrity checks. No personal accounts or private data are collected.</p>
-            <p><b>2. Advertising (Google AdMob):</b> Free tiers display optional Rewarded Video Ads and periodic Interstitial Ads via Google AdMob.</p>
-            <p><b>3. In-App Purchases:</b> Store bundles are processed securely via Google Play Billing. ClueGleam never sees or stores payment details.</p>
-            <p><b>4. Developer &amp; Publisher:</b> Created by <b>Santosh Kumar Gupta</b>.</p>
+          <div style="font-size:0.84rem; color:var(--muted); font-weight:700; line-height:1.5; max-height:290px; overflow-y:auto;">
+            <p><b>1. Local Save Integrity:</b> Game progress, IQ, coins, and unlocked themes are stored locally on your device so you can play offline anytime.</p>
+            <p><b>2. Firebase Cloud &amp; Analytics:</b> Uses Google Firebase (Authentication, Cloud Firestore, Analytics) for optional cross-device save sync, the public Global IQ Leaderboard (display name &amp; IQ), and gameplay quality stats.</p>
+            <p><b>3. Advertising (Google AdMob):</b> Optional Rewarded &amp; Interstitial ads use Google AdMob in line with Google Privacy Policy.</p>
+            <p><b>4. Free Virtual Items:</b> In-game VIP No-Ads, coins, hints, and themes unlock using free in-game rewards. Zero payment card data is collected.</p>
+            <p><b>5. Account &amp; Data Deletion:</b> You can permanently delete your Firebase cloud account &amp; leaderboard data anytime from <b>Settings → Firebase Cloud Sync &amp; Backup</b> or by emailing <a href="mailto:gsantoshkumar862@gmail.com">gsantoshkumar862@gmail.com</a>.</p>
+            <p><b>6. Developer &amp; Publisher:</b> Created by <b>Santosh Kumar Gupta</b>.</p>
           </div>
           <div class="modal-actions">
+            <a href="./privacy.html" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;">🌐 Full Policy &amp; Deletion Page</a>
             <button id="close-modal" class="btn btn-primary">Back</button>
           </div>
         </div>
@@ -3183,6 +3196,25 @@ function renderModal() {
                   </div>`
                 : ''
             }
+            ${
+              fbSummary.connected
+                ? `<div style="margin-top:8px; border-top:1.5px dashed #bbf7d0; padding-top:8px;">
+                    ${
+                      !m.confirmDeleteCloud
+                        ? `<button id="fb-delete-ask" class="btn btn-sm" style="width:100%; background:#fff1f2; color:#be123c; border-color:#fb7185;">
+                             🗑️ Delete Cloud Account &amp; Data
+                           </button>`
+                        : `<div style="background:#fef2f2; border:2px solid #dc2626; border-radius:12px; padding:8px; font-size:0.74rem; font-weight:800; color:#991b1b;">
+                             Permanently delete your Firebase cloud save &amp; leaderboard entry? (Local device save stays safe.)
+                             <div style="display:flex; gap:6px; margin-top:6px;">
+                               <button id="fb-delete-confirm" class="btn btn-sm" style="flex:1; background:#dc2626; color:#fff;" ${m.cloudBusy ? 'disabled' : ''}>Yes, Delete Cloud</button>
+                               <button id="fb-delete-cancel" class="btn btn-sm" style="flex:1;">Cancel</button>
+                             </div>
+                           </div>`
+                    }
+                   </div>`
+                : ''
+            }
           </div>
 
           <div style="font-size:0.78rem; font-weight:900; margin-bottom:4px;">Your Current Save Code:</div>
@@ -3313,6 +3345,44 @@ function renderModal() {
           m.showAuth = false;
         } else {
           m.cloudErr = res.error || 'Google sign-in unavailable.';
+        }
+        renderModal();
+      };
+    }
+
+    const fbDelAsk = document.getElementById('fb-delete-ask');
+    if (fbDelAsk) {
+      fbDelAsk.onclick = () => {
+        soundEngine.playTap();
+        m.confirmDeleteCloud = true;
+        renderModal();
+      };
+    }
+    const fbDelCancel = document.getElementById('fb-delete-cancel');
+    if (fbDelCancel) {
+      fbDelCancel.onclick = () => {
+        soundEngine.playTap();
+        m.confirmDeleteCloud = false;
+        renderModal();
+      };
+    }
+    const fbDelConfirm = document.getElementById('fb-delete-confirm');
+    if (fbDelConfirm) {
+      fbDelConfirm.onclick = async () => {
+        soundEngine.playTap();
+        m.cloudBusy = true;
+        m.cloudErr = '';
+        m.cloudMsg = '';
+        renderModal();
+        const delRes = await deleteFirebaseAccountAndData();
+        m.cloudBusy = false;
+        m.confirmDeleteCloud = false;
+        if (delRes.ok) {
+          soundEngine.playPop();
+          m.cloudMsg = '✓ Cloud account & leaderboard data permanently deleted.';
+        } else {
+          soundEngine.playBuzz();
+          m.cloudErr = delRes.error || 'Could not delete cloud account.';
         }
         renderModal();
       };
@@ -3648,7 +3718,7 @@ function renderModal() {
       { id: 'howtoplay', ico: '📖', label: 'Video Guide' },
       { id: 'backup', ico: '☁️', label: 'Save & Backup' },
       { id: 'updates', ico: '🚀', label: `Updates v${APP_VERSION}` },
-      { id: 'shareApk', ico: '📲', label: 'Get APK / Share' }
+      { id: 'shareApk', ico: '📲', label: isNativeApp ? 'Share Game' : 'Get APK / Share' }
     ];
     root.innerHTML = `
       <div class="modal-backdrop menu-sheet-backdrop">

@@ -11,6 +11,7 @@ import {
   EmailAuthProvider,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  deleteUser,
   getAuth,
   linkWithCredential,
   linkWithPopup,
@@ -22,6 +23,7 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -424,5 +426,33 @@ export async function signOutFirebaseAccount() {
     await signOut(fbAuth);
   } catch {
     // Ignore sign-out errors
+  }
+}
+
+export async function deleteFirebaseAccountAndData() {
+  if (!canRunFirebaseInEnv()) return { ok: false, error: 'Browser unavailable.' };
+  initFirebase();
+  const user = fbAuth?.currentUser;
+  if (!user) {
+    return { ok: false, error: 'No active cloud account signed in right now.' };
+  }
+  const uid = user.uid;
+  try {
+    if (fbDb) {
+      await Promise.allSettled([
+        deleteDoc(doc(fbDb, 'players', uid)),
+        deleteDoc(doc(fbDb, 'leaderboard', uid))
+      ]);
+    }
+    await deleteUser(user);
+    return { ok: true };
+  } catch (err) {
+    if (err?.code === 'auth/requires-recent-login') {
+      return {
+        ok: false,
+        error: 'For security, please sign in once again using Email/Google above, then tap Delete Account.'
+      };
+    }
+    return { ok: false, error: err?.message || 'Could not delete cloud account right now.' };
   }
 }
