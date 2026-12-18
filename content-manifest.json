@@ -1,8 +1,8 @@
 {
-  "version": "1.4.1",
-  "apkVersion": "1.4.1",
-  "apkDownloadUrl": "https://santosh823358.github.io/ClueGleam/download.html?v=1.4.1",
-  "directApkUrl": "https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk?v=1.4.1",
+  "version": "1.5.0",
+  "apkVersion": "1.5.0",
+  "apkDownloadUrl": "https://santosh823358.github.io/ClueGleam/download.html?v=1.5.0",
+  "directApkUrl": "https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk?v=1.5.0",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/ClueGleam/main/public/content-manifest.json",
   "liveConfig": {
     "skipWaitSeconds": 10,
