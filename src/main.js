@@ -12,7 +12,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 const isNativeApp = Capacitor.isNativePlatform();
 const ALLOW_IN_APP_APK_UPDATE = true;
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
@@ -1185,7 +1185,9 @@ function renderHome() {
   const rewardReady = canClaimDailyReward(progress, todayKey);
   const spinReady = progress.lastSpinDate !== todayKey;
   const claimableMissions = getClaimableMissionsCount(progress, todayKey);
-  const hasAlerts = rewardReady || spinReady || claimableMissions > 0;
+  const remoteApkVer = state.manifest?.apkVersion || APP_VERSION;
+  const hasAppUpdate = ALLOW_IN_APP_APK_UPDATE && isNewerVersion(remoteApkVer, APP_VERSION);
+  const hasAlerts = rewardReady || spinReady || claimableMissions > 0 || hasAppUpdate;
   const playTarget = getCurrentPlayTarget(progress);
   const ch = CHAPTERS.find((c) => c.id === playTarget.chapterId) || CHAPTERS[0];
   const currentOpenLvl = Math.max(1, progress.chapterUnlocked[ch.id] || playTarget.levelInChapter || 1);
@@ -1289,7 +1291,7 @@ function renderSettingsTab() {
         </div>
         <div class="play-level-heading" style="font-size:1.3rem;">Settings</div>
         <div style="display:flex; align-items:center; gap:6px;">
-          <span class="badge">v${versionLabel}</span>
+          <span class="badge">${hasAppUpdate ? `v${versionLabel} → v${escapeHtml(remoteApkVer)}` : `v${versionLabel}`}</span>
           <button id="set-tab-dots" class="menu-trigger-btn" title="Quick Options (⋮)" aria-label="Quick Options">⋮</button>
         </div>
       </div>
@@ -2951,7 +2953,7 @@ function renderModal() {
     const bonusCount = state.manifest?.bonusDailyBank?.length || 0;
     const remoteApkVer = state.manifest?.apkVersion || APP_VERSION;
     const hasAppUpdate = ALLOW_IN_APP_APK_UPDATE && isNewerVersion(remoteApkVer, APP_VERSION);
-    const updateUrl = state.manifest?.apkDownloadUrl || './download.html';
+    const updateUrl = state.manifest?.apkDownloadUrl || 'https://santosh823358.github.io/ClueGleam/download.html';
     const directApkUrl =
       state.manifest?.directApkUrl ||
       `https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk?v=${encodeURIComponent(remoteApkVer)}`;
@@ -2959,14 +2961,21 @@ function renderModal() {
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
-          <div class="badge">${hasAppUpdate ? '🎉 New Version Ready!' : '🚀 Live OTA Updates'}</div>
+          <div class="badge">${hasAppUpdate ? '🎉 New Update Ready!' : '🚀 Live OTA Updates'}</div>
           <h2 style="margin:10px 0 4px;">ClueGleam v${hasAppUpdate ? remoteApkVer : APP_VERSION}</h2>
-          <div style="font-size:0.78rem; font-weight:800; color:#16a34a; margin-bottom:8px;">
+          <div style="font-size:0.78rem; font-weight:800; color:${hasAppUpdate ? '#d97706' : '#16a34a'}; margin-bottom:6px;">
+            Installed: v${APP_VERSION} • Live Server: v${escapeHtml(remoteApkVer)} • ${bonusCount} Live Riddles
+          </div>
+          <div style="font-size:0.74rem; font-weight:800; color:var(--muted); margin-bottom:8px;">
             ${
-              hasAppUpdate
-                ? `Installed: v${APP_VERSION} → Update Available: v${remoteApkVer}`
-                : `${state.manifestSource === 'live-ota' ? '🟢 Live OTA Connected' : '📦 Offline Bundle'} • Up to Date (v${APP_VERSION})`
-            } • ${bonusCount} Live Riddles
+              m.otaStatusMsg
+                ? escapeHtml(m.otaStatusMsg)
+                : hasAppUpdate
+                  ? '🟢 New APK update found! Download directly below.'
+                  : state.manifestSource === 'live-ota'
+                    ? `🟢 Live OTA Connected • Up to Date (v${APP_VERSION})`
+                    : `📦 Offline Bundle (v${APP_VERSION})`
+            }
           </div>
           <ul style="text-align:left; color:var(--muted); font-weight:700; font-size:0.86rem; padding-left:20px; line-height:1.5;">
             ${notes.map((n) => `<li>${n}</li>`).join('')}
@@ -2975,7 +2984,7 @@ function renderModal() {
             ${
               hasAppUpdate
                 ? 'Tap Download &amp; Update APK below — your unlocked levels, IQ, coins &amp; profile stay 100% saved!'
-                : 'New daily riddles sync automatically over-the-air, and app updates keep all your saved progress safe!'
+                : 'New daily riddles sync automatically over-the-air. You can also check or re-download the APK anytime below!'
             }
           </p>
           <div class="modal-actions">
@@ -2983,7 +2992,7 @@ function renderModal() {
               hasAppUpdate
                 ? `<a id="btn-ota-download-apk" href="${escapeHtml(directApkUrl)}" download="ClueGleam-v${escapeHtml(remoteApkVer)}.apk" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Download &amp; Update APK v${remoteApkVer}</a>
                    <a id="btn-ota-download-page" href="${escapeHtml(updateUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">🌐 Open Download Page</a>`
-                : ''
+                : `<a id="btn-ota-download-apk" href="${escapeHtml(directApkUrl)}" download="ClueGleam-v${escapeHtml(remoteApkVer)}.apk" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">⬇ Download APK (v${remoteApkVer})</a>`
             }
             <button id="btn-check-ota" class="btn btn-blue">🔄 Check for Live Updates</button>
             <button id="close-modal" class="btn ${hasAppUpdate ? '' : 'btn-primary'}">Close</button>
@@ -3016,6 +3025,13 @@ function renderModal() {
         state.manifest = res.manifest;
         state.manifestSource = res.source;
       }
+      const checkedVer = res.manifest?.apkVersion || APP_VERSION;
+      const updateNow = ALLOW_IN_APP_APK_UPDATE && isNewerVersion(checkedVer, APP_VERSION);
+      m.otaStatusMsg = !res.liveCheckedOk
+        ? '⚠️ Could not reach update server — check internet & tap Check again.'
+        : updateNow
+          ? `🎉 Update v${checkedVer} found! Tap Download & Update APK below.`
+          : `✅ Checked Live Server: v${checkedVer} is the latest version!`;
       soundEngine.playPop();
       renderModal();
     };
@@ -4092,6 +4108,8 @@ function renderModal() {
     const rewardReady = canClaimDailyReward(progress, todayKey);
     const spinReady = progress.lastSpinDate !== todayKey;
     const claimableMissions = getClaimableMissionsCount(progress, todayKey);
+    const remoteApkVer = state.manifest?.apkVersion || APP_VERSION;
+    const hasAppUpdate = ALLOW_IN_APP_APK_UPDATE && isNewerVersion(remoteApkVer, APP_VERSION);
     const menuItems = [
       { id: 'missions', ico: gameIcon('target', 26), label: 'Daily Missions', badge: claimableMissions > 0 ? `${claimableMissions}` : '' },
       { id: 'dailyRewards', ico: gameIcon('gift', 26), label: 'Daily Gift', dot: rewardReady },
@@ -4103,7 +4121,7 @@ function renderModal() {
       { id: 'demo', ico: gameIcon('flask', 26), label: 'Demo Lab' },
       { id: 'howtoplay', ico: gameIcon('book', 26), label: 'Video Guide' },
       { id: 'backup', ico: gameIcon('cloud', 26), label: 'Save & Backup' },
-      { id: 'updates', ico: gameIcon('rocket', 26), label: `Updates v${APP_VERSION}` },
+      { id: 'updates', ico: gameIcon('rocket', 26), label: hasAppUpdate ? `Update v${remoteApkVer}!` : `Updates v${APP_VERSION}`, dot: hasAppUpdate },
       { id: 'shareApk', ico: gameIcon('share', 26), label: isNativeApp ? 'Share Game' : 'Get APK / Share' }
     ];
     root.innerHTML = `

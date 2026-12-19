@@ -78,11 +78,11 @@ export function getCachedManifest() {
   }
 }
 
-async function fetchWithTimeout(url, timeoutMs = 3500) {
+async function fetchWithTimeout(url, timeoutMs = 8000) {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { cache: 'no-cache', signal: ctrl.signal });
+    const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -111,14 +111,14 @@ export async function fetchContentManifest(forceRemote = false) {
   if (forceRemote || (typeof navigator !== 'undefined' && navigator.onLine !== false)) {
     const bust = Date.now();
     const [rawJson, pagesJson] = await Promise.all([
-      fetchWithTimeout(`${REMOTE_URL}?t=${bust}`, 3500),
-      fetchWithTimeout(`${PAGES_MANIFEST_URL}?t=${bust}`, 3500)
+      fetchWithTimeout(`${REMOTE_URL}?t=${bust}`, 8000),
+      fetchWithTimeout(`${PAGES_MANIFEST_URL}?t=${bust}`, 8000)
     ]);
     const validRaw = validateManifest(rawJson);
     const validPages = validateManifest(pagesJson);
-    let validRemote = validRaw || validPages;
-    if (validRaw && validPages && isNewerVersion(validPages.apkVersion, validRaw.apkVersion)) {
-      validRemote = validPages;
+    let validRemote = validPages || validRaw;
+    if (validRaw && validPages && isNewerVersion(validRaw.apkVersion, validPages.apkVersion)) {
+      validRemote = validRaw;
     }
     if (validRemote) {
       try {
@@ -126,9 +126,10 @@ export async function fetchContentManifest(forceRemote = false) {
       } catch {
         // Ignore quota errors
       }
-      return { manifest: validRemote, source: 'live-ota' };
+      return { manifest: validRemote, source: 'live-ota', liveCheckedOk: true };
     }
+    return { manifest: base, source: localManifest ? 'bundled' : 'cached', liveCheckedOk: false };
   }
 
-  return { manifest: base, source: localManifest ? 'bundled' : 'cached' };
+  return { manifest: base, source: localManifest ? 'bundled' : 'cached', liveCheckedOk: false };
 }
