@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cluegleam-cache-v26';
+const CACHE_NAME = 'cluegleam-cache-v27';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -1,20 +1,20 @@
 {
-  "version": "1.9.3",
-  "apkVersion": "1.9.3",
-  "apkDownloadUrl": "https://santosh823358.github.io/ClueGleam/download.html?v=1.9.3",
-  "directApkUrl": "https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.9.3.apk",
+  "version": "1.9.4",
+  "apkVersion": "1.9.4",
+  "apkDownloadUrl": "https://santosh823358.github.io/ClueGleam/download.html?v=1.9.4",
+  "directApkUrl": "https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.9.4.apk",
   "remoteManifestUrl": "https://raw.githubusercontent.com/Santosh823358/ClueGleam/main/public/content-manifest.json",
   "liveConfig": {
     "skipWaitSeconds": 10,
     "skipWaitAdSeconds": 4,
     "hintAdSeconds": 2
   },
-  "liveNotice": "Pro Studio Polish v1.6.0: Custom 3D Glossy Vector Icons everywhere + Firebase Cloud Sync & Play Store Ready!",
+  "liveNotice": "Live Update v1.9.4: New Live Daily Riddle added + Instant In-App APK Update & Native Google Sign-In!",
   "releaseNotes": [
-    "All-New 3D Glossy Vector Game Icons replacing stock emojis across Menus, Dock & HUD",
-    "Connected with Firebase (Cloud Save Sync, Global IQ Leaderboard & Analytics)",
-    "Play Store Ready (Android 15 targetSdk 35 + In-App Account & Data Deletion)",
-    "44 Unique Engines including Telegraph, Mirror Mosaic & Ancient Grandma Puzzles"
+    "New Live Daily IQ Riddle added over-the-air (3 Live Riddles total!)",
+    "Instant In-App Live OTA Update detection & 1-tap APK Download",
+    "Silky 60/90/120Hz Virtual Canvas Saga Map (Zero Android WebView glitches)",
+    "Native Android Continue with Google + Firebase Cloud Sync & Leaderboard"
   ],
   "bonusDailyBank": [
     {
@@ -36,6 +36,16 @@
       "answer": "He is too short",
       "hint": "On rainy days he uses his umbrella to press button 10!",
       "winLine": "Classic riddle! He can only reach button 7 without his umbrella."
+    },
+    {
+      "tag": "Live Daily IQ",
+      "title": "Ten Candles Mystery",
+      "prompt": "10 candles are lit in a room. A gust of wind blows out 3. Later, 2 more go out. How many remain the next morning?",
+      "questionBox": "10 Lit -> 3 Blown Out -> 2 More Out = ? Left",
+      "options": ["5 Candles", "7 Candles", "8 Candles", "0 Candles"],
+      "answer": "5 Candles",
+      "hint": "The 5 that stayed lit melted away completely overnight — only the blown-out ones remain!",
+      "winLine": "Genius! The unlit 3 + 2 = 5 candles survived the night."
     }
   ],
   "upcomingChapters": [

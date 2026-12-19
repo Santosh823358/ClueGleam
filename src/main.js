@@ -12,7 +12,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.9.3';
+const APP_VERSION = '1.9.4';
 const isNativeApp = Capacitor.isNativePlatform();
 const ALLOW_IN_APP_APK_UPDATE = true;
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
