@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:playstore": "node scripts/buildPlaystore.mjs",
     "preview": "vite preview",
     "verify": "node scripts/verifyAll.mjs",
     "android:sync": "npm run build && npx cap sync android"

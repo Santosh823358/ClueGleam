@@ -1,4 +1,4 @@
-=== GOOGLE PLAY STORE LISTING PACK — CLUEGLEAM ===
+=== GOOGLE PLAY STORE & STORE LISTING PACK — CLUEGLEAM (v1.9.4) ===
 
 App Name (30 chars max):
 ClueGleam: Brain & Clue Lab
@@ -13,9 +13,12 @@ Can you light up a pitch-black room by throwing away the word DARK? Can you insp
 
 KEY FEATURES:
 - 2,000+ Progressive Campaign Levels across 4 Unlockable Chapters (500 Levels each)
+- Ancient Grandma Cottage Puzzles, Telegraph Morse Traps, Mirror Mosaics & Boss Stages
+- 1v1 Pass & Play + Shareable Duel Link Challenges
 - Endless Infinity Mode: Keep climbing harder procedural challenges
 - Daily IQ Challenge & 7-Day Daily Rewards: Earn free Hints, Coins & IQ boosts
-- Lucky Spin Wheel & Trophies: Unlock achievements and Brain Ranks from Rookie Sleuth to Cosmic Brain
+- Lucky Spin Wheel, Trophies & Global Live IQ Leaderboard
+- Optional Firebase Cloud Sync (Google Sign-In & Email/Password Backup)
 - Player Profile & Custom Avatars: Pick from 8 built-in avatars or upload your own photo
 - 3 Eye-Comfort Display Modes: Sky, White & Black Dark Mode + 4 Puzzle Board Themes
 - Helpful Hints, Ambient Music & Tactile Haptics — works smoothly offline & online!
@@ -23,17 +26,35 @@ KEY FEATURES:
 Privacy Policy URL:
 https://santosh823358.github.io/ClueGleam/privacy.html
 
+Account & Data Deletion URL (Play Console Data Safety):
+https://santosh823358.github.io/ClueGleam/privacy.html#account-deletion
+
 Developer / Publisher:
 Santosh Kumar Gupta
+Contact Email: gsantoshkumar862@gmail.com
 Package ID: com.cluegleam.brainlab
 Category: Game > Puzzle
 Contains Ads: Yes (Google AdMob)
-Target Audience: Everyone / Teens (13+ recommended if AdMob personalizes ads)
+Target SDK: Android 15 (API 35) | Min SDK: Android 8.0 (API 26)
+Target Audience: 13+ / Everyone (Recommended 13+ if using standard AdMob)
 
-=== WHAT'S NEW (Release Notes v1.0) ===
-Welcome to ClueGleam v1.0!
-• 2,000 handcrafted & procedural brain levels across 4 unlockable Chapters
-• Endless Infinity Mode, Daily IQ Challenge & 7-Day Rewards
-• Lucky Spin Wheel, Trophies & Rank Progress
-• Custom Player Profile, Avatar Picker & Photo Upload
-• Sky, White & Black Themes + Ambient Music & Haptics
+=== PLAY CONSOLE DATA SAFETY ANSWERS ===
+- Does your app collect or share user data? Yes (Firebase Auth/Firestore/Analytics & AdMob)
+- Data types collected:
+  * App activity (Gameplay analytics, solved puzzles, leaderboard score) — Optional/Analytics & App functionality
+  * Account info / Name / Email (Optional if user links Google/Email cloud account; Guest play needs zero personal info)
+  * App info and performance / Device or other IDs (Firebase & Google AdMob diagnostics / Advertising ID)
+- Is all data encrypted in transit? Yes (HTTPS/TLS)
+- Can users request data deletion? Yes — In-app ("Settings -> Firebase Cloud Sync & Backup -> Delete Cloud Account & Data") + web/email at https://santosh823358.github.io/ClueGleam/privacy.html#account-deletion
+
+=== PRE-PRODUCTION CHECKLIST ===
+1. Play Console AAB file: playstore-assets/ClueGleam-v1.0.aab (built with `npm run build:playstore` — zero APK sideloading links inside!)
+2. Before Production Rollout on Google Play: replace test AdMob IDs in `android/app/src/main/AndroidManifest.xml` & `src/services/admobBridge.js` (`isTesting: false`) with your live AdMob App ID & Ad Unit IDs, then re-run `npm run build:playstore`.
+3. Note for Google Sign-In on Play Store App Signing: once Play Console enables Play App Signing, copy the "App signing key certificate" SHA-1 from Play Console -> Setup -> App signing, and add it to Firebase Console -> Project Settings -> Android App (`com.cluegleam.brainlab`).
+
+=== WHAT'S NEW (v1.9.4) ===
+• 2,000 Progressive Brain Levels across 4 Chapters + Ancient Grandma & Boss stages
+• Silky 60/90/120Hz Virtual Canvas Saga Map (1-500 continuous scroll per chapter)
+• All-new 3D glossy vector game icons & clean UI polish
+• Firebase Cloud Sync (Google Sign-In + Email Backup) & Live Global IQ Leaderboard
+• 1v1 Pass & Play + Shareable Duel Link Challenges + 3 Live Daily IQ Riddles

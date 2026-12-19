@@ -1,5 +1,6 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 
+const IS_PLAYSTORE_BUILD = import.meta.env?.VITE_PLAYSTORE === 'true';
 const OTA_CACHE_KEY = 'cluegleam_ota_manifest_v1';
 const REMOTE_URL =
   'https://raw.githubusercontent.com/Santosh823358/ClueGleam/main/public/content-manifest.json';
@@ -47,14 +48,16 @@ export function validateManifest(data) {
   return {
     version: data.version,
     apkVersion: typeof data.apkVersion === 'string' ? data.apkVersion : data.version,
-    apkDownloadUrl:
-      typeof data.apkDownloadUrl === 'string'
+    apkDownloadUrl: IS_PLAYSTORE_BUILD
+      ? ''
+      : typeof data.apkDownloadUrl === 'string'
         ? data.apkDownloadUrl
         : 'https://santosh823358.github.io/ClueGleam/download.html',
-    directApkUrl:
-      typeof data.directApkUrl === 'string'
+    directApkUrl: IS_PLAYSTORE_BUILD
+      ? ''
+      : typeof data.directApkUrl === 'string'
         ? data.directApkUrl
-        : 'https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk',
+        : 'https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.9.4.apk',
     liveConfig: {
       skipWaitSeconds: clampNum(rawCfg.skipWaitSeconds, 0, 30, 10),
       skipWaitAdSeconds: clampNum(rawCfg.skipWaitAdSeconds, 2, 15, 4),

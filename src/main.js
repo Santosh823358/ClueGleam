@@ -14,7 +14,8 @@ import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
 const APP_VERSION = '1.9.4';
 const isNativeApp = Capacitor.isNativePlatform();
-const ALLOW_IN_APP_APK_UPDATE = true;
+const IS_PLAY_STORE_BUILD = import.meta.env.VITE_PLAYSTORE === 'true';
+const ALLOW_IN_APP_APK_UPDATE = !IS_PLAY_STORE_BUILD;
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import { gameIcon } from './art/uiIcons.js';
 import {
@@ -2953,10 +2954,11 @@ function renderModal() {
     const bonusCount = state.manifest?.bonusDailyBank?.length || 0;
     const remoteApkVer = state.manifest?.apkVersion || APP_VERSION;
     const hasAppUpdate = ALLOW_IN_APP_APK_UPDATE && isNewerVersion(remoteApkVer, APP_VERSION);
-    const updateUrl = state.manifest?.apkDownloadUrl || 'https://santosh823358.github.io/ClueGleam/download.html';
-    const directApkUrl =
-      state.manifest?.directApkUrl ||
-      `https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk?v=${encodeURIComponent(remoteApkVer)}`;
+    const updateUrl = state.manifest?.apkDownloadUrl || './download.html';
+    const directApkUrl = ALLOW_IN_APP_APK_UPDATE
+      ? state.manifest?.directApkUrl ||
+        `https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v${encodeURIComponent(remoteApkVer)}.apk`
+      : '';
 
     root.innerHTML = `
       <div class="modal-backdrop">
@@ -2964,7 +2966,7 @@ function renderModal() {
           <div class="badge">${hasAppUpdate ? '🎉 New Update Ready!' : '🚀 Live OTA Updates'}</div>
           <h2 style="margin:10px 0 4px;">ClueGleam v${hasAppUpdate ? remoteApkVer : APP_VERSION}</h2>
           <div style="font-size:0.78rem; font-weight:800; color:${hasAppUpdate ? '#d97706' : '#16a34a'}; margin-bottom:6px;">
-            Installed: v${APP_VERSION} • Live Server: v${escapeHtml(remoteApkVer)} • ${bonusCount} Live Riddles
+            Installed: v${APP_VERSION}${ALLOW_IN_APP_APK_UPDATE ? ` • Live Server: v${escapeHtml(remoteApkVer)}` : ''} • ${bonusCount} Live Riddles
           </div>
           <div style="font-size:0.74rem; font-weight:800; color:var(--muted); margin-bottom:8px;">
             ${
@@ -2982,17 +2984,21 @@ function renderModal() {
           </ul>
           <p style="font-size:0.82rem; color:#0284c7; font-weight:800;">
             ${
-              hasAppUpdate
-                ? 'Tap Download &amp; Update APK below — your unlocked levels, IQ, coins &amp; profile stay 100% saved!'
-                : 'New daily riddles sync automatically over-the-air. You can also check or re-download the APK anytime below!'
+              !ALLOW_IN_APP_APK_UPDATE
+                ? 'New daily puzzles sync automatically over-the-air, and app updates arrive seamlessly via Google Play!'
+                : hasAppUpdate
+                  ? 'Tap Download &amp; Update APK below — your unlocked levels, IQ, coins &amp; profile stay 100% saved!'
+                  : 'New daily riddles sync automatically over-the-air. You can also check or re-download the APK anytime below!'
             }
           </p>
           <div class="modal-actions">
             ${
-              hasAppUpdate
-                ? `<a id="btn-ota-download-apk" href="${escapeHtml(directApkUrl)}" download="ClueGleam-v${escapeHtml(remoteApkVer)}.apk" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Download &amp; Update APK v${remoteApkVer}</a>
-                   <a id="btn-ota-download-page" href="${escapeHtml(updateUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">🌐 Open Download Page</a>`
-                : `<a id="btn-ota-download-apk" href="${escapeHtml(directApkUrl)}" download="ClueGleam-v${escapeHtml(remoteApkVer)}.apk" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">⬇ Download APK (v${remoteApkVer})</a>`
+              !ALLOW_IN_APP_APK_UPDATE
+                ? ''
+                : hasAppUpdate
+                  ? `<a id="btn-ota-download-apk" href="${escapeHtml(directApkUrl)}" download="ClueGleam-v${escapeHtml(remoteApkVer)}.apk" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Download &amp; Update APK v${remoteApkVer}</a>
+                     <a id="btn-ota-download-page" href="${escapeHtml(updateUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">🌐 Open Download Page</a>`
+                  : `<a id="btn-ota-download-apk" href="${escapeHtml(directApkUrl)}" download="ClueGleam-v${escapeHtml(remoteApkVer)}.apk" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">⬇ Download APK (v${remoteApkVer})</a>`
             }
             <button id="btn-check-ota" class="btn btn-blue">🔄 Check for Live Updates</button>
             <button id="close-modal" class="btn ${hasAppUpdate ? '' : 'btn-primary'}">Close</button>
@@ -3031,7 +3037,9 @@ function renderModal() {
         ? '⚠️ Could not reach update server — check internet & tap Check again.'
         : updateNow
           ? `🎉 Update v${checkedVer} found! Tap Download & Update APK below.`
-          : `✅ Checked Live Server: v${checkedVer} is the latest version!`;
+          : !ALLOW_IN_APP_APK_UPDATE
+            ? `✅ Live riddles synced (${res.manifest?.bonusDailyBank?.length || 0} active)! App v${APP_VERSION} is current.`
+            : `✅ Checked Live Server: v${checkedVer} is the latest version!`;
       soundEngine.playPop();
       renderModal();
     };
@@ -3043,8 +3051,9 @@ function renderModal() {
     const shareUrl = isNativeApp
       ? 'https://santosh823358.github.io/ClueGleam/'
       : state.manifest?.apkDownloadUrl || 'https://santosh823358.github.io/ClueGleam/download.html';
-    const apkDirectUrl =
-      state.manifest?.directApkUrl || 'https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v1.0.apk';
+    const apkDirectUrl = !isNativeApp && ALLOW_IN_APP_APK_UPDATE
+      ? state.manifest?.directApkUrl || `https://santosh823358.github.io/ClueGleam/downloads/ClueGleam-v${APP_VERSION}.apk`
+      : '';
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card">
