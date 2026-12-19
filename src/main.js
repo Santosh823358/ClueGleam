@@ -12,7 +12,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const isNativeApp = Capacitor.isNativePlatform();
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import { gameIcon } from './art/uiIcons.js';
@@ -584,15 +584,17 @@ function getSagaTotalHeight(totalLevels) {
   return SAGA_TOP_PAD_PX + totalLevels * SAGA_LEVEL_STEP_PX + SAGA_BOTTOM_PAD_PX;
 }
 
-function getSagaLandmarkBitmaps(chapterId) {
+function getSagaLandmarkBitmaps(chapterId, onReady) {
   if (SAGA_LANDMARK_CACHE[chapterId]) return SAGA_LANDMARK_CACHE[chapterId];
   const variants = ['top', 'mid', 'bot'];
   const map = {};
   variants.forEach((slot) => {
-    const raw = svgSagaLandmark(chapterId, slot);
-    const svgWithNs = raw.includes('xmlns=') ? raw : raw.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+    const rawSvg = svgSagaLandmark(chapterId, slot);
     const img = new Image();
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgWithNs)}`;
+    img.onload = () => {
+      if (typeof onReady === 'function') onReady();
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rawSvg)}`;
     map[slot] = img;
   });
   SAGA_LANDMARK_CACHE[chapterId] = map;
@@ -717,9 +719,10 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
   const totalLevels = ch.totalLevels;
   const totalHeight = getSagaTotalHeight(totalLevels);
 
+  const maxDpr = isNativeApp ? 1.5 : 2;
   let vw = scroller.clientWidth || 360;
   let vh = scroller.clientHeight || 480;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
   let scrollY = 0;
   let velocity = 0;
   let inertiaRaf = 0;
@@ -728,11 +731,8 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
   let lastRangeKey = '';
   const mountedWraps = new Map();
 
-  const ctx = canvas.getContext('2d', { alpha: false });
-  const landmarks = getSagaLandmarkBitmaps(ch.id);
-  Object.values(landmarks).forEach((img) => {
-    if (!img.complete) img.addEventListener('load', () => scheduleDraw(), { once: true });
-  });
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+  const landmarks = getSagaLandmarkBitmaps(ch.id, () => scheduleDraw());
 
   const clampScroll = (y) => {
     const maxScroll = Math.max(0, totalHeight - vh);
@@ -742,7 +742,7 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
   const syncCanvasSize = () => {
     const w = scroller.clientWidth || 360;
     const h = scroller.clientHeight || 480;
-    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nextDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     if (w !== vw || h !== vh || nextDpr !== dpr || canvas.width !== Math.round(w * nextDpr)) {
       vw = w;
       vh = h;
@@ -831,7 +831,11 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
         ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(15, 23, 42, 0.16)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.roundRect(px, pillY, pw, 22, 11);
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(px, pillY, pw, 22, 11);
+        } else {
+          ctx.rect(px, pillY, pw, 22);
+        }
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
@@ -915,11 +919,12 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
         const tmp = document.createElement('div');
         tmp.innerHTML = buildSingleSagaNodeHtml({ ch, num: n, currentOpenLvl }).trim();
         wrap = tmp.firstElementChild;
+        wrap.style.left = '0px';
+        wrap.style.top = '0px';
         nodesLayer.appendChild(wrap);
         mountedWraps.set(n, wrap);
       }
-      wrap.style.left = `${xPx}px`;
-      wrap.style.top = `${yPx}px`;
+      wrap.style.transform = `translate3d(${xPx}px, ${yPx}px, 0) translate(-50%, -50%)`;
     }
 
     // 5. Update interactive scrollbar thumb & header live zone indicator
@@ -1049,7 +1054,8 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
     const rect = scrubRail.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
     const maxScroll = Math.max(0, totalHeight - vh);
-    setScrollY(ratio * maxScroll);
+    scrollY = clampScroll(ratio * maxScroll);
+    scheduleDraw();
     if (scrubBadge) {
       const approxLvl = Math.max(1, Math.min(totalLevels, Math.round((scrollY + vh * 0.45 - SAGA_TOP_PAD_PX) / SAGA_LEVEL_STEP_PX) + 1));
       scrubBadge.hidden = false;
@@ -1092,10 +1098,11 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
       const now = performance.now();
       const dy = lastY - e.clientY;
       const dt = Math.max(4, now - lastTime);
-      velocity = velocity * 0.45 + (dy / dt) * 16 * 0.55;
+      velocity = velocity * 0.45 + (dy / dt) * 16.667 * 0.55;
       lastY = e.clientY;
       lastTime = now;
-      setScrollY(scrollY + dy);
+      scrollY = clampScroll(scrollY + dy);
+      scheduleDraw();
     }
   });
 
@@ -1117,12 +1124,17 @@ function mountVirtualSagaBoard({ ch, currentOpenLvl, isHomeView }) {
     if (wasDragging) {
       suppressClickUntil = Date.now() + 220;
       if (Math.abs(velocity) > 0.6) {
-        const coast = () => {
+        let lastFrameTime = performance.now();
+        const coast = (now) => {
           if (!scroller.isConnected) return;
-          velocity *= 0.93;
+          const frameDt = Math.min(36, Math.max(4, now - lastFrameTime));
+          lastFrameTime = now;
+          const scale = frameDt / 16.667;
+          velocity *= Math.pow(0.935, scale);
           const prev = scrollY;
-          setScrollY(scrollY + velocity);
-          if (Math.abs(velocity) > 0.35 && scrollY !== prev) {
+          scrollY = clampScroll(scrollY + velocity * scale);
+          drawFrame();
+          if (Math.abs(velocity) > 0.3 && scrollY !== prev) {
             inertiaRaf = requestAnimationFrame(coast);
           } else {
             inertiaRaf = 0;
@@ -3543,7 +3555,8 @@ function renderModal() {
                       <button id="fb-signup-btn" class="btn btn-gold btn-sm" style="flex:1;" ${m.cloudBusy ? 'disabled' : ''}>Create Account</button>
                     </div>
                     <button id="fb-google-btn" class="btn btn-sm" style="width:100%; background:#ffffff; color:#1e293b;" ${m.cloudBusy ? 'disabled' : ''}>
-                      G • Sign In with Google (Web / Chrome)
+                      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.9-5H1.1v3.1C3.1 21.4 7.2 24 12 24z"/><path fill="#FBBC05" d="M5.1 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.1C.4 8.2 0 10.1 0 12s.4 3.8 1.1 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.2 0 3.1 2.6 1.1 6.6l4 3.1c1-2.9 3.7-4.9 6.9-4.9z"/></svg>
+                      Continue with Google
                     </button>
                   </div>`
                 : ''

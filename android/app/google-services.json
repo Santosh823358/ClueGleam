@@ -12,7 +12,20 @@
           "package_name": "com.cluegleam.brainlab"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "622544543270-n3fgkkqmabljh9uvvkr52kqbbr6g4ueu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cluegleam.brainlab",
+            "certificate_hash": "8d340f9be5dd833e80b9832eb749d72e67a46419"
+          }
+        },
+        {
+          "client_id": "622544543270-vuso7n87k6hvkf2qrvl52sqaeg58gri7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyA6fVD0nzHA3Yo1oB7AVvXbPJMkiHxNkLo"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "622544543270-vuso7n87k6hvkf2qrvl52sqaeg58gri7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

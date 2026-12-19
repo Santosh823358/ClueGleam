@@ -6,6 +6,7 @@
  */
 
 import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   EmailAuthProvider,
@@ -13,12 +14,15 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   getAuth,
+  getRedirectResult,
   linkWithCredential,
   linkWithPopup,
   onAuthStateChanged,
   signInAnonymously,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut
 } from 'firebase/auth';
 import {
@@ -71,6 +75,10 @@ export function initFirebase() {
       );
       setTimeout(() => resolve(fbAuth?.currentUser || null), 1800);
     });
+
+    if (!Capacitor.isNativePlatform()) {
+      getRedirectResult(fbAuth).catch(() => null);
+    }
 
     if (
       !analyticsInitPromise &&
@@ -310,16 +318,87 @@ export async function fetchGlobalLeaderboard(maxRows = 25) {
   }
 }
 
+function isGoogleCancelMessage(msg = '') {
+  const lower = String(msg).toLowerCase();
+  return (
+    lower.includes('cancel') ||
+    lower.includes('dismissed') ||
+    lower.includes('aborted') ||
+    lower.includes('user_canceled')
+  );
+}
+
+async function applyFirebaseCredential(credential) {
+  if (fbAuth.currentUser?.isAnonymous) {
+    try {
+      await linkWithCredential(fbAuth.currentUser, credential);
+    } catch (linkErr) {
+      if (
+        linkErr?.code === 'auth/credential-already-in-use' ||
+        linkErr?.code === 'auth/email-already-in-use' ||
+        linkErr?.code === 'auth/provider-already-linked'
+      ) {
+        await signInWithCredential(fbAuth, credential);
+      } else {
+        throw linkErr;
+      }
+    }
+  } else {
+    await signInWithCredential(fbAuth, credential);
+  }
+}
+
 export async function signInWithFirebaseGoogle(currentProgress, rankTitle = 'Sleuth') {
   if (!canRunFirebaseInEnv()) return { ok: false, error: 'Browser unavailable' };
-  if (Capacitor.isNativePlatform()) {
-    return {
-      ok: false,
-      error: 'Google popup is restricted inside Android APK WebView — use Email Cloud Account below to sync across any phone!'
-    };
-  }
   initFirebase();
   if (!fbAuth) return { ok: false, error: 'Firebase Auth unavailable' };
+
+  if (Capacitor.isNativePlatform()) {
+    try {
+      let nativeRes = null;
+      try {
+        nativeRes = await FirebaseAuthentication.signInWithGoogle({
+          useCredentialManager: true
+        });
+      } catch (cmErr) {
+        if (isGoogleCancelMessage(cmErr?.message || cmErr?.code)) {
+          return { ok: false, error: 'Google sign-in cancelled.' };
+        }
+        // Fallback to classic GoogleSignInClient picker for older Play Services / Android devices
+        nativeRes = await FirebaseAuthentication.signInWithGoogle({
+          useCredentialManager: false
+        });
+      }
+
+      const idToken = nativeRes?.credential?.idToken;
+      if (!idToken) {
+        return {
+          ok: false,
+          error: 'Google account token unavailable. Please update Google Play Services or use Email sync below.'
+        };
+      }
+
+      const credential = GoogleAuthProvider.credential(idToken);
+      await applyFirebaseCredential(credential);
+
+      const syncRes = await syncProgressWithFirebase(currentProgress, { rankTitle, mergeRemote: true });
+      trackFirebaseEvent('login', { method: 'google_android' });
+      return {
+        ok: true,
+        summary: getFirebaseAuthSummary(),
+        syncRes
+      };
+    } catch (err) {
+      const msg = err?.message || '';
+      if (isGoogleCancelMessage(msg) || isGoogleCancelMessage(err?.code)) {
+        return { ok: false, error: 'Google sign-in cancelled.' };
+      }
+      return {
+        ok: false,
+        error: msg || 'Could not complete Google sign-in on this device.'
+      };
+    }
+  }
 
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
@@ -353,6 +432,12 @@ export async function signInWithFirebaseGoogle(currentProgress, rankTitle = 'Sle
     const code = err?.code || '';
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
       return { ok: false, error: 'Google sign-in cancelled.' };
+    }
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      try {
+        await signInWithRedirect(fbAuth, provider);
+        return { ok: false, error: 'Redirecting to Google Sign-In...' };
+      } catch {}
     }
     return {
       ok: false,
@@ -421,6 +506,11 @@ export async function signInOrRegisterFirebaseEmail({
 }
 
 export async function signOutFirebaseAccount() {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await FirebaseAuthentication.signOut();
+    } catch {}
+  }
   if (!fbAuth) return;
   try {
     await signOut(fbAuth);
