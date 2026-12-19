@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cluegleam-cache-v24';
+const CACHE_NAME = 'cluegleam-cache-v25';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -35,6 +35,14 @@ function fetchWithTimeout(request, ms = 2500) {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (self.location.hostname === 'localhost') return;
+  let reqUrl;
+  try {
+    reqUrl = new URL(event.request.url);
+  } catch {
+    return;
+  }
+  if (reqUrl.origin !== self.location.origin) return;
   if (event.request.url.includes('.apk') || event.request.url.includes('.mp4')) return;
 
   if (event.request.url.includes('content-manifest.json')) {
