@@ -1,3 +1,5 @@
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
+
 const OTA_CACHE_KEY = 'cluegleam_ota_manifest_v1';
 const REMOTE_URL =
   'https://raw.githubusercontent.com/Santosh823358/ClueGleam/main/public/content-manifest.json';
@@ -78,7 +80,22 @@ export function getCachedManifest() {
   }
 }
 
-async function fetchWithTimeout(url, timeoutMs = 8000) {
+async function fetchWithTimeout(url, timeoutMs = 8000, allowNativeHttp = false) {
+  if (allowNativeHttp && Capacitor.isNativePlatform()) {
+    try {
+      const res = await CapacitorHttp.get({
+        url,
+        connectTimeout: timeoutMs,
+        readTimeout: timeoutMs,
+        headers: { 'Cache-Control': 'no-cache' }
+      });
+      if (res && res.status >= 200 && res.status < 300 && res.data) {
+        return typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+      }
+    } catch {
+      // Fall back to WebView fetch
+    }
+  }
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -111,8 +128,8 @@ export async function fetchContentManifest(forceRemote = false) {
   if (forceRemote || (typeof navigator !== 'undefined' && navigator.onLine !== false)) {
     const bust = Date.now();
     const [rawJson, pagesJson] = await Promise.all([
-      fetchWithTimeout(`${REMOTE_URL}?t=${bust}`, 8000),
-      fetchWithTimeout(`${PAGES_MANIFEST_URL}?t=${bust}`, 8000)
+      fetchWithTimeout(`${REMOTE_URL}?t=${bust}`, 8000, true),
+      fetchWithTimeout(`${PAGES_MANIFEST_URL}?t=${bust}`, 8000, true)
     ]);
     const validRaw = validateManifest(rawJson);
     const validPages = validateManifest(pagesJson);

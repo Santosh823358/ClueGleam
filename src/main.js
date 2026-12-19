@@ -12,7 +12,7 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.9.2';
 const isNativeApp = Capacitor.isNativePlatform();
 const ALLOW_IN_APP_APK_UPDATE = true;
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
@@ -4717,7 +4717,7 @@ function renderModal() {
 renderScreen();
 
 if ('serviceWorker' in navigator) {
-  if (import.meta.env.PROD) {
+  if (import.meta.env.PROD && !isNativeApp) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (swReloading) return;
@@ -4733,9 +4733,21 @@ if ('serviceWorker' in navigator) {
         .catch(() => {});
     });
   } else {
-    navigator.serviceWorker
-      .getRegistrations()
-      .then((regs) => regs.forEach((r) => r.unregister()))
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    Promise.allSettled([
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister()))),
+      typeof caches !== 'undefined'
+        ? caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+        : Promise.resolve()
+    ])
+      .then(() => {
+        if (hadController && !sessionStorage.getItem('cg_native_sw_purged')) {
+          sessionStorage.setItem('cg_native_sw_purged', '1');
+          window.location.reload();
+        }
+      })
       .catch(() => {});
   }
 }
