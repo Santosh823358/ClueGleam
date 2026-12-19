@@ -1,6 +1,7 @@
 const OTA_CACHE_KEY = 'cluegleam_ota_manifest_v1';
 const REMOTE_URL =
   'https://raw.githubusercontent.com/Santosh823358/ClueGleam/main/public/content-manifest.json';
+const PAGES_MANIFEST_URL = 'https://santosh823358.github.io/ClueGleam/content-manifest.json';
 
 function isValidDailyItem(item) {
   return (
@@ -108,8 +109,17 @@ export async function fetchContentManifest(forceRemote = false) {
   const base = localManifest || cached;
 
   if (forceRemote || (typeof navigator !== 'undefined' && navigator.onLine !== false)) {
-    const remoteJson = await fetchWithTimeout(`${REMOTE_URL}?t=${Date.now()}`, 3500);
-    const validRemote = validateManifest(remoteJson);
+    const bust = Date.now();
+    const [rawJson, pagesJson] = await Promise.all([
+      fetchWithTimeout(`${REMOTE_URL}?t=${bust}`, 3500),
+      fetchWithTimeout(`${PAGES_MANIFEST_URL}?t=${bust}`, 3500)
+    ]);
+    const validRaw = validateManifest(rawJson);
+    const validPages = validateManifest(pagesJson);
+    let validRemote = validRaw || validPages;
+    if (validRaw && validPages && isNewerVersion(validPages.apkVersion, validRaw.apkVersion)) {
+      validRemote = validPages;
+    }
     if (validRemote) {
       try {
         localStorage.setItem(OTA_CACHE_KEY, JSON.stringify(validRemote));

@@ -12,8 +12,9 @@ import {
 import { buildDailyPuzzle, getTodayDateKey } from './cases/dailyChallenge.js';
 import { fetchContentManifest, isNewerVersion } from './cases/contentLoader.js';
 
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.9.0';
 const isNativeApp = Capacitor.isNativePlatform();
+const ALLOW_IN_APP_APK_UPDATE = true;
 import { SVG_YOUTUBE_LOGO, svgBossCrown, svgGrandma, svgSagaLandmark, svgSagaSkyDecor } from './art/svgArt.js';
 import { gameIcon } from './art/uiIcons.js';
 import {
@@ -226,7 +227,7 @@ fetchContentManifest().then(({ manifest, source }) => {
   if (manifest) {
     state.manifest = manifest;
     state.manifestSource = source;
-    if (!isNativeApp && isNewerVersion(manifest.apkVersion, APP_VERSION)) {
+    if (ALLOW_IN_APP_APK_UPDATE && isNewerVersion(manifest.apkVersion, APP_VERSION)) {
       if (!state.modal && state.screen === 'home') {
         state.modal = { type: 'updates' };
         renderModal();
@@ -1274,7 +1275,9 @@ function renderChaptersTab() {
 
 function renderSettingsTab() {
   const modeObj = UI_MODES.find((m) => m.id === progress.uiMode) || UI_MODES[0];
-  const versionLabel = state.manifest?.version || '1.0.0';
+  const versionLabel = APP_VERSION;
+  const remoteApkVer = state.manifest?.apkVersion || APP_VERSION;
+  const hasAppUpdate = ALLOW_IN_APP_APK_UPDATE && isNewerVersion(remoteApkVer, APP_VERSION);
   const confirmReset = Boolean(state.confirmResetInline);
 
   appEl.innerHTML = `
@@ -1370,7 +1373,11 @@ function renderSettingsTab() {
           <span>›</span>
         </button>
         <button id="set-tab-updates" class="settings-row-btn">
-          <span class="settings-row-left"><span class="settings-row-ico">${gameIcon('rocket', 22)}</span> Live OTA Updates</span>
+          <span class="settings-row-left">
+            <span class="settings-row-ico">${gameIcon('rocket', 22)}</span>
+            Live OTA Updates
+            ${hasAppUpdate ? `<span class="badge" style="margin-left:6px; background:#fef08a; color:#451a03;">v${escapeHtml(remoteApkVer)} New!</span>` : ''}
+          </span>
           <span>›</span>
         </button>
         <button id="set-tab-download" class="settings-row-btn">
@@ -1548,7 +1555,7 @@ function renderSettingsTab() {
 }
 
 function renderAboutTab() {
-  const versionLabel = state.manifest?.version || '1.0.0';
+  const versionLabel = APP_VERSION;
   appEl.innerHTML = `
     <div class="container app-shell-pad">
       ${renderTopHudHtml()}
@@ -2943,7 +2950,7 @@ function renderModal() {
     ];
     const bonusCount = state.manifest?.bonusDailyBank?.length || 0;
     const remoteApkVer = state.manifest?.apkVersion || APP_VERSION;
-    const hasAppUpdate = !isNativeApp && isNewerVersion(remoteApkVer, APP_VERSION);
+    const hasAppUpdate = ALLOW_IN_APP_APK_UPDATE && isNewerVersion(remoteApkVer, APP_VERSION);
     const updateUrl = state.manifest?.apkDownloadUrl || './download.html';
     const directApkUrl =
       state.manifest?.directApkUrl ||
@@ -2953,7 +2960,7 @@ function renderModal() {
       <div class="modal-backdrop">
         <div class="modal-card">
           <div class="badge">${hasAppUpdate ? '🎉 New Version Ready!' : '🚀 Live OTA Updates'}</div>
-          <h2 style="margin:10px 0 4px;">ClueGleam v${isNativeApp ? APP_VERSION : remoteApkVer}</h2>
+          <h2 style="margin:10px 0 4px;">ClueGleam v${hasAppUpdate ? remoteApkVer : APP_VERSION}</h2>
           <div style="font-size:0.78rem; font-weight:800; color:#16a34a; margin-bottom:8px;">
             ${
               hasAppUpdate
@@ -2967,17 +2974,15 @@ function renderModal() {
           <p style="font-size:0.82rem; color:#0284c7; font-weight:800;">
             ${
               hasAppUpdate
-                ? 'Tap Direct Download APK below &amp; install — your unlocked levels, IQ, coins &amp; profile stay 100% saved!'
-                : isNativeApp
-                  ? 'New daily puzzles sync automatically over-the-air, and app updates arrive seamlessly via Google Play!'
-                  : 'New daily riddles sync automatically over-the-air, and updates keep all your saved progress safe!'
+                ? 'Tap Download &amp; Update APK below — your unlocked levels, IQ, coins &amp; profile stay 100% saved!'
+                : 'New daily riddles sync automatically over-the-air, and app updates keep all your saved progress safe!'
             }
           </p>
           <div class="modal-actions">
             ${
               hasAppUpdate
-                ? `<a href="${escapeHtml(directApkUrl)}" download="ClueGleam-v${escapeHtml(remoteApkVer)}.apk" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Direct Download APK v${remoteApkVer}</a>
-                   <a href="${escapeHtml(updateUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">🌐 Open Download Page</a>`
+                ? `<a id="btn-ota-download-apk" href="${escapeHtml(directApkUrl)}" download="ClueGleam-v${escapeHtml(remoteApkVer)}.apk" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">⬇ Download &amp; Update APK v${remoteApkVer}</a>
+                   <a id="btn-ota-download-page" href="${escapeHtml(updateUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">🌐 Open Download Page</a>`
                 : ''
             }
             <button id="btn-check-ota" class="btn btn-blue">🔄 Check for Live Updates</button>
@@ -2986,6 +2991,22 @@ function renderModal() {
         </div>
       </div>
     `;
+    const otaDlBtn = document.getElementById('btn-ota-download-apk');
+    if (otaDlBtn && isNativeApp) {
+      otaDlBtn.onclick = (e) => {
+        e.preventDefault();
+        soundEngine.playPop();
+        window.open(directApkUrl, '_system');
+      };
+    }
+    const otaPageBtn = document.getElementById('btn-ota-download-page');
+    if (otaPageBtn && isNativeApp) {
+      otaPageBtn.onclick = (e) => {
+        e.preventDefault();
+        soundEngine.playTap();
+        window.open(updateUrl, '_system');
+      };
+    }
     document.getElementById('btn-check-ota').onclick = async () => {
       const btn = document.getElementById('btn-check-ota');
       btn.textContent = 'Checking...';
